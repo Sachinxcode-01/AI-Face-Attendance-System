@@ -1,58 +1,69 @@
+'use strict';
+
 const express = require('express');
 const router = express.Router();
-const mongoose = require('mongoose');
-const os = require('os');
-const faceAiService = require('../services/faceAiService');
+const { getDatabaseHealth } = require('../infrastructure/database');
+const { env } = require('../config/env');
 
 // GET /health - General health
-router.get('/', (req, res) => {
-  res.json({
-    status: 'ok',
-    timestamp: new Date().toISOString(),
-    uptime: process.uptime()
-  });
-});
+    router.get('/', async (req, res) => {
+      const db = await getDatabaseHealth();
+      const emailConfigured = Boolean(process.env.RESEND_API_KEY || process.env.BREVO_API_KEY);
+      const isHealthy = db.connected;
 
-// GET /readiness - Readiness check
-router.get('/readiness', (req, res) => {
-  const dbReady = mongoose.connection.readyState === 1;
-  if (!dbReady) {
-    return res.status(503).json({ status: 'not_ready', database: 'disconnected' });
-  }
-  return res.json({ status: 'ready', database: 'connected' });
-});
+      res.status(isHealthy ? 200 : 503).json({
+        success: isHealthy,
+        status: isHealthy ? 'ok' : 'degraded',
+        message: isHealthy ? 'Server running' : 'Database connection issue',
+        database: db.state,
+        email_service: {
+          provider: env.emailProvider,
+          status: emailConfigured ? 'operational' : 'degraded',
+          domain: 'smartface.pro',
+        },
+        version: '2.0.0',
+        uptime: process.uptime(),
+        timestamp: new Date().toISOString(),
+      });
+    });
 
-// GET /liveness - Liveness probe
-router.get('/liveness', (req, res) => {
-  res.json({ status: 'live' });
-});
+        // GET /health/live & /health/liveness - Liveness probe
+        router.get(['/live', '/liveness'], (req, res) => {
+          res.json({ status: 'live', uptime: process.uptime() });
+        });
 
-// GET /health/database
-router.get('/database', (req, res) => {
-  const states = ['disconnected', 'connected', 'connecting', 'disconnecting'];
-  const state = states[mongoose.connection.readyState] || 'unknown';
-  res.json({
-    status: state === 'connected' ? 'ok' : 'degraded',
-    state,
-    host: mongoose.connection.host || 'local'
-  });
-});
+        // GET /health/ready & /health/readiness - Readiness check
+        router.get(['/ready', '/readiness'], async (req, res) => {
+          const db = await getDatabaseHealth();
+          if (!db.connected) {
+            return res.status(503).json({ status: 'not_ready', database: db.state });
+          }
+          return res.json({ status: 'ready', database: 'connected' });
+        });
 
-// GET /health/ai
-router.get('/ai', async (req, res) => {
-  try {
-    const aiUrl = process.env.AI_SERVICE_URL || 'http://127.0.0.1:8001';
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 3000);
-    const resp = await fetch(`${aiUrl}/health`, { signal: controller.signal });
-    clearTimeout(timeout);
-    if (resp.ok) {
-      return res.json({ status: 'ok', ai_service: 'connected' });
-    }
-    return res.status(503).json({ status: 'degraded', ai_service: 'unhealthy' });
-  } catch (err) {
-    return res.status(503).json({ status: 'offline', error: err.message });
-  }
-});
+        // GET /health/database
+router.get('/database', async (req, res) => {
+              const db = await getDatabaseHealth();
+              res.status(db.connected ? 200 : 503).json({
+                status: db.connected ? 'ok' : 'degraded',
+                state: db.state,
+              });
+            });
 
-module.exports = router;
+            // GET /health/ai
+            router.get('/ai', async (req, res) => {
+              try {
+                const controller = new AbortController();
+                const timeout = setTimeout(() => controller.abort(), 3000);
+                const resp = await fetch(`${env.aiServiceUrl}/health`, { signal: controller.signal });
+                clearTimeout(timeout);
+                if (resp.ok) {
+                  return res.json({ status: 'ok', ai_service: 'connected' });
+                }
+                return res.status(503).json({ status: 'degraded', ai_service: 'unhealthy' });
+              } catch (err) {
+                return res.status(503).json({ status: 'offline', error: 'AI service unavailable' });
+              }
+            });
+
+            module.exports = router;

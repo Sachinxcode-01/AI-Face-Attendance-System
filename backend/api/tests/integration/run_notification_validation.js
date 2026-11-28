@@ -44,6 +44,7 @@ async function runNotificationValidation() {
     full_name: "Notification Student",
     role: "student",
     department: "CSE",
+    college_id: "TEST_COLLEGE_NOTIF",
     password: await AuthService.hashPassword(TEST_PASSWORD)
   });
 
@@ -51,6 +52,7 @@ async function runNotificationValidation() {
     email: ADMIN_EMAIL,
     full_name: "Notification Admin",
     role: "admin",
+    college_id: "TEST_COLLEGE_NOTIF",
     password: await AuthService.hashPassword(TEST_PASSWORD)
   });
   console.log("✅ Created student and admin test users.");
