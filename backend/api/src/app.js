@@ -40,7 +40,12 @@ app.use(cors({
   exposedHeaders: ['X-Request-ID'],
 }));
 
-app.use(express.json({ limit: '2mb' }));
+app.use(express.json({
+  limit: '2mb',
+  verify: (req, _res, buf) => {
+    req.rawBody = buf;
+  },
+}));
 app.use(inputSanitizer);
 app.use(securityAndLogger);
 

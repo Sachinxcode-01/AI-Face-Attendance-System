@@ -65,17 +65,17 @@ router.get('/subscription', authenticate, requireRole(['super_admin', 'admin']),
         studentQuota: subscription.student_quota || 250,
         activeStudentsCount: subscription.active_students_count || 0,
         currency: subscription.currency || 'USD',
-    },
+      },
     });
   } catch (err) {
-  reportInternalError(res, err, 'Billing:GetSubscription');
-}
+    reportInternalError(res, err, 'Billing:GetSubscription');
+  }
 });
 
 // POST /billing/checkout
 router.post('/checkout', authenticate, requireRole(['super_admin', 'admin']), async (req, res) => {
   try {
-    const { collegeCode, planId, studentCount, currency, successUrl, cancelUrl } = req.body;
+    const { collegeCode, planId, studentCount, currency, billingCycle, successUrl, cancelUrl } = req.body;
     const targetCode = await resolveScopedCollegeCode(req, collegeCode);
     if (!targetCode) {
       return res.status(400).json({ success: false, detail: 'College code is required' });
@@ -85,6 +85,7 @@ router.post('/checkout', authenticate, requireRole(['super_admin', 'admin']), as
       planId,
       studentCount,
       currency,
+      billingCycle,
       successUrl,
       cancelUrl,
     });
@@ -120,11 +121,15 @@ router.get('/invoices', authenticate, requireRole(['super_admin', 'admin']), asy
 router.post('/webhook', (req, res) => {
   try {
     const sig = req.headers['stripe-signature'];
-    const valid = BillingService.verifyWebhookSignature(req.body, sig);
+    const rawPayload = Buffer.isBuffer(req.rawBody)
+      ? req.rawBody
+      : (Buffer.isBuffer(req.body) || typeof req.body === 'string' ? req.body : null);
+    const valid = BillingService.verifyWebhookSignature(rawPayload, sig);
     if (!valid) {
       return res.status(401).json({ success: false, detail: 'Invalid webhook signature.' });
     }
-    const event = req.body?.type || 'unknown';
+    const parsedPayload = JSON.parse(Buffer.isBuffer(rawPayload) ? rawPayload.toString('utf8') : rawPayload);
+    const event = parsedPayload?.type || 'unknown';
     console.log(`[Billing Webhook] Verified event: ${event}`);
     res.json({ received: true });
   } catch (err) {

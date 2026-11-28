@@ -44,6 +44,8 @@ async function runEnterpriseV1Validation() {
   };
 
   let college;
+  let provCode = null;
+  let flagKey = null;
   try {
     // 1. Unit checks for shared RBAC, AppError, and EventBus
     assert.strictEqual(hasPermission(ROLES.STUDENT, PERMISSIONS.ATTENDANCE_READ_SELF), true);
@@ -201,7 +203,7 @@ async function runEnterpriseV1Validation() {
     console.log('  ✅ 4. Cross-role E2E workflow (SuperAdmin -> Teacher -> Student -> Parent) verified');
 
     // 5. SaaS Lifecycle, Entitlements, Feature Flags & Billing Security
-    const provCode = `SAAS_${suffix}`;
+    provCode = `SAAS_${suffix}`;
     const provRes = await fetch(`${baseUrl}/api/v1/super-admin/institutions/provision`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${tokens.superAdmin}`, 'Content-Type': 'application/json' },
@@ -237,7 +239,7 @@ async function runEnterpriseV1Validation() {
     assert.strictEqual(isFeatureEnabled(activeDoc, 'sis_sync'), true);
 
     // Feature flag upsert & check
-    const flagKey = `e2e_flag_${suffix}`;
+    flagKey = `e2e_flag_${suffix}`;
     await fetch(`${baseUrl}/api/v1/super-admin/feature-flags`, {
       method: 'PUT',
       headers: { Authorization: `Bearer ${tokens.superAdmin}`, 'Content-Type': 'application/json' },
@@ -260,10 +262,6 @@ async function runEnterpriseV1Validation() {
     });
     assert.ok([401, 503].includes(webhookRes.status), `Unsigned webhook must be rejected, got ${webhookRes.status}`);
 
-    await Promise.all([
-      College.deleteOne({ code: provCode }),
-      FeatureFlag.deleteOne({ key: flagKey }),
-    ]);
     console.log('  ✅ 5. SaaS tenant lifecycle, entitlements, feature flags & billing security verified');
     console.log('\n🎉 ALL ENTERPRISE v1 ARCHITECTURE & SECURITY CHECKS PASSED!');
   } finally {
@@ -274,6 +272,8 @@ async function runEnterpriseV1Validation() {
       GuardianRelationship.deleteMany({ student_email: emails.student }),
       Session.deleteMany({ teacher_id: emails.teacher }),
       college ? College.deleteOne({ _id: college._id }) : Promise.resolve(),
+      provCode ? College.deleteOne({ code: provCode }) : Promise.resolve(),
+      flagKey ? FeatureFlag.deleteOne({ key: flagKey }) : Promise.resolve(),
     ]);
     server.close();
     await mongoose.disconnect();

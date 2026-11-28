@@ -16,7 +16,7 @@ const reportInternalError = require('../utils/httpError');
 // Enforce Super Admin authorization on all sub-routes
 router.use(authenticate, requireRole(['super_admin']));
 
-// Default platform configuration (persisted via SystemAuditLog/DB when updated)
+// Default platform configuration (process-local in-memory only; resets on restart)
 let globalPlatformConfig = {
   faceMatchThreshold: 0.65,
   sessionTimeoutMinutes: 60,
@@ -51,12 +51,22 @@ router.get('/colleges', async (req, res) => {
     todayStart.setHours(0, 0, 0, 0);
     const colleges = await Promise.all(dbColleges.map(async (c) => {
       const cid = c._id.toString();
-      const [studentCount, activeKiosks, todayTotal, todayPresent] = await Promise.all([
+      const [studentCount, activeKiosks, todayAgg] = await Promise.all([
         User.countDocuments({ role: 'student', $or: [{ college_id: cid }, { college: c.name }] }),
         Device.countDocuments({ college_id: cid, status: 'active' }),
-        Attendance.countDocuments({ college_id: cid, timestamp: { $gte: todayStart } }),
-        Attendance.countDocuments({ college_id: cid, status: 'Present', timestamp: { $gte: todayStart } }),
+        Attendance.aggregate([
+          { $match: { college_id: cid, timestamp: { $gte: todayStart } } },
+          {
+            $group: {
+              _id: null,
+              total: { $sum: 1 },
+              present: { $sum: { $cond: [{ $eq: ['$status', 'Present'] }, 1, 0] } },
+            },
+          },
+        ]),
       ]);
+      const todayTotal = todayAgg[0]?.total || 0;
+      const todayPresent = todayAgg[0]?.present || 0;
       const attendanceRateToday = todayTotal > 0 ? `${((todayPresent / todayTotal) * 100).toFixed(1)}%` : '0.0%';
       return {
         id: cid,

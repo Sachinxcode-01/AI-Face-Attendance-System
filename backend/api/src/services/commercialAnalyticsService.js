@@ -12,8 +12,9 @@ class CommercialAnalyticsService {
    */
   static async getExecutiveMetrics() {
     const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-    const [colleges, totalEnrolledStudents, kiosksDeployed, monthlyAttendanceTransactions] = await Promise.all([
+    const [colleges, totalCollegesCount, totalEnrolledStudents, kiosksDeployed, monthlyAttendanceTransactions] = await Promise.all([
       College.find({ is_active: true }).select('subscription').lean(),
+      College.countDocuments(),
       User.countDocuments({ role: 'student' }),
       Device.countDocuments({ status: { $ne: 'decommissioned' } }),
       Attendance.countDocuments({ timestamp: { $gte: thirtyDaysAgo } }),
@@ -41,30 +42,30 @@ class CommercialAnalyticsService {
       scale: {
         totalInstitutions: activeInstitutionsCount,
         totalEnrolledStudents,
-        averageStudentsPerCampus: activeInstitutionsCount > 0 ? Math.round(totalEnrolledStudents / activeInstitutionsCount) : 0,
+        averageStudentsPerCampus: totalCollegesCount > 0 ? Math.round(totalEnrolledStudents / totalCollegesCount) : 0,
         kiosksDeployed,
         monthlyAttendanceTransactions,
       },
       tierDistribution: {
         pilot: { count: tierCounts.pilot, percentage: pct(tierCounts.pilot) },
-      standard: { count: tierCounts.standard, percentage: pct(tierCounts.standard) },
-      enterprise: { count: tierCounts.enterprise, percentage: pct(tierCounts.enterprise) },
-    },
+        standard: { count: tierCounts.standard, percentage: pct(tierCounts.standard) },
+        enterprise: { count: tierCounts.enterprise, percentage: pct(tierCounts.enterprise) },
+      },
     };
-}
+  }
 
   /**
    * Returns CRM sales pipeline status. No external CRM is integrated in this repository.
    */
   static getSalesPipeline() {
-  return {
+    return {
       crmConfigured: false,
-    stages: [],
-    totalPipelineValueUSD: 0,
-    weightedPipelineValueUSD: 0,
-    note: 'No external CRM integration configured.',
-  };
-}
+      stages: [],
+      totalPipelineValueUSD: 0,
+      weightedPipelineValueUSD: 0,
+      note: 'No external CRM integration configured.',
+    };
+  }
 
   /**
    * Returns revenue forecast status based on configured billing state.

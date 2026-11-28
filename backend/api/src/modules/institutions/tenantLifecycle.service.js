@@ -42,7 +42,7 @@ async function provisionInstitution({ name, code, plan = 'pilot', adminEmail, de
     action: 'INSTITUTION_PROVISIONED',
     resource: cleanCode,
     details: { plan: normalizedPlan, collegeId: college._id.toString() },
-  }).catch(() => {});
+  }).catch(() => { });
 
   return { created: true, college: college.toObject() };
 }
@@ -66,7 +66,7 @@ async function setLifecycleStatus(code, lifecycleStatus, reason, actorEmail) {
     action: `INSTITUTION_${lifecycleStatus.toUpperCase()}`,
     resource: cleanCode,
     details: { reason: reason || null },
-  }).catch(() => {});
+  }).catch(() => { });
 
   return updated;
 }
@@ -80,7 +80,7 @@ async function exportInstitutionData(code, actorEmail) {
 
   const cid = college._id.toString();
   const [users, sessions, attendanceCount] = await Promise.all([
-    User.find({ $or: [{ college_id: cid }, { college: college.name }] })
+    User.find({ $or: [{ college_id: cid }, { college_id: { $in: [null, ''] }, college: college.name }] })
       .select('email full_name role department semester usn student_id account_status created_at')
       .lean(),
     Session.find({ college_id: cid })
@@ -95,7 +95,7 @@ async function exportInstitutionData(code, actorEmail) {
     action: 'INSTITUTION_DATA_EXPORTED',
     resource: cleanCode,
     details: { usersCount: users.length, sessionsCount: sessions.length, attendanceCount },
-  }).catch(() => {});
+  }).catch(() => { });
 
   return {
     exportedAt: new Date().toISOString(),

@@ -194,7 +194,9 @@ const ROLE_PERMISSIONS = Object.freeze({
 
 function normalizePermission(permission) {
   if (!permission) return '';
-  return LEGACY_PERMISSION_ALIASES[permission] || permission;
+  return Object.prototype.hasOwnProperty.call(LEGACY_PERMISSION_ALIASES, permission)
+    ? LEGACY_PERMISSION_ALIASES[permission]
+    : permission;
 }
 
 function hasPermission(role, permission) {
