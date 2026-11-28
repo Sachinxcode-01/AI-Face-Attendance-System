@@ -122,7 +122,10 @@ async function run() {
     const tok = AuthService.createAccessToken({ sub: 'bio@example.com', role: 'student' });
     const tokHash = crypto.createHash('sha256').update(tok).digest('hex');
     const origSessFind = UserSession.findOne;
-    UserSession.findOne = async (q) => (q.tokenHash === tokHash ? { userId: 'bio@example.com', expiry: new Date(Date.now() + 60000) } : null);
+    UserSession.findOne = (q) => {
+      const val = q.tokenHash === tokHash ? { userId: 'bio@example.com', expiry: new Date(Date.now() + 60000) } : null;
+      return Object.assign(Promise.resolve(val), { lean: async () => val });
+    };
     User.findOne = (q) => ({
       lean: async () => ({ email: 'bio@example.com', role: 'student', account_status: 'active' }),
       email: 'bio@example.com',

@@ -40,6 +40,8 @@ function LoginForm() {
     }
     if (searchParams.get('registered') === '1') {
       setNotice('Account created. Sign in with your campus credentials.');
+    } else if (searchParams.get('reset') === 'success') {
+      setNotice('Password updated. Sign in with your new password.');
     }
   }, [searchParams]);
 

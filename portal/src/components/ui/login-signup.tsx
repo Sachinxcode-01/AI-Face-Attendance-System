@@ -369,6 +369,7 @@ export default function LoginCardSection({
                 type="button"
                 variant="outline"
                 className="h-10"
+                disabled={busy}
                 onClick={() => onSocialLogin?.("github")}
               >
                 <Github className="mr-2 h-4 w-4" />
@@ -378,6 +379,7 @@ export default function LoginCardSection({
                 type="button"
                 variant="outline"
                 className="h-10"
+                disabled={busy}
                 onClick={() => onSocialLogin?.("google")}
               >
                 <Chrome className="mr-2 h-4 w-4" />

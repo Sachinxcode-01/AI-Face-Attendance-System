@@ -1,34 +1,38 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { ShieldCheck, ArrowLeft } from 'lucide-react';
 import { AuthScreenLayout, AuthInput } from '@/components/auth/AuthScreenLayout';
 import { Button } from '@/components/ui/Button';
 import { api } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 
-export default function MfaChallengePage() {
-  const router = useRouter();
-  const { loginWithToken } = useAuth();
-  const [mfaToken, setMfaToken] = useState('');
-  const [code, setCode] = useState('');
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
+  function MfaChallengeContent() {
+    const router = useRouter();
+    const searchParams = useSearchParams();
+    const { loginWithToken } = useAuth();
+    const [mfaToken, setMfaToken] = useState('');
+    const [code, setCode] = useState('');
+    const [error, setError] = useState('');
+    const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    try {
-      const tok = window.sessionStorage.getItem('sf_mfa_token') || '';
-      if (!tok) {
+    useEffect(() => {
+      try {
+        const queryTok = searchParams.get('token') || '';
+        const storedTok = window.sessionStorage.getItem('sf_mfa_token') || '';
+        const tok = queryTok || storedTok;
+        if (!tok) {
+          router.replace('/auth/login');
+        } else {
+          if (queryTok) window.sessionStorage.setItem('sf_mfa_token', queryTok);
+          setMfaToken(tok);
+        }
+      } catch {
         router.replace('/auth/login');
-      } else {
-        setMfaToken(tok);
       }
-    } catch {
-      router.replace('/auth/login');
-    }
-  }, [router]);
+  }, [router, searchParams]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -39,7 +43,7 @@ export default function MfaChallengePage() {
       const res = await api.auth.mfaChallenge(mfaToken, code.trim());
       try {
         window.sessionStorage.removeItem('sf_mfa_token');
-      } catch {}
+      } catch { }
       loginWithToken({
         access_token: res.access_token,
         role: res.role,
@@ -82,5 +86,13 @@ export default function MfaChallengePage() {
         </Button>
       </form>
     </AuthScreenLayout>
+  );
+}
+
+export default function MfaChallengePage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#050507]" />}>
+      <MfaChallengeContent />
+    </Suspense>
   );
 }

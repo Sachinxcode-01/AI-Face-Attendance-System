@@ -12,6 +12,8 @@ const ERROR_MESSAGES: Record<string, string> = {
   invalid_oauth_state: 'Security check failed: invalid or expired OAuth state. Please try again.',
   oauth_unconfigured: 'This identity provider is not configured on the server yet.',
   unverified_email: 'Your identity provider account does not have a verified email address.',
+  missing_id_token: 'The identity provider did not return a valid identity token.',
+  account_link_required: 'An account with this email already exists. Sign in with your existing method and link this provider in account settings.',
   account_inactive: 'Your account is currently suspended or inactive. Contact your institution administrator.',
   oauth_failed: 'Unable to complete single sign-on. Please try again.',
 };

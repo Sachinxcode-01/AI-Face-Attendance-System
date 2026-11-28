@@ -28,7 +28,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       return;
     }
     if (role && !pathname.startsWith(ROLE_PATHS[role])) {
-      router.replace(ROLE_PATHS[role]);
+      router.replace(role === 'super_admin' ? '/admin/super-admin' : ROLE_PATHS[role]);
     }
   }, [authed, role, loading, pathname, router]);
 
@@ -48,13 +48,13 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   if (loading || !authed) return null;
 
   return (
-      <div className="min-h-screen bg-[#050507] text-[#B6B6C2]">
-        <Sidebar />
-        <div className="lg:pl-60">
-          <main ref={contentRef} className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-            <div key={pathname}>{children}</div>
-          </main>
-        </div>
+    <div className="min-h-screen bg-[#050507] text-[#B6B6C2]">
+      <Sidebar />
+      <div className="lg:pl-60">
+        <main ref={contentRef} className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+          <div key={pathname}>{children}</div>
+        </main>
       </div>
-      );
+    </div>
+  );
 }
