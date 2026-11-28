@@ -130,8 +130,8 @@ class VoiceAssistantService {
         onResult: (result) {
           onResult(result.recognizedWords);
         },
-        localeId: _toTtsLocale(_languageCode),
         listenOptions: stt.SpeechListenOptions(
+          localeId: _toTtsLocale(_languageCode),
           listenFor: const Duration(seconds: 30),
           pauseFor: const Duration(seconds: 3),
           partialResults: true,

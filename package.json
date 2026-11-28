@@ -3,6 +3,7 @@
   "version": "2.0.0",
   "description": "SmartFace AI Face Recognition Attendance & Biometric Security Platform",
   "private": true,
+  "packageManager": "npm@11.14.1",
   "workspaces": [
     "portal",
     "landing",
