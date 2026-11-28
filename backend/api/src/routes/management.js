@@ -14,17 +14,7 @@ const reportInternalError = require('../utils/httpError');
 const authService = require('../services/authService');
 const auditService = require('../services/auditService');
 const { resolveAdminTenant, buildTenantUserFilter, isSameTenant } = require('../utils/tenantScope');
-
-const ROLE_HIERARCHY = {
-  super_admin: 100,
-  admin: 80,
-  principal: 70,
-  management: 60,
-  hod: 50,
-  teacher: 30,
-  faculty: 30,
-  student: 10
-};
+const { ROLE_HIERARCHY } = require('../shared/security/rbac');
 
 // Helper: Resolve HOD Department if not provided
 const resolveDepartment = async (req) => {
@@ -193,96 +183,96 @@ router.get('/principal/summary', authenticate, requireRole(['principal', 'manage
     }
 
     const departmentEmails = new Map();
-      for (const student of tenantStudents) {
-        if (!student.department) continue;
-        const emails = departmentEmails.get(student.department) || [];
-        emails.push(student.email);
-        departmentEmails.set(student.department, emails);
-      }
-      const deptComparison = {};
-      for (const [department, emails] of departmentEmails) {
-        const [summary] = await Attendance.aggregate([
-          { $match: { student_email: { $in: emails } } },
-          {
-            $group: {
-              _id: null,
-              total: { $sum: 1 },
-              present: { $sum: { $cond: [{ $eq: ['$status', 'Present'] }, 1, 0] } },
-            },
-          },
-        ]);
-        deptComparison[department] = summary?.total
-          ? Math.round((summary.present / summary.total) * 1000) / 10
-          : 0;
-      }
-
-      const monthStart = new Date();
-      monthStart.setUTCDate(1);
-      monthStart.setUTCHours(0, 0, 0, 0);
-      monthStart.setUTCMonth(monthStart.getUTCMonth() - 4);
-      const monthlyRows = await Attendance.aggregate([
-        { $match: { ...attMatch, timestamp: { $gte: monthStart } } },
+    for (const student of tenantStudents) {
+      if (!student.department) continue;
+      const emails = departmentEmails.get(student.department) || [];
+      emails.push(student.email);
+      departmentEmails.set(student.department, emails);
+    }
+    const deptComparison = {};
+    for (const [department, emails] of departmentEmails) {
+      const [summary] = await Attendance.aggregate([
+        { $match: { student_email: { $in: emails } } },
         {
           $group: {
-            _id: { $dateToString: { format: '%Y-%m', date: '$timestamp' } },
+            _id: null,
             total: { $sum: 1 },
             present: { $sum: { $cond: [{ $eq: ['$status', 'Present'] }, 1, 0] } },
           },
         },
       ]);
-      const monthlyById = new Map(monthlyRows.map((row) => [row._id, row]));
-      const monthlyGrowth = Array.from({ length: 5 }, (_, index) => {
-        const month = new Date(Date.UTC(monthStart.getUTCFullYear(), monthStart.getUTCMonth() + index, 1));
-        const key = month.toISOString().slice(0, 7);
-        const row = monthlyById.get(key);
-        return {
-          month: month.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' }),
-          rate: row ? Math.round((row.present / row.total) * 1000) / 10 : 0,
-          total: row?.total || 0,
-        };
-      });
-
-      // Critical Alerts scoped to institution
-      const secFilter = tenant.collegeId && !tenant.isSuperAdmin ? { college_id: tenant.collegeId, status: 'Active' } : { status: 'Active' };
-      const leaveFilter = studentEmails.length > 0 ? { user_id: { $in: studentEmails }, status: 'Pending' } : (tenant.isSuperAdmin && !tenant.collegeId ? { status: 'Pending' } : { _id: null });
-      const [securityLogs, pendingLeaves] = await Promise.all([
-        SecurityLog.find(secFilter).sort({ timestamp: -1 }).limit(5).lean(),
-        Leave.find(leaveFilter).sort({ created_at: -1 }).limit(5).lean(),
-      ]);
-      const criticalAlerts = [];
-      for (const log of securityLogs) {
-        criticalAlerts.push({
-          id: log._id.toString(),
-          level: 'Critical',
-          title: 'Security alert',
-          detail: log.location,
-          time: log.timestamp?.toISOString() || null,
-        });
-      }
-      for (const leave of pendingLeaves) {
-        criticalAlerts.push({
-          id: leave._id.toString(),
-          level: 'Warning',
-          title: 'Pending leave request',
-          detail: leave.user_id,
-          time: leave.created_at?.toISOString() || null,
-        });
-      }
-
-      res.json({
-        total_students: totalStudents,
-        total_faculty: totalFaculty,
-        active_classes: activeClasses,
-        institution_attendance: institutionAttendance,
-        monthly_growth: monthlyGrowth,
-        department_comparison: deptComparison,
-        critical_alerts: criticalAlerts
-      });
-
-    } catch (error) {
-      reportInternalError(res, error, 'Management');
+      deptComparison[department] = summary?.total
+        ? Math.round((summary.present / summary.total) * 1000) / 10
+        : 0;
     }
-  });
+
+    const monthStart = new Date();
+    monthStart.setUTCDate(1);
+    monthStart.setUTCHours(0, 0, 0, 0);
+    monthStart.setUTCMonth(monthStart.getUTCMonth() - 4);
+    const monthlyRows = await Attendance.aggregate([
+      { $match: { ...attMatch, timestamp: { $gte: monthStart } } },
+      {
+        $group: {
+          _id: { $dateToString: { format: '%Y-%m', date: '$timestamp' } },
+          total: { $sum: 1 },
+          present: { $sum: { $cond: [{ $eq: ['$status', 'Present'] }, 1, 0] } },
+        },
+      },
+    ]);
+    const monthlyById = new Map(monthlyRows.map((row) => [row._id, row]));
+    const monthlyGrowth = Array.from({ length: 5 }, (_, index) => {
+      const month = new Date(Date.UTC(monthStart.getUTCFullYear(), monthStart.getUTCMonth() + index, 1));
+      const key = month.toISOString().slice(0, 7);
+      const row = monthlyById.get(key);
+      return {
+        month: month.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' }),
+        rate: row ? Math.round((row.present / row.total) * 1000) / 10 : 0,
+        total: row?.total || 0,
+      };
+    });
+
+    // Critical Alerts scoped to institution
+    const secFilter = tenant.collegeId && !tenant.isSuperAdmin ? { college_id: tenant.collegeId, status: 'Active' } : { status: 'Active' };
+    const leaveFilter = studentEmails.length > 0 ? { user_id: { $in: studentEmails }, status: 'Pending' } : (tenant.isSuperAdmin && !tenant.collegeId ? { status: 'Pending' } : { _id: null });
+    const [securityLogs, pendingLeaves] = await Promise.all([
+      SecurityLog.find(secFilter).sort({ timestamp: -1 }).limit(5).lean(),
+      Leave.find(leaveFilter).sort({ created_at: -1 }).limit(5).lean(),
+    ]);
+    const criticalAlerts = [];
+    for (const log of securityLogs) {
+      criticalAlerts.push({
+        id: log._id.toString(),
+        level: 'Critical',
+        title: 'Security alert',
+        detail: log.location,
+        time: log.timestamp?.toISOString() || null,
+      });
+    }
+    for (const leave of pendingLeaves) {
+      criticalAlerts.push({
+        id: leave._id.toString(),
+        level: 'Warning',
+        title: 'Pending leave request',
+        detail: leave.user_id,
+        time: leave.created_at?.toISOString() || null,
+      });
+    }
+
+    res.json({
+      total_students: totalStudents,
+      total_faculty: totalFaculty,
+      active_classes: activeClasses,
+      institution_attendance: institutionAttendance,
+      monthly_growth: monthlyGrowth,
+      department_comparison: deptComparison,
+      critical_alerts: criticalAlerts
+    });
+
+  } catch (error) {
+    reportInternalError(res, error, 'Management');
+  }
+});
 
 // ─── GET /management/health-score ─────────────────────────────────
 router.get('/health-score', authenticate, requireRole(['principal', 'management', 'admin', 'super_admin']), async (req, res) => {

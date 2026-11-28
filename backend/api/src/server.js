@@ -6,9 +6,11 @@ const { connectDB, disconnectDB } = require('./infrastructure/database');
 const cache = require('./infrastructure/cache');
 const queueManager = require('./infrastructure/queues');
 const { createWebSocketGateway } = require('./infrastructure/websocket/websocket.server');
+const { initScheduledJobs } = require('./jobs');
 
 function startServer(app) {
   connectDB();
+  initScheduledJobs();
 
   const server = http.createServer(app);
   server.requestTimeout = appConfig.timeouts.requestMs;

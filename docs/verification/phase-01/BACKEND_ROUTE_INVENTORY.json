@@ -1,0 +1,208 @@
+{
+  "generatedAt": "2026-11-28T20:12:00+05:30",
+  "gitRevision": "913bea050b51ec59d8976aadb6f3364c3d6954a8",
+  "entryPoint": "backend/api/src/app.js",
+  "v1Router": "backend/api/src/api/v1/index.js",
+  "mounts": [
+    {
+      "prefix": "/api/v1/auth",
+      "aliases": ["/auth", "/api/auth"],
+      "routerFile": "backend/api/src/routes/auth.js",
+      "authPolicy": "Public for login/register/OTP/reset/OAuth; authenticate for profile/sessions/MFA/biometrics/providers/invitations",
+      "tenantScoped": true,
+      "validation": "Zod schemas (validationSchemas.js) on register, login, OTP, reset, MFA, invitations",
+      "testCoverage": ["test_otp.js", "test_reset_password.js", "test_google_photo.js", "test_profile_photo.js", "test_security_controls.js", "run_validation.js"],
+      "status": "VERIFIED"
+    },
+    {
+      "prefix": "/api/v1/student",
+      "aliases": [],
+      "routerFile": "backend/api/src/api/v1/student/index.js",
+      "authPolicy": "authenticate + requireRole(['student'])",
+      "tenantScoped": true,
+      "validation": "Delegated to attendance/academic/leave/notifications/reports/ai routers",
+      "testCoverage": ["run_enterprise_v1_validation.js"],
+      "status": "VERIFIED"
+    },
+    {
+      "prefix": "/api/v1/teacher",
+      "aliases": ["/teacher", "/api/teacher"],
+      "routerFile": "backend/api/src/routes/teacher.js",
+      "authPolicy": "authenticate + requireRole(['teacher', 'hod', 'principal', 'admin', 'super_admin'])",
+      "tenantScoped": true,
+      "validation": "Inline + resolveTeacherContext",
+      "testCoverage": ["run_teacher_portal_validation.js", "run_enterprise_v1_validation.js"],
+      "status": "VERIFIED"
+    },
+    {
+      "prefix": "/api/v1/admin",
+      "aliases": ["/management", "/api/management"],
+      "routerFile": "backend/api/src/api/v1/admin/index.js",
+      "authPolicy": "authenticate + requireRole(['admin', 'hod', 'principal', 'management', 'super_admin'])",
+      "tenantScoped": true,
+      "validation": "resolveAdminTenant + buildTenantUserFilter",
+      "testCoverage": ["run_enterprise_v1_validation.js (403 checks)", "test_admin_portal.js (unregistered in run_all.js)"],
+      "status": "PARTIAL"
+    },
+    {
+      "prefix": "/api/v1/parent",
+      "aliases": ["/parent", "/api/parent"],
+      "routerFile": "backend/api/src/routes/parent.js",
+      "authPolicy": "authenticate + requireRole(['parent', 'admin', 'super_admin']) + authorizeWardAccess",
+      "tenantScoped": true,
+      "validation": "Inline + guardianService",
+      "testCoverage": ["test_parent_portal_security.js", "run_enterprise_v1_validation.js", "run_parent_portal_validation.js (unregistered in run_all.js)"],
+      "status": "VERIFIED"
+    },
+    {
+      "prefix": "/api/v1/super-admin",
+      "aliases": ["/super-admin", "/api/super-admin"],
+      "routerFile": "backend/api/src/api/v1/super-admin/index.js",
+      "authPolicy": "authenticate + requireRole(['super_admin'])",
+      "tenantScoped": false,
+      "validation": "Inline + tenantLifecycle/entitlements/featureFlags services",
+      "testCoverage": ["run_enterprise_v1_validation.js"],
+      "status": "VERIFIED"
+    },
+    {
+      "prefix": "/api/v1/attendance",
+      "aliases": ["/attendance", "/api/attendance"],
+      "routerFile": "backend/api/src/routes/attendance.js",
+      "authPolicy": "authenticate (+ requireRole on staff/admin routes; FACE_SCANNER_TOKEN on hardware routes)",
+      "tenantScoped": true,
+      "validation": "HMAC QR verification + atomic transaction check-in",
+      "testCoverage": ["run_attendance_intel_validation.js", "run_student_portal_validation.js", "run_teacher_portal_validation.js"],
+      "status": "VERIFIED"
+    },
+    {
+      "prefix": "/api/v1/sessions",
+      "aliases": ["/sessions", "/api/sessions"],
+      "routerFile": "backend/api/src/routes/sessions.js",
+      "authPolicy": "authenticate + requireRole on mutations",
+      "tenantScoped": true,
+      "validation": "9-state lifecycle transition validation",
+      "testCoverage": ["run_teacher_portal_validation.js", "test_teacher_lifecycle_qr.js"],
+      "status": "VERIFIED"
+    },
+    {
+      "prefix": "/api/v1/leave",
+      "aliases": ["/leave", "/api/leave"],
+      "routerFile": "backend/api/src/routes/leave.js",
+      "authPolicy": "authenticate + role/ward ownership",
+      "tenantScoped": true,
+      "validation": "Date range, overlap, category & file upload validation",
+      "testCoverage": ["run_student_portal_validation.js", "run_teacher_portal_validation.js"],
+      "status": "VERIFIED"
+    },
+    {
+      "prefix": "/api/v1/academic",
+      "aliases": ["/academic", "/api/academic"],
+      "routerFile": "backend/api/src/routes/academic.js",
+      "authPolicy": "authenticate (+ requireRole on admin/teacher mutations)",
+      "tenantScoped": true,
+      "validation": "Inline validation",
+      "testCoverage": ["run_calendar_validation.js (PASS)", "run_academic_validation.js (FAIL: assignments/exams/results stubbed)"],
+      "status": "PARTIAL"
+    },
+    {
+      "prefix": "/api/v1/analytics",
+      "aliases": ["/analytics", "/api/analytics"],
+      "routerFile": "backend/api/src/routes/analytics.js",
+      "authPolicy": "authenticate + role/tenant checks",
+      "tenantScoped": true,
+      "validation": "Inline + attendanceCalculator",
+      "testCoverage": ["run_analytics_validation.js", "test_predictive_analytics.js"],
+      "status": "VERIFIED"
+    },
+    {
+      "prefix": "/api/v1/notifications",
+      "aliases": ["/notifications", "/api/notifications"],
+      "routerFile": "backend/api/src/routes/notifications.js",
+      "authPolicy": "authenticate + requireRole on send/announcement",
+      "tenantScoped": true,
+      "validation": "buildTenantUserFilter + length checks",
+      "testCoverage": ["run_notification_validation.js"],
+      "status": "VERIFIED"
+    },
+    {
+      "prefix": "/api/v1/reports",
+      "aliases": ["/reports", "/api/reports"],
+      "routerFile": "backend/api/src/routes/reports.js",
+      "authPolicy": "authenticate + ownership/role checks",
+      "tenantScoped": true,
+      "validation": "Format & CSV formula escaping",
+      "testCoverage": ["run_student_portal_validation.js", "run_teacher_portal_validation.js"],
+      "status": "VERIFIED"
+    },
+    {
+      "prefix": "/api/v1",
+      "aliases": ["/", "/api"],
+      "routerFile": "backend/api/src/routes/ai.js",
+      "authPolicy": "authenticate + Nexa toolAuthorisation",
+      "tenantScoped": true,
+      "validation": "Zod ChatRequestSchema + prompt injection checks",
+      "testCoverage": ["run_ai_validation.js", "test_nexa_phase2.js"],
+      "status": "VERIFIED"
+    },
+    {
+      "prefix": "/api/v1/billing",
+      "aliases": ["/billing", "/api/billing"],
+      "routerFile": "backend/api/src/routes/billing.js",
+      "authPolicy": "authenticate + requireRole(['super_admin', 'admin']) + tenant scope; HMAC on /webhook",
+      "tenantScoped": true,
+      "validation": "Stripe env & signature checks (503 when unconfigured)",
+      "testCoverage": ["run_enterprise_v1_validation.js"],
+      "status": "BLOCKED"
+    },
+    {
+      "prefix": "/api/v1/commercial",
+      "aliases": ["/commercial", "/api/commercial"],
+      "routerFile": "backend/api/src/routes/commercialAnalytics.js",
+      "authPolicy": "authenticate + requireRole(['super_admin'])",
+      "tenantScoped": false,
+      "validation": "Read-only DB aggregations + CRM unconfigured state",
+      "testCoverage": ["run_enterprise_v1_validation.js (403 check)"],
+      "status": "VERIFIED"
+    },
+    {
+      "prefix": "/api/v1/customer-success",
+      "aliases": ["/customer-success", "/api/customer-success"],
+      "routerFile": "backend/api/src/routes/customerSuccess.js",
+      "authPolicy": "authenticate + requireRole(['super_admin'])",
+      "tenantScoped": false,
+      "validation": "Inline",
+      "testCoverage": [],
+      "status": "IMPLEMENTED_UNVERIFIED"
+    },
+    {
+      "prefix": "/api/v1/health",
+      "aliases": ["/health", "/api/health"],
+      "routerFile": "backend/api/src/routes/health.js",
+      "authPolicy": "Public liveness/readiness probes",
+      "tenantScoped": false,
+      "validation": "None",
+      "testCoverage": ["run_enterprise_v1_validation.js"],
+      "status": "VERIFIED"
+    },
+    {
+      "prefix": "/api/v1/sis",
+      "aliases": ["/sis", "/api/sis"],
+      "routerFile": "backend/api/src/routes/sis.js",
+      "authPolicy": "authenticate + requireRole(['super_admin', 'admin'])",
+      "tenantScoped": false,
+      "validation": "Needs requireEntitlement('sis_sync') enforcement",
+      "testCoverage": [],
+      "status": "IMPLEMENTED_UNVERIFIED"
+    },
+    {
+      "prefix": "/api/v1/white-label",
+      "aliases": ["/white-label", "/api/white-label"],
+      "routerFile": "backend/api/src/routes/whiteLabel.js",
+      "authPolicy": "authenticate + requireRole(['super_admin', 'admin']) on mutations",
+      "tenantScoped": false,
+      "validation": "Needs requireEntitlement('white_label') enforcement",
+      "testCoverage": [],
+      "status": "IMPLEMENTED_UNVERIFIED"
+    }
+  ]
+}

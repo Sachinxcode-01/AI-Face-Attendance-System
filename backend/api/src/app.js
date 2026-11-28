@@ -17,7 +17,6 @@ const securityAndLogger = require('./middleware/logger');
 const { limitGeneralApi } = require('./middleware/rateLimiter');
 const { cacheJson } = require('./infrastructure/cache');
 const { register } = require('./infrastructure/monitoring');
-const { initScheduledJobs } = require('./jobs');
 
 const app = express();
 app.disable('x-powered-by');
@@ -27,18 +26,18 @@ app.use(httpSecurityHeaders);
 
 app.use(cors({
   origin: (reqOrigin, callback) => {
-      if (!env.isProduction) {
-        callback(null, true);
-      } else if (!reqOrigin || appConfig.allowedOrigins.includes(reqOrigin)) {
-        callback(null, true);
-      } else {
-        callback(new Error('CORS Policy: Origin not allowed.'));
-      }
-    },
-    methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-      allowedHeaders: ['Authorization', 'Content-Type', 'X-Request-ID'],
-        credentials: true,
-    exposedHeaders: ['X-Request-ID'],
+    if (!env.isProduction) {
+      callback(null, true);
+    } else if (!reqOrigin || appConfig.allowedOrigins.includes(reqOrigin)) {
+      callback(null, true);
+    } else {
+      callback(new Error('CORS Policy: Origin not allowed.'));
+    }
+  },
+  methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Authorization', 'Content-Type', 'X-Request-ID'],
+  credentials: true,
+  exposedHeaders: ['X-Request-ID'],
 }));
 
 app.use(express.json({ limit: '2mb' }));
@@ -64,10 +63,10 @@ app.get('/', (req, res) => {
   res.json({ message: 'SmartAttendance - Node.js API is online' });
 });
 
-  const healthRoutes = require('./routes/health');
-  app.use('/health', healthRoutes);
-  app.use('/api/health', healthRoutes);
-  app.use('/api/v1/health', healthRoutes);
+const healthRoutes = require('./routes/health');
+app.use('/health', healthRoutes);
+app.use('/api/health', healthRoutes);
+app.use('/api/v1/health', healthRoutes);
 
 // Kubernetes / Docker Liveness & Readiness Probes
 app.get(['/liveness', '/api/liveness', '/api/v1/liveness'], (req, res) => {
@@ -75,13 +74,13 @@ app.get(['/liveness', '/api/liveness', '/api/v1/liveness'], (req, res) => {
 });
 
 app.get(['/readiness', '/api/readiness', '/api/v1/readiness'], async (req, res) => {
-    const { getDatabaseHealth } = require('./infrastructure/database');
-    const db = await getDatabaseHealth();
-    if (!db.connected) {
-      return res.status(503).json({ status: 'not_ready', detail: 'Database unavailable' });
-    }
-    res.status(200).json({ status: 'ready', database: 'connected' });
-  });
+  const { getDatabaseHealth } = require('./infrastructure/database');
+  const db = await getDatabaseHealth();
+  if (!db.connected) {
+    return res.status(503).json({ status: 'not_ready', detail: 'Database unavailable' });
+  }
+  res.status(200).json({ status: 'ready', database: 'connected' });
+});
 
 // Prometheus Metrics Route
 app.get('/metrics', async (req, res) => {
@@ -157,11 +156,5 @@ app.use(['/tender-compliance', '/api/tender-compliance'], tenderComplianceRoutes
 // 404 & Global Error Handlers
 app.use(notFoundHandler);
 app.use(globalErrorHandler);
-
-if (require.main === module) {
-  initScheduledJobs();
-  const { startServer } = require('./server');
-  startServer(app);
-}
 
 module.exports = app;

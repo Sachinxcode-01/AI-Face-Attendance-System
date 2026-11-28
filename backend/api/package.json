@@ -2,12 +2,13 @@
   "name": "smartface-node-api",
   "version": "2.0.0",
   "description": "Node.js Express.js backend for SmartFace Biometric Attendance Platform",
-  "main": "src/app.js",
+  "main": "src/server.js",
   "scripts": {
-    "start": "node src/app.js",
-    "dev": "nodemon src/app.js",
+    "start": "node src/server.js",
+    "dev": "nodemon src/server.js",
     "build": "echo 'Node.js API build ready'",
     "lint": "node scripts/syntax-check.js",
+    "arch:check": "node scripts/check-architecture.js",
     "migrate": "node migrations/migrate.js",
     "test": "node tests/run_all.js",
     "resend:check": "node scripts/check-resend-production.js"

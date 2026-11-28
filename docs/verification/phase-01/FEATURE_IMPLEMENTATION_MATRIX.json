@@ -1,0 +1,80 @@
+{
+  "auditDate": "2026-11-28",
+  "gitRevision": "913bea050b51ec59d8976aadb6f3364c3d6954a8",
+  "features": [
+    {
+      "role": "auth",
+      "feature": "email-password-otp-reset-mfa",
+      "status": "VERIFIED",
+      "implementationFiles": ["backend/api/src/routes/auth.js", "backend/api/src/services/authService.js", "backend/api/src/services/totpService.js"],
+      "testsExecuted": ["test_otp.js", "test_reset_password.js", "test_security_controls.js", "run_validation.js"]
+    },
+    {
+      "role": "auth",
+      "feature": "google-github-oauth-live-exchange",
+      "status": "BLOCKED",
+      "implementationFiles": ["backend/api/src/routes/auth.js"],
+      "testsExecuted": ["test_google_photo.js (invalid payload rejection only)"],
+      "externalBlockers": ["Live Google/GitHub OAuth credentials + interactive browser callback required"]
+    },
+    {
+      "role": "student",
+      "feature": "dashboard-qr-checkin-forecast-leave-disputes",
+      "status": "VERIFIED",
+      "implementationFiles": ["backend/api/src/api/v1/student/index.js", "backend/api/src/routes/attendance.js", "backend/api/src/services/attendanceCalculator.js"],
+      "testsExecuted": ["run_student_portal_validation.js", "run_enterprise_v1_validation.js", "test_attendance_calculator.js"]
+    },
+    {
+      "role": "student",
+      "feature": "academic-assignments-exams-results",
+      "status": "MISSING",
+      "implementationFiles": ["backend/api/src/routes/academic.js"],
+      "testsExecuted": ["run_academic_validation.js (FAILED: empty assignments list)"],
+      "knownLimitations": ["GET /academic/assignments, /academic/exams, /academic/results return empty stubs"]
+    },
+    {
+      "role": "teacher",
+      "feature": "sessions-qr-roster-overrides-leave-disputes-reports",
+      "status": "VERIFIED",
+      "implementationFiles": ["backend/api/src/api/v1/teacher/index.js", "backend/api/src/routes/teacher.js", "backend/api/src/routes/sessions.js"],
+      "testsExecuted": ["run_teacher_portal_validation.js", "test_teacher_lifecycle_qr.js", "run_enterprise_v1_validation.js"]
+    },
+    {
+      "role": "admin",
+      "feature": "institution-management-and-operations",
+      "status": "PARTIAL",
+      "implementationFiles": ["backend/api/src/api/v1/admin/index.js", "backend/api/src/routes/management.js", "backend/api/src/routes/adminOperations.js"],
+      "testsExecuted": ["run_enterprise_v1_validation.js (403 boundary checks)"],
+      "knownLimitations": ["test_admin_portal.js not registered in run_all.js; frontend admin pages not modularised"]
+    },
+    {
+      "role": "parent",
+      "feature": "guardian-linking-ward-dashboard-leave-disputes",
+      "status": "VERIFIED",
+      "implementationFiles": ["backend/api/src/api/v1/parent/index.js", "backend/api/src/routes/parent.js", "backend/api/src/services/guardianService.js"],
+      "testsExecuted": ["test_parent_portal_security.js", "run_enterprise_v1_validation.js"]
+    },
+    {
+      "role": "super-admin",
+      "feature": "tenant-lifecycle-entitlements-feature-flags",
+      "status": "VERIFIED",
+      "implementationFiles": ["backend/api/src/api/v1/super-admin/saas.routes.js", "backend/api/src/modules/institutions/tenantLifecycle.service.js", "backend/api/src/modules/entitlements/entitlements.service.js", "backend/api/src/modules/feature-flags/featureFlags.service.js"],
+      "testsExecuted": ["run_enterprise_v1_validation.js"]
+    },
+    {
+      "role": "super-admin",
+      "feature": "stripe-billing-and-crm-pipeline",
+      "status": "BLOCKED",
+      "implementationFiles": ["backend/api/src/services/billingService.js", "backend/api/src/routes/billing.js", "backend/api/src/services/commercialAnalyticsService.js"],
+      "testsExecuted": ["run_enterprise_v1_validation.js (503 unconfigured webhook check)"],
+      "externalBlockers": ["STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, and external CRM not configured"]
+    },
+    {
+      "role": "shared",
+      "feature": "nexa-ai-copilot",
+      "status": "VERIFIED",
+      "implementationFiles": ["backend/api/src/routes/ai.js", "backend/api/src/modules/nexa/"],
+      "testsExecuted": ["run_ai_validation.js", "test_nexa_phase2.js"]
+    }
+  ]
+}
