@@ -16,6 +16,7 @@ const aiRoutes = require('../../../routes/ai');
 router.use(authenticate, requireRole(['super_admin']));
 
 router.use('/', superAdminRoutes);
+router.use('/', require('./saas.routes'));
 router.use('/billing', billingRoutes);
 router.use('/commercial', commercialAnalyticsRoutes);
 router.use('/customer-success', customerSuccessRoutes);

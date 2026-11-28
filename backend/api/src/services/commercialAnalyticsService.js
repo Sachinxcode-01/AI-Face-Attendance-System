@@ -1,108 +1,81 @@
+'use strict';
+
+const College = require('../models/College');
+const User = require('../models/User');
+const Attendance = require('../models/Attendance');
+const Device = require('../models/Device');
+
 class CommercialAnalyticsService {
   /**
-   * Returns consolidated SaaS executive financial & growth metrics
+   * Returns consolidated SaaS metrics derived from authoritative MongoDB collections.
+   * External CRM/payment metrics are reported as unconfigured rather than fabricated.
    */
-  static getExecutiveMetrics() {
-    const activeInstitutionsCount = 14;
-    const totalEnrolledStudents = 38450;
-    const activeArrUSD = 142500;
-    const mrrUSD = Math.round(activeArrUSD / 12);
-    const arpuUSD = Math.round(activeArrUSD / activeInstitutionsCount);
+  static async getExecutiveMetrics() {
+    const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    const [colleges, totalEnrolledStudents, kiosksDeployed, monthlyAttendanceTransactions] = await Promise.all([
+      College.find({ is_active: true }).select('subscription').lean(),
+      User.countDocuments({ role: 'student' }),
+      Device.countDocuments({ status: { $ne: 'decommissioned' } }),
+      Attendance.countDocuments({ timestamp: { $gte: thirtyDaysAgo } }),
+    ]);
+
+    const activeInstitutionsCount = colleges.length;
+    const tierCounts = { pilot: 0, standard: 0, enterprise: 0 };
+    for (const c of colleges) {
+      const plan = c.subscription?.plan || 'pilot';
+      if (tierCounts[plan] !== undefined) tierCounts[plan] += 1;
+    }
+
+    const pct = (count) => (activeInstitutionsCount > 0 ? `${((count / activeInstitutionsCount) * 100).toFixed(1)}%` : '0.0%');
 
     return {
+      billingConfigured: Boolean(process.env.STRIPE_SECRET_KEY),
       financials: {
-        mrrUSD,
-        arrUSD: activeArrUSD,
-        arpuUSD,
-        netRevenueRetentionPercent: 114.2, // Strong SaaS benchmark (> 100%)
-        grossAnnualChurnPercent: 2.1,
-        averageCustomerLifetimeMonths: 48,
-        customerAcquisitionCostUSD: 1850,
-        customerLifetimeValueUSD: arpuUSD * 4,
-        ltvCacRatio: parseFloat(((arpuUSD * 4) / 1850).toFixed(1)) // Target >= 3.0x
+        mrrUSD: null,
+        arrUSD: null,
+        arpuUSD: null,
+        note: process.env.STRIPE_SECRET_KEY
+          ? 'Billing provider configured'
+          : 'External billing provider (Stripe) not configured; revenue figures unavailable.',
       },
       scale: {
         totalInstitutions: activeInstitutionsCount,
         totalEnrolledStudents,
-        averageStudentsPerCampus: Math.round(totalEnrolledStudents / activeInstitutionsCount),
-        kiosksDeployed: 72,
-        monthlyAttendanceTransactions: 1240000
+        averageStudentsPerCampus: activeInstitutionsCount > 0 ? Math.round(totalEnrolledStudents / activeInstitutionsCount) : 0,
+        kiosksDeployed,
+        monthlyAttendanceTransactions,
       },
       tierDistribution: {
-        pilot: { count: 3, percentage: '21.4%' },
-        standard: { count: 7, percentage: '50.0%' },
-        enterprise: { count: 4, percentage: '28.6%' }
-      }
+        pilot: { count: tierCounts.pilot, percentage: pct(tierCounts.pilot) },
+      standard: { count: tierCounts.standard, percentage: pct(tierCounts.standard) },
+      enterprise: { count: tierCounts.enterprise, percentage: pct(tierCounts.enterprise) },
+    },
     };
-  }
+}
 
   /**
-   * Returns current active CRM sales pipeline stages and weighted forecast
+   * Returns CRM sales pipeline status. No external CRM is integrated in this repository.
    */
   static getSalesPipeline() {
-    const stages = [
-      {
-        stage: 'Lead / Inbound Discovery',
-        count: 42,
-        totalValueUSD: 84000,
-        winProbability: 0.10,
-        weightedValueUSD: 8400
-      },
-      {
-        stage: 'Demo Walkthrough Completed',
-        count: 18,
-        totalValueUSD: 54000,
-        winProbability: 0.25,
-        weightedValueUSD: 13500
-      },
-      {
-        stage: 'Active Campus Pilot (14-Day)',
-        count: 8,
-        totalValueUSD: 38000,
-        winProbability: 0.65,
-        weightedValueUSD: 24700
-      },
-      {
-        stage: 'Contract & Legal Proposal Review',
-        count: 4,
-        totalValueUSD: 28000,
-        winProbability: 0.85,
-        weightedValueUSD: 23800
-      },
-      {
-        stage: 'Closed Won (Annual Recurring)',
-        count: 14,
-        totalValueUSD: 142500,
-        winProbability: 1.00,
-        weightedValueUSD: 142500
-      }
-    ];
-
-    const totalPipelineValue = stages.reduce((acc, s) => acc + s.totalValueUSD, 0);
-    const weightedPipelineValue = stages.reduce((acc, s) => acc + s.weightedValueUSD, 0);
-
-    return {
-      stages,
-      totalPipelineValueUSD: totalPipelineValue,
-      weightedPipelineValueUSD: Math.round(weightedPipelineValue),
-      salesCycleAverageDays: 24
-    };
-  }
+  return {
+      crmConfigured: false,
+    stages: [],
+    totalPipelineValueUSD: 0,
+    weightedPipelineValueUSD: 0,
+    note: 'No external CRM integration configured.',
+  };
+}
 
   /**
-   * 12-Month forward revenue forecasting model
+   * Returns revenue forecast status based on configured billing state.
    */
-  static getRevenueForecast() {
-    const quarters = [
-      { quarter: 'Q1 2027', projectedInstitutions: 22, projectedArrUSD: 195000 },
-      { quarter: 'Q2 2027', projectedInstitutions: 35, projectedArrUSD: 285000 },
-      { quarter: 'Q3 2027', projectedInstitutions: 52, projectedArrUSD: 420000 },
-      { quarter: 'Q4 2027', projectedInstitutions: 75, projectedArrUSD: 610000 }
-    ];
-
+  static async getRevenueForecast() {
+    const activeInstitutions = await College.countDocuments({ is_active: true });
     return {
-      forecastBasis: 'Historical 18% month-over-month pipeline conversion rate',
-      quarters
+      billingConfigured: Boolean(process.env.STRIPE_SECRET_KEY),
+      currentActiveInstitutions: activeInstitutions,
+      quarters: [],
+      note: 'Forward revenue projection requires configured billing history.',
     };
   }
 }

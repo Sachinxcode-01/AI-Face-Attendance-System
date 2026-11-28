@@ -7,10 +7,25 @@ const EmailService = require('../services/emailService');
 const { trackJob } = require('../utils/jobTracker');
 const reportInternalError = require('../utils/httpError');
 
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 // ─── POST /demo or /api/demo ──────────────────────────────────────────
 router.post('/', limitDemoRequest, validate(demoRequestSchema), async (req, res) => {
   try {
     const { fullName, email, institution, campusSize, phone, notes } = req.body;
+    const safeName = escapeHtml(fullName);
+    const safeEmail = escapeHtml(email);
+    const safeInstitution = escapeHtml(institution);
+    const safeCampusSize = escapeHtml(campusSize);
+    const safePhone = escapeHtml(phone || 'Not provided');
+    const safeNotes = escapeHtml(notes || 'None');
 
     const leadEmail = process.env.ADMIN_NOTIFY_EMAIL || process.env.SALES_EMAIL || 'kalinganavarsachin@gmail.com';
 
@@ -29,12 +44,12 @@ Requested At: ${new Date().toISOString()}`;
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #0b0b12; color: #f5f5f8; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1);">
         <h2 style="color: #8f8bff; margin-top: 0;">🚀 New Campus Demo Request</h2>
         <table style="width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 14px;">
-          <tr><td style="padding: 8px 0; color: #8a8a97; width: 140px;">Full Name:</td><td style="color: #ffffff; font-weight: bold;">${fullName}</td></tr>
-          <tr><td style="padding: 8px 0; color: #8a8a97;">Work Email:</td><td><a href="mailto:${email}" style="color: #6fd8ff;">${email}</a></td></tr>
-          <tr><td style="padding: 8px 0; color: #8a8a97;">Institution:</td><td style="color: #ffffff;">${institution}</td></tr>
-          <tr><td style="padding: 8px 0; color: #8a8a97;">Campus Size:</td><td style="color: #ffffff;">${campusSize}</td></tr>
-          <tr><td style="padding: 8px 0; color: #8a8a97;">Phone:</td><td style="color: #ffffff;">${phone || 'Not provided'}</td></tr>
-          <tr><td style="padding: 8px 0; color: #8a8a97;">Notes:</td><td style="color: #b6b6c2;">${notes || 'None'}</td></tr>
+          <tr><td style="padding: 8px 0; color: #8a8a97; width: 140px;">Full Name:</td><td style="color: #ffffff; font-weight: bold;">${safeName}</td></tr>
+          <tr><td style="padding: 8px 0; color: #8a8a97;">Work Email:</td><td><a href="mailto:${safeEmail}" style="color: #6fd8ff;">${safeEmail}</a></td></tr>
+          <tr><td style="padding: 8px 0; color: #8a8a97;">Institution:</td><td style="color: #ffffff;">${safeInstitution}</td></tr>
+          <tr><td style="padding: 8px 0; color: #8a8a97;">Campus Size:</td><td style="color: #ffffff;">${safeCampusSize}</td></tr>
+          <tr><td style="padding: 8px 0; color: #8a8a97;">Phone:</td><td style="color: #ffffff;">${safePhone}</td></tr>
+          <tr><td style="padding: 8px 0; color: #8a8a97;">Notes:</td><td style="color: #b6b6c2;">${safeNotes}</td></tr>
           <tr><td style="padding: 8px 0; color: #8a8a97;">Received At:</td><td style="color: #8a8a97; font-family: monospace;">${new Date().toISOString()}</td></tr>
         </table>
       </div>
@@ -73,9 +88,9 @@ https://ai-face-attendance-beta.vercel.app`;
           <h1 style="color: #f5f5f8; font-size: 20px; font-weight: 600; margin: 0;">SmartFace Campus Demo Request</h1>
           <p style="color: #8f8bff; font-size: 12px; margin-top: 4px; text-transform: uppercase; letter-spacing: 0.1em; font-family: monospace;">Touchless Biometric Attendance & Campus Security</p>
         </div>
-        <p style="color: #f5f5f8; font-size: 15px;">Hello ${fullName},</p>
+        <p style="color: #f5f5f8; font-size: 15px;">Hello ${safeName},</p>
         <p style="line-height: 1.6; font-size: 14px;">
-          Thank you for requesting a campus walkthrough for <strong>${institution}</strong>. Our deployment team has received your information and is preparing a tailored live environment.
+          Thank you for requesting a campus walkthrough for <strong>${safeInstitution}</strong>. Our deployment team has received your information and is preparing a tailored live environment.
         </p>
         <div style="background-color: #101016; border-radius: 12px; padding: 16px; margin: 20px 0; border: 1px solid rgba(255,255,255,0.06);">
           <p style="color: #f5f5f8; font-weight: 600; font-size: 13px; margin: 0 0 10px 0;">Your Walkthrough Agenda:</p>

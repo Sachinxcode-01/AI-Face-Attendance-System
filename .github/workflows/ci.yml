@@ -131,12 +131,13 @@ jobs:
         run: npm install --no-audit --no-fund
 
       - name: Run Code Linter
+        run: npm run lint
+
+      - name: Run Core Unit Tests
         run: |
-          if npm run | grep -q "lint"; then
-            npm run lint
-          else
-            echo "No lint script defined in package.json. Skipping linter."
-          fi
+          node tests/unit/test_attendance_calculator.js
+          node tests/unit/test_security_controls.js
+          node tests/unit/test_parent_portal_security.js
 
   web-portal-and-landing:
     name: Web Portal & Landing Typecheck + Build

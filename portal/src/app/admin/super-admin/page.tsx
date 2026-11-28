@@ -56,30 +56,30 @@ export default function SuperAdminPage() {
   const [admins, setAdmins] = useState<AdminUser[]>([]);
 
   const [globalStats, setGlobalStats] = useState({
-    totalColleges: 2,
-    totalStudents: 25,
-    dailyScans: 242,
-    avgComplianceRate: 98.4,
-    activeSensors: 8,
+    totalColleges: 0,
+    totalStudents: 0,
+    dailyScans: 0,
+    avgComplianceRate: 0,
+    activeSensors: 0,
   });
 
   const [healthData, setHealthData] = useState<any>({
-    apiGateway: 'healthy',
-    aiService: 'healthy',
-    coreEngine: 'healthy',
-    queueWorkers: 'healthy',
-    database: 'connected',
-    memoryUsageMb: 248,
-    uptimeSeconds: 84210,
+    apiGateway: 'loading',
+    aiService: 'loading',
+    coreEngine: 'loading',
+    queueWorkers: 'loading',
+    database: 'loading',
+    memoryUsageMb: 0,
+    uptimeSeconds: 0,
   });
 
   const [accuracyData, setAccuracyData] = useState<any>({
-    totalAttempts: 12480,
-    successRate: 98.84,
-    overallAccuracy: 99.42,
-    estimatedFar: 0.0014,
-    estimatedFrr: 0.0078,
-    biometricEngine: 'InsightFace ArcFace (buffalo_l, ResNet-50) + Single Source Core Validator',
+    totalAttempts: 0,
+    successRate: 0,
+    overallAccuracy: 0,
+    estimatedFar: 0,
+    estimatedFrr: 0,
+    biometricEngine: 'InsightFace ArcFace (buffalo_l)',
   });
 
   const [showCreateModal, setShowCreateModal] = useState(false);

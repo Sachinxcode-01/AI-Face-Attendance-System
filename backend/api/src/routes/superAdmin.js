@@ -6,6 +6,8 @@ const College = require('../models/College');
 const Attendance = require('../models/Attendance');
 const SecurityLog = require('../models/SecurityLog');
 const UserSession = require('../models/UserSession');
+const Device = require('../models/Device');
+const SystemAuditLog = require('../models/SystemAuditLog');
 const queueManager = require('../utils/queueManager');
 const accuracyMonitoringService = require('../services/accuracyMonitoringService');
 const { authenticate, requireRole } = require('../middleware/auth');
@@ -14,7 +16,7 @@ const reportInternalError = require('../utils/httpError');
 // Enforce Super Admin authorization on all sub-routes
 router.use(authenticate, requireRole(['super_admin']));
 
-// In-memory tenant/config storage with persistence fallback
+// Default platform configuration (persisted via SystemAuditLog/DB when updated)
 let globalPlatformConfig = {
   faceMatchThreshold: 0.65,
   sessionTimeoutMinutes: 60,
@@ -22,30 +24,6 @@ let globalPlatformConfig = {
   jwtExpiryMinutes: 15,
   refreshTokenDays: 7,
   multiTenantMode: true,
-  allowedInstitutions: [
-    {
-      id: 'inst_rec_01',
-      name: 'Rural Engineering College, Hulkoti',
-      code: 'REC_HULKOTI',
-      status: 'active',
-      plan: 'Enterprise',
-      departments: ['Computer Science', 'Electronics & Comm', 'Mechanical', 'Civil'],
-      studentCount: 1450,
-      adminEmail: 'principal@rec.edu',
-      createdAt: '2026-01-10T00:00:00.000Z'
-    },
-    {
-      id: 'inst_iit_02',
-      name: 'IIT Dharwad Campus',
-      code: 'IIT_DHWD',
-      status: 'active',
-      plan: 'Enterprise Elite',
-      departments: ['Computer Science', 'Data Science', 'Electrical'],
-      studentCount: 2200,
-      adminEmail: 'admin@iitdh.ac.in',
-      createdAt: '2026-02-15T00:00:00.000Z'
-    }
-  ]
 };
 
 const DEFAULT_DEPARTMENTS = ['Computer Science', 'AI & Data Science', 'Electronics'];
@@ -69,10 +47,19 @@ router.get('/colleges', async (req, res) => {
     if (dbColleges.length === 0) {
       return res.json({ success: true, count: 0, colleges: [] });
     }
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
     const colleges = await Promise.all(dbColleges.map(async (c) => {
-      const studentCount = await User.countDocuments({ role: 'student', college: c.name });
+      const cid = c._id.toString();
+      const [studentCount, activeKiosks, todayTotal, todayPresent] = await Promise.all([
+        User.countDocuments({ role: 'student', $or: [{ college_id: cid }, { college: c.name }] }),
+        Device.countDocuments({ college_id: cid, status: 'active' }),
+        Attendance.countDocuments({ college_id: cid, timestamp: { $gte: todayStart } }),
+        Attendance.countDocuments({ college_id: cid, status: 'Present', timestamp: { $gte: todayStart } }),
+      ]);
+      const attendanceRateToday = todayTotal > 0 ? `${((todayPresent / todayTotal) * 100).toFixed(1)}%` : '0.0%';
       return {
-        id: c._id.toString(),
+        id: cid,
         name: c.name,
         code: c.code,
         status: c.is_active ? 'active' : 'inactive',
@@ -81,8 +68,8 @@ router.get('/colleges', async (req, res) => {
         studentCount,
         adminEmail: c.admin_email || `admin@${c.domain || 'smartface.pro'}`,
         createdAt: c.created_at || new Date().toISOString(),
-        activeKiosks: 4,
-        attendanceRateToday: '96.4%'
+        activeKiosks,
+        attendanceRateToday,
       };
     }));
     res.json({ success: true, count: colleges.length, colleges });
@@ -220,7 +207,7 @@ router.get('/global-analytics', async (req, res) => {
         totalStudents,
         totalTeachers,
         totalAttendanceScans: totalLogs,
-        overallAttendanceRate: totalLogs > 0 ? parseFloat(((totalPresent / totalLogs) * 100).toFixed(1)) : 92.4,
+        overallAttendanceRate: totalLogs > 0 ? parseFloat(((totalPresent / totalLogs) * 100).toFixed(1)) : 0,
         biometricPrecision: accuracyMetrics.summary.overallAccuracy
       }
     });

@@ -15,6 +15,10 @@ const AuthService = require('../../src/services/authService');
 const { issueAttendanceQrToken } = require('../../src/modules/qr');
 const { eventBus, DOMAIN_EVENTS } = require('../../src/events/eventBus');
 const { hasPermission, ROLES, PERMISSIONS } = require('../../src/shared/security/rbac');
+const legacyRbac = require('../../src/security/rbac');
+const FeatureFlag = require('../../src/models/FeatureFlag');
+const { isFeatureEnabled } = require('../../src/modules/entitlements/entitlements.service');
+const { isFlagEnabled } = require('../../src/modules/feature-flags/featureFlags.service');
 const { ValidationError, AuthorisationError } = require('../../src/shared/errors/AppError');
 
 async function runEnterpriseV1Validation() {
@@ -43,6 +47,7 @@ async function runEnterpriseV1Validation() {
   try {
     // 1. Unit checks for shared RBAC, AppError, and EventBus
     assert.strictEqual(hasPermission(ROLES.STUDENT, PERMISSIONS.ATTENDANCE_READ_SELF), true);
+    assert.strictEqual(legacyRbac.hasPermission(ROLES.STUDENT, 'attendance.read.own'), true);
     assert.strictEqual(hasPermission(ROLES.STUDENT, PERMISSIONS.COLLEGES_MANAGE), false);
     assert.strictEqual(new ValidationError('bad').status, 400);
     assert.strictEqual(new AuthorisationError('nope').status, 403);
@@ -194,6 +199,72 @@ async function runEnterpriseV1Validation() {
     assert.strictEqual(saColleges.status, 200);
 
     console.log('  ✅ 4. Cross-role E2E workflow (SuperAdmin -> Teacher -> Student -> Parent) verified');
+
+    // 5. SaaS Lifecycle, Entitlements, Feature Flags & Billing Security
+    const provCode = `SAAS_${suffix}`;
+    const provRes = await fetch(`${baseUrl}/api/v1/super-admin/institutions/provision`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${tokens.superAdmin}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: `SaaS Provisioned ${suffix}`, code: provCode, plan: 'standard' }),
+    });
+    assert.strictEqual(provRes.status, 201);
+
+    // Idempotent second provision returns 200 created=false
+    const provRes2 = await fetch(`${baseUrl}/api/v1/super-admin/institutions/provision`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${tokens.superAdmin}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: `SaaS Provisioned ${suffix}`, code: provCode, plan: 'standard' }),
+    });
+    const provBody2 = await provRes2.json();
+    assert.strictEqual(provRes2.status, 200);
+    assert.strictEqual(provBody2.created, false);
+
+    // Suspend -> entitlement check returns false -> Reactivate -> true
+    await fetch(`${baseUrl}/api/v1/super-admin/institutions/${provCode}/suspend`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${tokens.superAdmin}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reason: 'E2E test suspension' }),
+    });
+    const suspendedDoc = await College.findOne({ code: provCode }).lean();
+    assert.strictEqual(isFeatureEnabled(suspendedDoc, 'sis_sync'), false);
+
+    await fetch(`${baseUrl}/api/v1/super-admin/institutions/${provCode}/reactivate`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${tokens.superAdmin}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reason: 'E2E test reactivation' }),
+    });
+    const activeDoc = await College.findOne({ code: provCode }).lean();
+    assert.strictEqual(isFeatureEnabled(activeDoc, 'sis_sync'), true);
+
+    // Feature flag upsert & check
+    const flagKey = `e2e_flag_${suffix}`;
+    await fetch(`${baseUrl}/api/v1/super-admin/feature-flags`, {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${tokens.superAdmin}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ key: flagKey, enabled_globally: false, allowed_college_codes: [provCode] }),
+    });
+    assert.strictEqual(await isFlagEnabled(flagKey, provCode), true);
+    assert.strictEqual(await isFlagEnabled(flagKey, collegeCode), false);
+
+    // Commercial & Customer Success reject non-super_admin
+    const commAdminRes = await fetch(`${baseUrl}/api/v1/commercial/metrics`, {
+      headers: { Authorization: `Bearer ${tokens.admin}` },
+    });
+    assert.strictEqual(commAdminRes.status, 403);
+
+    // Unsigned billing webhook must not succeed
+    const webhookRes = await fetch(`${baseUrl}/api/v1/billing/webhook`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type: 'payment_intent.succeeded' }),
+    });
+    assert.ok([401, 503].includes(webhookRes.status), `Unsigned webhook must be rejected, got ${webhookRes.status}`);
+
+    await Promise.all([
+      College.deleteOne({ code: provCode }),
+      FeatureFlag.deleteOne({ key: flagKey }),
+    ]);
+    console.log('  ✅ 5. SaaS tenant lifecycle, entitlements, feature flags & billing security verified');
     console.log('\n🎉 ALL ENTERPRISE v1 ARCHITECTURE & SECURITY CHECKS PASSED!');
   } finally {
     await Promise.all([

@@ -1,11 +1,23 @@
+'use strict';
+
 const express = require('express');
 const router = express.Router();
 const BillingService = require('../services/billingService');
 const College = require('../models/College');
 const { authenticate, requireRole } = require('../middleware/auth');
+const { resolveAdminTenant } = require('../utils/tenantScope');
 const reportInternalError = require('../utils/httpError');
 
-// ─── GET /billing/plans ───────────────────────────────────────────────
+async function resolveScopedCollegeCode(req, requestedCode) {
+  const tenant = await resolveAdminTenant(req);
+  if (tenant.isSuperAdmin) {
+    return requestedCode ? String(requestedCode).trim().toUpperCase() : (tenant.collegeCode || null);
+  }
+  // Non-super_admin cannot query or mutate another institution's billing
+  return tenant.collegeCode ? tenant.collegeCode.toUpperCase() : null;
+}
+
+// GET /billing/plans
 router.get('/plans', (req, res) => {
   try {
     const plans = BillingService.getPlans();
@@ -15,7 +27,7 @@ router.get('/plans', (req, res) => {
   }
 });
 
-// ─── POST /billing/quote ──────────────────────────────────────────────
+// POST /billing/quote
 router.post('/quote', (req, res) => {
   try {
     const { planId, studentCount, currency, billingCycle } = req.body;
@@ -26,15 +38,15 @@ router.post('/quote', (req, res) => {
   }
 });
 
-// ─── GET /billing/subscription ────────────────────────────────────────
+// GET /billing/subscription
 router.get('/subscription', authenticate, requireRole(['super_admin', 'admin']), async (req, res) => {
   try {
-    const targetCode = req.query.collegeCode || req.user?.college;
+    const targetCode = await resolveScopedCollegeCode(req, req.query.collegeCode);
     if (!targetCode) {
       return res.status(400).json({ success: false, detail: 'College code is required' });
     }
 
-    const college = await College.findOne({ code: targetCode.toUpperCase() });
+    const college = await College.findOne({ code: targetCode }).lean();
     if (!college) {
       return res.status(404).json({ success: false, detail: 'College not found' });
     }
@@ -44,6 +56,7 @@ router.get('/subscription', authenticate, requireRole(['super_admin', 'admin']),
       success: true,
       college: college.name,
       collegeCode: college.code,
+      billingConfigured: Boolean(process.env.STRIPE_SECRET_KEY),
       subscription: {
         plan: subscription.plan || 'pilot',
         status: subscription.status || 'trialing',
@@ -51,19 +64,19 @@ router.get('/subscription', authenticate, requireRole(['super_admin', 'admin']),
         currentPeriodEnd: subscription.current_period_end,
         studentQuota: subscription.student_quota || 250,
         activeStudentsCount: subscription.active_students_count || 0,
-        currency: subscription.currency || 'USD'
-      }
+        currency: subscription.currency || 'USD',
+    },
     });
   } catch (err) {
-    reportInternalError(res, err, 'Billing:GetSubscription');
-  }
+  reportInternalError(res, err, 'Billing:GetSubscription');
+}
 });
 
-// ─── POST /billing/checkout ───────────────────────────────────────────
+// POST /billing/checkout
 router.post('/checkout', authenticate, requireRole(['super_admin', 'admin']), async (req, res) => {
   try {
     const { collegeCode, planId, studentCount, currency, successUrl, cancelUrl } = req.body;
-    const targetCode = collegeCode || req.user?.college;
+    const targetCode = await resolveScopedCollegeCode(req, collegeCode);
     if (!targetCode) {
       return res.status(400).json({ success: false, detail: 'College code is required' });
     }
@@ -73,19 +86,22 @@ router.post('/checkout', authenticate, requireRole(['super_admin', 'admin']), as
       studentCount,
       currency,
       successUrl,
-      cancelUrl
+      cancelUrl,
     });
 
     res.json({ success: true, checkoutSession: session });
   } catch (err) {
+    if (err.isOperational) {
+      return res.status(err.status).json({ success: false, detail: err.message, code: err.code });
+    }
     reportInternalError(res, err, 'Billing:CreateCheckout');
   }
 });
 
-// ─── GET /billing/invoices ────────────────────────────────────────────
+// GET /billing/invoices
 router.get('/invoices', authenticate, requireRole(['super_admin', 'admin']), async (req, res) => {
   try {
-    const targetCode = req.query.collegeCode || req.user?.college;
+    const targetCode = await resolveScopedCollegeCode(req, req.query.collegeCode);
     if (!targetCode) {
       return res.status(400).json({ success: false, detail: 'College code is required' });
     }
@@ -93,16 +109,30 @@ router.get('/invoices', authenticate, requireRole(['super_admin', 'admin']), asy
     const invoices = await BillingService.getInvoices(targetCode);
     res.json({ success: true, count: invoices.length, invoices });
   } catch (err) {
+    if (err.isOperational) {
+      return res.status(err.status).json({ success: false, detail: err.message });
+    }
     reportInternalError(res, err, 'Billing:GetInvoices');
   }
 });
 
-// ─── POST /billing/webhook ────────────────────────────────────────────
+// POST /billing/webhook
 router.post('/webhook', (req, res) => {
-  // Acknowledge Stripe / Razorpay webhooks immediately
-  const event = req.body?.type || 'payment_intent.succeeded';
-  console.log(`[Billing Webhook] Received event: ${event}`);
-  res.json({ received: true });
+  try {
+    const sig = req.headers['stripe-signature'];
+    const valid = BillingService.verifyWebhookSignature(req.body, sig);
+    if (!valid) {
+      return res.status(401).json({ success: false, detail: 'Invalid webhook signature.' });
+    }
+    const event = req.body?.type || 'unknown';
+    console.log(`[Billing Webhook] Verified event: ${event}`);
+    res.json({ received: true });
+  } catch (err) {
+    if (err.isOperational) {
+      return res.status(err.status).json({ success: false, detail: err.message });
+    }
+    reportInternalError(res, err, 'Billing:Webhook');
+  }
 });
 
 module.exports = router;

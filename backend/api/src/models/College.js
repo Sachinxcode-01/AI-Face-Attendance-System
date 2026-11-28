@@ -36,6 +36,16 @@ const collegeSchema = new mongoose.Schema({
     default: true,
     index: true
   },
+  lifecycle_status: {
+    type: String,
+    enum: ['pending', 'active', 'suspended', 'offboarded'],
+    default: 'active',
+    index: true
+  },
+  entitlement_overrides: {
+    type: mongoose.Schema.Types.Mixed,
+    default: {}
+  },
   // White-label branding configurations
   branding: {
     logo_url: { type: String, default: null },
