@@ -17,6 +17,8 @@ const googleService = require('./oauth/google.service');
 const googleController = require('./oauth/google.controller');
 const oauthState = require('./oauth/oauth-state.service');
 const githubProvider = require('./oauth/github.provider');
+const githubService = require('./oauth/github.service');
+const githubController = require('./oauth/github.controller');
 
 module.exports = {
   AuthService,
@@ -36,4 +38,6 @@ module.exports = {
   googleController,
   oauthState,
   githubProvider,
+  githubService,
+  githubController,
 };
