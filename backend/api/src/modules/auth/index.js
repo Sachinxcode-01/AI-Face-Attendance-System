@@ -13,6 +13,9 @@ const sessionService = require('./sessions/session.service');
 const otpService = require('./verification/otp.service');
 const authPolicy = require('./policies/authPolicy');
 const googleProvider = require('./oauth/google.provider');
+const googleService = require('./oauth/google.service');
+const googleController = require('./oauth/google.controller');
+const oauthState = require('./oauth/oauth-state.service');
 const githubProvider = require('./oauth/github.provider');
 
 module.exports = {
@@ -29,5 +32,8 @@ module.exports = {
   otpService,
   authPolicy,
   googleProvider,
+  googleService,
+  googleController,
+  oauthState,
   githubProvider,
 };

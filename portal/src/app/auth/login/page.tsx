@@ -115,7 +115,9 @@ function LoginForm() {
 };
 
 const handleSocialLogin = (provider: 'google' | 'github') => {
+  if (busy) return;
   setError('');
+  setBusy(true);
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
   const target = `${API_BASE_URL}/auth/${provider}?redirect_origin=${encodeURIComponent(origin)}`;
   window.location.assign(target);

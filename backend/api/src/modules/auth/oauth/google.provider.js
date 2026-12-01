@@ -1,30 +1,26 @@
 'use strict';
 
 const crypto = require('crypto');
-const { timingSafeEqualStr } = require('../policies/authPolicy');
+const oauthState = require('./oauth-state.service');
 
-const OAUTH_STATE_COOKIE = 'smartface_oauth_state';
-
-function signOAuthStateCookie(payloadObj) {
-  const secret = process.env.JWT_SECRET || process.env.SECRET_KEY;
-  const data = Buffer.from(JSON.stringify(payloadObj)).toString('base64url');
-  const sig = crypto.createHmac('sha256', secret).update(data).digest('base64url');
-  return `${data}.${sig}`;
+let cachedOAuth2Client = null;
+function getOAuth2ClientClass() {
+  if (cachedOAuth2Client) return cachedOAuth2Client;
+  try {
+    cachedOAuth2Client = require('google-auth-library').OAuth2Client;
+  } catch {
+    cachedOAuth2Client = require('googleapis').google.auth.OAuth2;
+  }
+  return cachedOAuth2Client;
 }
 
-function verifyOAuthStateCookie(cookieVal) {
-  if (!cookieVal || !cookieVal.includes('.')) return null;
-  const [data, sig] = cookieVal.split('.');
-  const secret = process.env.JWT_SECRET || process.env.SECRET_KEY;
-  const expected = crypto.createHmac('sha256', secret).update(data).digest('base64url');
-  if (!timingSafeEqualStr(sig, expected)) return null;
-  try {
-    const parsed = JSON.parse(Buffer.from(data, 'base64url').toString('utf8'));
-    if (!parsed.exp || Date.now() > parsed.exp) return null;
-    return parsed;
-  } catch {
-    return null;
-  }
+function isGoogleConfigured() {
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+  return Boolean(clientId && !clientId.includes('YOUR_') && !clientId.includes('your_'));
+}
+
+function isGoogleWebConfigured() {
+  return isGoogleConfigured() && Boolean(process.env.GOOGLE_CLIENT_SECRET);
 }
 
 function resolveGoogleRedirectUri(req) {
@@ -34,35 +30,106 @@ function resolveGoogleRedirectUri(req) {
   return `${proto}://${host}/api/v1/auth/google/callback`;
 }
 
-async function verifyGoogleIdToken(idToken, expectedNonce = null) {
-  const googleClientId = process.env.GOOGLE_CLIENT_ID;
-  if (!googleClientId || googleClientId.includes('YOUR_') || googleClientId.includes('your_')) {
-    return { error: 'oauth_unconfigured', status: 503, detail: 'Google OAuth is unconfigured on the server.' };
-  }
-  const { google } = require('googleapis');
-  const client = new google.auth.OAuth2(googleClientId);
-  const ticket = await client.verifyIdToken({ idToken, audience: googleClientId });
-  const payload = ticket.getPayload();
-  const validIssuers = ['accounts.google.com', 'https://accounts.google.com'];
+function sanitizeHttpsPicture(url) {
+  if (!url || typeof url !== 'string') return null;
+  return /^https:\/\//i.test(url.trim()) ? url.trim().slice(0, 1024) : null;
+}
 
-  if (!payload || !payload.email || !payload.email_verified || !validIssuers.includes(payload.iss)) {
+function buildGoogleAuthSession(req, portalOrigin) {
+  const googleClientId = process.env.GOOGLE_CLIENT_ID;
+  const state = crypto.randomBytes(24).toString('hex');
+  const nonce = crypto.randomBytes(24).toString('hex');
+  const codeVerifier = crypto.randomBytes(32).toString('base64url');
+  const codeChallenge = crypto.createHash('sha256').update(codeVerifier).digest('base64url');
+  const redirectUri = resolveGoogleRedirectUri(req);
+
+  const cookiePayload = {
+    state,
+    nonce,
+    codeVerifier,
+    portalOrigin,
+    redirectUri,
+    provider: 'google',
+    exp: Date.now() + 10 * 60 * 1000,
+  };
+
+  // Authentication-only scopes; no offline refresh token requested
+  const params = new URLSearchParams({
+    client_id: googleClientId,
+    redirect_uri: redirectUri,
+    response_type: 'code',
+    scope: 'openid email profile',
+    state,
+    nonce,
+    code_challenge: codeChallenge,
+    code_challenge_method: 'S256',
+    prompt: 'select_account',
+  });
+
+  return {
+    authUrl: `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`,
+    cookiePayload,
+  };
+}
+
+function validateVerifiedPayload(payload, expectedNonce = null) {
+  const validIssuers = ['accounts.google.com', 'https://accounts.google.com'];
+  if (!payload || !payload.sub || !payload.email || !payload.email_verified || !validIssuers.includes(payload.iss)) {
     return { error: 'unverified_email', status: 401, detail: 'Google authentication failed: unverified email or invalid issuer.' };
   }
   if (expectedNonce && payload.nonce !== expectedNonce) {
     return { error: 'invalid_nonce', status: 401, detail: 'Google OIDC nonce validation failed.' };
   }
   return {
-    email: payload.email.toLowerCase(),
-    name: payload.name || 'Google User',
-    picture: payload.picture || null,
-    providerId: payload.sub ? String(payload.sub) : null,
+    email: String(payload.email).trim().toLowerCase(),
+    name: payload.name ? String(payload.name).trim().slice(0, 120) : 'Google User',
+    picture: sanitizeHttpsPicture(payload.picture),
+    providerId: String(payload.sub),
   };
 }
 
+async function verifyGoogleIdToken(idToken, expectedNonce = null) {
+  if (!isGoogleConfigured()) {
+    return { error: 'oauth_unconfigured', status: 503, detail: 'Google OAuth is unconfigured on the server.' };
+  }
+  const OAuth2Client = getOAuth2ClientClass();
+  const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+  const ticket = await client.verifyIdToken({ idToken, audience: process.env.GOOGLE_CLIENT_ID });
+  return validateVerifiedPayload(ticket.getPayload(), expectedNonce);
+}
+
+async function exchangeGoogleCodeForIdentity(code, stateCookie) {
+  if (!isGoogleWebConfigured()) {
+    return { error: 'oauth_unconfigured', status: 503, detail: 'Google OAuth is unconfigured on the server.' };
+  }
+  const OAuth2Client = getOAuth2ClientClass();
+  const oauth2Client = new OAuth2Client(
+    process.env.GOOGLE_CLIENT_ID,
+    process.env.GOOGLE_CLIENT_SECRET,
+    stateCookie.redirectUri
+  );
+  const { tokens } = await oauth2Client.getToken({
+    code: String(code),
+    codeVerifier: stateCookie.codeVerifier,
+  });
+  if (!tokens || !tokens.id_token) {
+    return { error: 'missing_id_token', status: 401, detail: 'Missing Google ID token.' };
+  }
+  const ticket = await oauth2Client.verifyIdToken({
+    idToken: tokens.id_token,
+    audience: process.env.GOOGLE_CLIENT_ID,
+  });
+  return validateVerifiedPayload(ticket.getPayload(), stateCookie.nonce || null);
+}
+
 module.exports = {
-  OAUTH_STATE_COOKIE,
-  signOAuthStateCookie,
-  verifyOAuthStateCookie,
+  OAUTH_STATE_COOKIE: oauthState.OAUTH_STATE_COOKIE,
+  signOAuthStateCookie: oauthState.signOAuthStateCookie,
+  verifyOAuthStateCookie: oauthState.verifyOAuthStateCookie,
+  isGoogleConfigured,
+  isGoogleWebConfigured,
   resolveGoogleRedirectUri,
+  buildGoogleAuthSession,
   verifyGoogleIdToken,
+  exchangeGoogleCodeForIdentity,
 };

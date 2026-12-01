@@ -13,8 +13,11 @@ const ERROR_MESSAGES: Record<string, string> = {
   oauth_unconfigured: 'This identity provider is not configured on the server yet.',
   unverified_email: 'Your identity provider account does not have a verified email address.',
   missing_id_token: 'The identity provider did not return a valid identity token.',
+  invalid_nonce: 'Security check failed: invalid OpenID Connect nonce. Please try again.',
   account_link_required: 'An account with this email already exists. Sign in with your existing method and link this provider in account settings.',
   account_inactive: 'Your account is currently suspended or inactive. Contact your institution administrator.',
+  institution_inactive: 'Your institution is suspended or your membership has been revoked. Contact your administrator.',
+  service_unavailable: 'Authentication service is temporarily unavailable. Please try again.',
   oauth_failed: 'Unable to complete single sign-on. Please try again.',
 };
 

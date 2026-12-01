@@ -19,6 +19,7 @@ const {
   loginService,
   registrationController,
   registrationPolicy,
+  googleController,
   sessionService,
   otpService,
   authPolicy,
@@ -186,81 +187,81 @@ router.post('/login-otp/send', limitOtpSend, validate(otpSendSchema), async (req
     }
 
     // OTP Resend Cooldown (60 seconds) scoped by type: 'login'
-      const waitSeconds = await otpService.checkResendCooldown(email, 'login', 5 * 60 * 1000, 60);
-      if (waitSeconds > 0) {
-        return res.status(429).json({ detail: `Please wait ${waitSeconds}s before requesting a new OTP.` });
-      }
-
-      const otpVal = otpService.generateNumericOtp(6);
-      await otpService.storeOtp(email, 'login', user.role, otpVal, 5 * 60 * 1000);
-
-      console.log(JSON.stringify({ event: "otp_generated", recipient: email ? `${email[0]}***@${email.split('@')[1] || ''}` : 'masked', purpose: "login" }));
-
-      // Send OTP email with automatic SMS failover (uniform public response to prevent enumeration)
-      const emailSent = await EmailService.sendOtp(email, otpVal, 'login');
-      if (!emailSent) {
-        if (user.phone) {
-          const smsResult = await SmsService.sendOtp(user.phone, otpVal, 'login');
-          if (smsResult && smsResult.success) {
-            await otpService.markOtpDeliveryStatus(email, 'login', true);
-            return res.json(genericResponse);
-          }
-        }
-        await otpService.markOtpDeliveryStatus(email, 'login', false);
-        return res.json(genericResponse);
-      }
-
-      await otpService.markOtpDeliveryStatus(email, 'login', true);
-      res.json(genericResponse);
-    } catch (error) {
-      console.error('[Auth] OTP send error:', error);
-      res.status(500).json({ detail: 'Unable to send verification code.' });
+    const waitSeconds = await otpService.checkResendCooldown(email, 'login', 5 * 60 * 1000, 60);
+    if (waitSeconds > 0) {
+      return res.status(429).json({ detail: `Please wait ${waitSeconds}s before requesting a new OTP.` });
     }
-  });
+
+    const otpVal = otpService.generateNumericOtp(6);
+    await otpService.storeOtp(email, 'login', user.role, otpVal, 5 * 60 * 1000);
+
+    console.log(JSON.stringify({ event: "otp_generated", recipient: email ? `${email[0]}***@${email.split('@')[1] || ''}` : 'masked', purpose: "login" }));
+
+    // Send OTP email with automatic SMS failover (uniform public response to prevent enumeration)
+    const emailSent = await EmailService.sendOtp(email, otpVal, 'login');
+    if (!emailSent) {
+      if (user.phone) {
+        const smsResult = await SmsService.sendOtp(user.phone, otpVal, 'login');
+        if (smsResult && smsResult.success) {
+          await otpService.markOtpDeliveryStatus(email, 'login', true);
+          return res.json(genericResponse);
+        }
+      }
+      await otpService.markOtpDeliveryStatus(email, 'login', false);
+      return res.json(genericResponse);
+    }
+
+    await otpService.markOtpDeliveryStatus(email, 'login', true);
+    res.json(genericResponse);
+  } catch (error) {
+    console.error('[Auth] OTP send error:', error);
+    res.status(500).json({ detail: 'Unable to send verification code.' });
+  }
+});
 
 // ─── POST /auth/login-otp/verify ──────────────────────────────────
 router.post('/login-otp/verify', limitOtpVerify, validate(otpVerifySchema), async (req, res) => {
   try {
     const { email, otp } = req.body;
-      const result = await otpService.verifyAndConsumeOtp(email, 'login', otp);
-      if (!result.ok) {
-        if (result.reason === 'max_attempts' || result.reason === 'mismatch') {
-          await logSecurityEvent(email, result.role, 'LOGIN_FAILED', { reason: result.reason, attempts: result.attempts }, req);
-        }
-        return res.status(result.status).json({ detail: result.detail });
+    const result = await otpService.verifyAndConsumeOtp(email, 'login', otp);
+    if (!result.ok) {
+      if (result.reason === 'max_attempts' || result.reason === 'mismatch') {
+        await logSecurityEvent(email, result.role, 'LOGIN_FAILED', { reason: result.reason, attempts: result.attempts }, req);
       }
-
-      const user = await User.findOne({ email });
-      if (!user) {
-        return res.status(401).json({ detail: "Account not found." });
-      }
-      if (user.account_status && user.account_status !== 'active') {
-        return res.status(403).json({ detail: "Your account is inactive or suspended. Contact your administrator." });
-      }
-
-      if (user.mfa && user.mfa.enabled) {
-        const mfaToken = AuthService.createAccessToken({ sub: email, role: user.role, mfa_pending: true }, 5);
-        return res.json({
-          success: true,
-          mfa_required: true,
-          mfa_token: mfaToken,
-          message: "Additional verification is required."
-        });
-      }
-
-      const role = user.role || result.role;
-      const token = AuthService.createAccessToken({ sub: email, role });
-      const refreshToken = await registerSession(email, token, req, false, 'otp');
-      await User.updateOne({ _id: user._id }, { $set: { last_login_at: new Date(), email_verified: true } }).catch(() => { });
-
-      await logSecurityEvent(email, role, 'LOGIN_EVENT', { method: 'otp', device: req.headers['user-agent'] }, req);
-
-      res.json(formatAuthResponse(user, token, refreshToken, "OTP verified successfully", req, res));
-    } catch (error) {
-      console.error('[Auth] OTP verification error:', error);
-      res.status(500).json({ detail: 'Unable to verify code.' });
+      return res.status(result.status).json({ detail: result.detail });
     }
-  });
+
+    const user = await User.findOne({ email });
+    if (!user) {
+      return res.status(401).json({ detail: "Account not found." });
+    }
+    if (user.account_status && user.account_status !== 'active') {
+      return res.status(403).json({ detail: "Your account is inactive or suspended. Contact your administrator." });
+    }
+
+    if (user.mfa && user.mfa.enabled) {
+      const mfaToken = AuthService.createAccessToken({ sub: email, role: user.role, mfa_pending: true }, 5);
+      return res.json({
+        success: true,
+        mfa_required: true,
+        mfa_token: mfaToken,
+        message: "Additional verification is required."
+      });
+    }
+
+    const role = user.role || result.role;
+    const token = AuthService.createAccessToken({ sub: email, role });
+    const refreshToken = await registerSession(email, token, req, false, 'otp');
+    await User.updateOne({ _id: user._id }, { $set: { last_login_at: new Date(), email_verified: true } }).catch(() => { });
+
+    await logSecurityEvent(email, role, 'LOGIN_EVENT', { method: 'otp', device: req.headers['user-agent'] }, req);
+
+    res.json(formatAuthResponse(user, token, refreshToken, "OTP verified successfully", req, res));
+  } catch (error) {
+    console.error('[Auth] OTP verification error:', error);
+    res.status(500).json({ detail: 'Unable to verify code.' });
+  }
+});
 
 // ─── POST /auth/login-password ────────────────────────────────────
 router.post(['/login-password', '/login'], limitLoginPassword, validate(loginPasswordSchema), async (req, res) => {
@@ -283,225 +284,10 @@ router.post(['/login-password', '/login'], limitLoginPassword, validate(loginPas
   }
 });
 
-// ─── GET /auth/google (Web OAuth Initiation with State + PKCE + Nonce) ──
-router.get('/google', (req, res) => {
-  const googleClientId = process.env.GOOGLE_CLIENT_ID;
-  const portalOrigin = resolveSafePortalRedirect(req.query.redirect_origin || req.headers.referer);
-  if (!googleClientId || googleClientId.includes('YOUR_') || googleClientId.includes('your_')) {
-    return res.redirect(`${portalOrigin}/auth/auth-error?error=oauth_unconfigured&provider=google`);
-  }
-
-  const state = crypto.randomBytes(24).toString('hex');
-  const nonce = crypto.randomBytes(24).toString('hex');
-  const codeVerifier = crypto.randomBytes(32).toString('base64url');
-  const codeChallenge = crypto.createHash('sha256').update(codeVerifier).digest('base64url');
-  const redirectUri = resolveGoogleRedirectUri(req);
-
-  const secure = process.env.APP_ENV === 'production' || process.env.NODE_ENV === 'production';
-  const cookiePayload = signOAuthStateCookie({
-    state,
-    nonce,
-    codeVerifier,
-    portalOrigin,
-    redirectUri,
-    provider: 'google',
-    exp: Date.now() + 10 * 60 * 1000
-  });
-  res.cookie(OAUTH_STATE_COOKIE, cookiePayload, {
-    httpOnly: true,
-    secure,
-    sameSite: 'lax',
-    maxAge: 10 * 60 * 1000,
-    path: '/'
-  });
-
-  const params = new URLSearchParams({
-    client_id: googleClientId,
-    redirect_uri: redirectUri,
-    response_type: 'code',
-    scope: 'openid email profile',
-    state,
-    nonce,
-    code_challenge: codeChallenge,
-    code_challenge_method: 'S256',
-    access_type: 'offline',
-    prompt: 'select_account'
-  });
-  return res.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`);
-});
-
-// ─── GET /auth/google/callback ─────────────────────────────────────
-router.get('/google/callback', async (req, res) => {
-  const stateCookie = verifyOAuthStateCookie(readCookie(req, OAUTH_STATE_COOKIE));
-  const portalOrigin = stateCookie?.portalOrigin || resolveSafePortalRedirect(null);
-  res.clearCookie(OAUTH_STATE_COOKIE, { path: '/' });
-
-  try {
-    if (req.query.error) {
-      return res.redirect(`${portalOrigin}/auth/auth-error?error=oauth_cancelled&provider=google`);
-    }
-    const { code, state } = req.query;
-    if (!code || !state || !stateCookie || stateCookie.provider !== 'google' || !timingSafeEqualStr(state, stateCookie.state)) {
-      return res.redirect(`${portalOrigin}/auth/auth-error?error=invalid_oauth_state&provider=google`);
-    }
-
-    const googleClientId = process.env.GOOGLE_CLIENT_ID;
-    const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
-    if (!googleClientId || !googleClientSecret) {
-      return res.redirect(`${portalOrigin}/auth/auth-error?error=oauth_unconfigured&provider=google`);
-    }
-
-    const { google } = require('googleapis');
-    const oauth2Client = new google.auth.OAuth2(googleClientId, googleClientSecret, stateCookie.redirectUri);
-    const { tokens } = await oauth2Client.getToken({
-      code: String(code),
-      codeVerifier: stateCookie.codeVerifier
-    });
-
-    if (!tokens.id_token) {
-      return res.redirect(`${portalOrigin}/auth/auth-error?error=missing_id_token&provider=google`);
-    }
-
-    const ticket = await oauth2Client.verifyIdToken({
-      idToken: tokens.id_token,
-      audience: googleClientId
-    });
-    const payload = ticket.getPayload();
-    const validIssuers = ['accounts.google.com', 'https://accounts.google.com'];
-    if (!payload || !payload.email || !payload.email_verified || !validIssuers.includes(payload.iss)) {
-      return res.redirect(`${portalOrigin}/auth/auth-error?error=unverified_email&provider=google`);
-    }
-    if (stateCookie.nonce && payload.nonce !== stateCookie.nonce) {
-      return res.redirect(`${portalOrigin}/auth/auth-error?error=invalid_oauth_state&provider=google`);
-    }
-
-    const verifiedEmail = payload.email.toLowerCase();
-    const providerSub = String(payload.sub || '');
-
-    let user = providerSub
-      ? await User.findOne({ 'oauth_providers.provider': 'google', 'oauth_providers.provider_user_id': providerSub })
-      : null;
-    if (!user) {
-      const existingByEmail = await User.findOne({ email: verifiedEmail });
-      if (existingByEmail) {
-        // Never auto-merge accounts solely by email match; require authenticated linking.
-        return res.redirect(`${portalOrigin}/auth/auth-error?error=account_link_required&provider=google`);
-      }
-      user = new User({
-        email: verifiedEmail,
-        full_name: payload.name || 'Google User',
-        role: 'student',
-        email_verified: true,
-        biometric_registered: false,
-        avatar_url: payload.picture || null,
-        oauth_providers: providerSub ? [{ provider: 'google', provider_user_id: providerSub, email: verifiedEmail, linked_at: new Date() }] : []
-      });
-      await user.save();
-      trackJob(EmailService.sendRegistrationSuccess(verifiedEmail, user.full_name).catch(console.error));
-    } else {
-      if (user.account_status && user.account_status !== 'active') {
-        return res.redirect(`${portalOrigin}/auth/auth-error?error=account_inactive&provider=google`);
-      }
-      await User.updateOne(
-        { _id: user._id },
-        { $set: { email_verified: true, last_login_at: new Date(), ...(payload.picture && !user.avatar_url ? { avatar_url: payload.picture } : {}) } }
-      );
-    }
-
-    if (user.mfa && user.mfa.enabled) {
-      const mfaToken = AuthService.createAccessToken({ sub: user.email, role: user.role, mfa_pending: true }, 5);
-      return res.redirect(`${portalOrigin}/auth/mfa?token=${encodeURIComponent(mfaToken)}`);
-    }
-
-    const accessToken = AuthService.createAccessToken({ sub: user.email, role: user.role });
-    const refreshToken = await registerSession(user.email, accessToken, req, false, 'google');
-    await logSecurityEvent(user.email, user.role, 'LOGIN_EVENT', { method: 'google_web' }, req);
-
-    res.cookie(REFRESH_COOKIE_NAME, refreshToken, refreshCookieOptions(false));
-    return res.redirect(`${portalOrigin}/auth/oauth/callback?provider=google`);
-  } catch (err) {
-    console.error('[Auth] Google OAuth callback error:', err.message);
-    return res.redirect(`${portalOrigin}/auth/auth-error?error=oauth_failed&provider=google`);
-  }
-});
-
-// ─── POST /auth/google ───────────────────────────────────────────
-router.post('/google', limitLoginPassword, validate(googleLoginSchema), async (req, res) => {
-  try {
-    const { idToken } = req.body;
-    if (!idToken) {
-      return res.status(400).json({ detail: "Google idToken is required" });
-    }
-
-    let verified;
-    try {
-      verified = await verifyGoogleIdToken(idToken);
-    } catch (err) {
-      console.error("Google ID Token verification error:", err);
-      return res.status(401).json({ detail: 'Google token verification failed.' });
-    }
-    if (verified.error) {
-      return res.status(verified.status).json({ success: false, detail: verified.detail });
-    }
-
-    const { email: verifiedEmail, name: verifiedName, picture: verifiedPicture, providerId: providerSub } = verified;
-
-    let user = providerSub
-      ? await User.findOne({ 'oauth_providers.provider': 'google', 'oauth_providers.provider_user_id': providerSub })
-      : null;
-
-    if (!user) {
-      const existingByEmail = await User.findOne({ email: verifiedEmail });
-      if (existingByEmail) {
-        return res.status(409).json({
-          success: false,
-          code: 'ACCOUNT_LINK_REQUIRED',
-          detail: 'An account with this email already exists. Sign in with your existing method and link Google from account settings.'
-        });
-      }
-      user = new User({
-        email: verifiedEmail,
-        full_name: verifiedName || 'Google User',
-        role: 'student',
-        email_verified: true,
-        biometric_registered: false,
-        avatar_url: verifiedPicture || null,
-        oauth_providers: providerSub ? [{ provider: 'google', provider_user_id: providerSub, email: verifiedEmail, linked_at: new Date() }] : []
-      });
-      await user.save();
-      trackJob(EmailService.sendRegistrationSuccess(verifiedEmail, verifiedName || 'Google User').catch(console.error));
-    } else {
-      if (user.account_status && user.account_status !== 'active') {
-        return res.status(403).json({ detail: "Your account is inactive or suspended. Contact your administrator." });
-      }
-      const updates = { last_login_at: new Date(), email_verified: true };
-      if (verifiedPicture && !user.avatar_url) {
-        user.avatar_url = verifiedPicture;
-        updates.avatar_url = verifiedPicture;
-      }
-      await User.updateOne({ _id: user._id }, { $set: updates });
-    }
-
-    if (user.mfa && user.mfa.enabled) {
-      const mfaToken = AuthService.createAccessToken({ sub: user.email, role: user.role, mfa_pending: true }, 5);
-      return res.json({
-        success: true,
-        mfa_required: true,
-        mfa_token: mfaToken,
-        message: "Additional verification is required."
-      });
-    }
-
-    const token = AuthService.createAccessToken({ sub: user.email, role: user.role });
-    const refreshToken = await registerSession(user.email, token, req, false, 'google');
-    await logSecurityEvent(user.email, user.role, 'LOGIN_EVENT', { method: 'google' }, req);
-
-    res.json(formatAuthResponse(user, token, refreshToken, "Google login successful", req, res));
-  } catch (error) {
-    console.error('[Auth] Google login error:', error);
-    res.status(500).json({ detail: 'Unable to complete Google login.' });
-  }
-});
+// ─── Google OAuth / OIDC ─────────────────────────────────────────
+router.get('/google', googleController.initiateGoogleAuth);
+router.get('/google/callback', googleController.createGoogleCallbackHandler(logSecurityEvent));
+router.post('/google', limitLoginPassword, validate(googleLoginSchema), googleController.createGoogleTokenLoginHandler(logSecurityEvent));
 
 // ─── GET /auth/github (Web OAuth Initiation with State + PKCE) ───────
 router.get('/github', (req, res) => {
@@ -747,25 +533,25 @@ router.post('/forgot-password', limitOtpSend, validate(otpSendSchema), async (re
     }
 
     // OTP Resend Cooldown (60 seconds) scoped to password_reset
-      const waitSeconds = await otpService.checkResendCooldown(email, 'password_reset', 5 * 60 * 1000, 60);
-      if (waitSeconds > 0) {
-        return res.status(429).json({ detail: `Please wait ${waitSeconds}s before requesting a new OTP.` });
-      }
-
-      const otpVal = otpService.generateNumericOtp(6);
-      await otpService.storeOtp(email, 'password_reset', user.role, otpVal, 5 * 60 * 1000);
-
-      console.log(JSON.stringify({ event: "otp_generated", recipient: email ? `${email[0]}***@${email.split('@')[1] || ''}` : 'masked', purpose: "password_reset" }));
-
-      const emailSent = await EmailService.sendOtp(email, otpVal, 'password_reset');
-      await otpService.markOtpDeliveryStatus(email, 'password_reset', emailSent);
-
-      res.json({ success: true, message: genericMsg });
-    } catch (error) {
-      console.error('[Auth] Password reset request error:', error);
-      res.status(500).json({ detail: 'Unable to process password reset request.' });
+    const waitSeconds = await otpService.checkResendCooldown(email, 'password_reset', 5 * 60 * 1000, 60);
+    if (waitSeconds > 0) {
+      return res.status(429).json({ detail: `Please wait ${waitSeconds}s before requesting a new OTP.` });
     }
-  });
+
+    const otpVal = otpService.generateNumericOtp(6);
+    await otpService.storeOtp(email, 'password_reset', user.role, otpVal, 5 * 60 * 1000);
+
+    console.log(JSON.stringify({ event: "otp_generated", recipient: email ? `${email[0]}***@${email.split('@')[1] || ''}` : 'masked', purpose: "password_reset" }));
+
+    const emailSent = await EmailService.sendOtp(email, otpVal, 'password_reset');
+    await otpService.markOtpDeliveryStatus(email, 'password_reset', emailSent);
+
+    res.json({ success: true, message: genericMsg });
+  } catch (error) {
+    console.error('[Auth] Password reset request error:', error);
+    res.status(500).json({ detail: 'Unable to process password reset request.' });
+  }
+});
 
 // ─── POST /auth/reset-password ────────────────────────────────────
 router.post('/reset-password', limitOtpVerify, validate(resetPasswordSchema), async (req, res) => {
@@ -1251,42 +1037,42 @@ router.post(['/send-verification', '/resend-verification'], limitOtpSend, valida
       return res.json({ success: true, message: genericMsg });
     }
 
-      const waitSeconds = await otpService.checkResendCooldown(email, 'email_verification', 10 * 60 * 1000, 60);
-      if (waitSeconds > 0) {
-        return res.status(429).json({ detail: 'Please wait before requesting another verification code.' });
-      }
-
-      const otpVal = otpService.generateNumericOtp(6);
-      await otpService.storeOtp(email, 'email_verification', user.role, otpVal, 10 * 60 * 1000);
-
-      const sent = await EmailService.sendOtp(email, otpVal, 'register');
-      await otpService.markOtpDeliveryStatus(email, 'email_verification', sent);
-      res.json({ success: true, message: genericMsg });
-    } catch (error) {
-      reportInternalError(res, error, 'Auth');
+    const waitSeconds = await otpService.checkResendCooldown(email, 'email_verification', 10 * 60 * 1000, 60);
+    if (waitSeconds > 0) {
+      return res.status(429).json({ detail: 'Please wait before requesting another verification code.' });
     }
-  });
+
+    const otpVal = otpService.generateNumericOtp(6);
+    await otpService.storeOtp(email, 'email_verification', user.role, otpVal, 10 * 60 * 1000);
+
+    const sent = await EmailService.sendOtp(email, otpVal, 'register');
+    await otpService.markOtpDeliveryStatus(email, 'email_verification', sent);
+    res.json({ success: true, message: genericMsg });
+  } catch (error) {
+    reportInternalError(res, error, 'Auth');
+  }
+});
 
 // ─── POST /auth/verify-email ──────────────────────────────────────
 router.post('/verify-email', limitOtpVerify, validate(otpVerifySchema), async (req, res) => {
   try {
     const { email, otp } = req.body;
-      const result = await otpService.verifyAndConsumeOtp(email, 'email_verification', otp);
-      if (!result.ok) {
-        return res.status(result.status).json({ detail: result.detail });
-      }
-      const user = await User.findOneAndUpdate(
-        { email, account_status: { $in: ['active', 'pending'] } },
-        { $set: { email_verified: true, account_status: 'active' } },
-        { new: true }
-      );
-      if (!user) return res.status(404).json({ detail: 'User not found' });
-      await logSecurityEvent(email, user.role, 'EMAIL_VERIFIED', {}, req);
-      res.json({ success: true, email_verified: true, account_status: user.account_status, message: 'Email verified successfully.' });
-    } catch (error) {
-      reportInternalError(res, error, 'Auth');
+    const result = await otpService.verifyAndConsumeOtp(email, 'email_verification', otp);
+    if (!result.ok) {
+      return res.status(result.status).json({ detail: result.detail });
     }
-  });
+    const user = await User.findOneAndUpdate(
+      { email, account_status: { $in: ['active', 'pending'] } },
+      { $set: { email_verified: true, account_status: 'active' } },
+      { new: true }
+    );
+    if (!user) return res.status(404).json({ detail: 'User not found' });
+    await logSecurityEvent(email, user.role, 'EMAIL_VERIFIED', {}, req);
+    res.json({ success: true, email_verified: true, account_status: user.account_status, message: 'Email verified successfully.' });
+  } catch (error) {
+    reportInternalError(res, error, 'Auth');
+  }
+});
 
 // ─── GET /auth/students ───────────────────────────────────────────
 router.get('/students', authenticate, requireRole(['teacher', 'hod', 'principal', 'management', 'admin', 'super_admin']), async (req, res) => {
@@ -1719,23 +1505,23 @@ router.post('/mfa/disable', authenticate, validate(mfaDisableSchema), async (req
     }
     const { code } = req.body;
     let verified = false;
-      if (code && user.mfa?.totp_secret_encrypted) {
-        const secret = TotpService.decryptSecret(user.mfa.totp_secret_encrypted);
-        verified = TotpService.verifyTotp(secret, code);
-      }
-      if (!verified) {
-        return res.status(401).json({ detail: 'Valid authenticator code required to disable MFA.' });
-      }
-      await User.updateOne(
-        { _id: user._id },
-        { $set: { 'mfa.enabled': false, 'mfa.totp_secret_encrypted': null, 'mfa.recovery_code_hashes': [] } }
-      );
-      await logSecurityEvent(req.userEmail, user.role, 'MFA_DISABLED', {}, req);
-      res.json({ success: true, mfa_enabled: false, message: 'MFA disabled successfully.' });
-    } catch (error) {
-      reportInternalError(res, error, 'Auth');
+    if (code && user.mfa?.totp_secret_encrypted) {
+      const secret = TotpService.decryptSecret(user.mfa.totp_secret_encrypted);
+      verified = TotpService.verifyTotp(secret, code);
     }
-  });
+    if (!verified) {
+      return res.status(401).json({ detail: 'Valid authenticator code required to disable MFA.' });
+    }
+    await User.updateOne(
+      { _id: user._id },
+      { $set: { 'mfa.enabled': false, 'mfa.totp_secret_encrypted': null, 'mfa.recovery_code_hashes': [] } }
+    );
+    await logSecurityEvent(req.userEmail, user.role, 'MFA_DISABLED', {}, req);
+    res.json({ success: true, mfa_enabled: false, message: 'MFA disabled successfully.' });
+  } catch (error) {
+    reportInternalError(res, error, 'Auth');
+  }
+});
 
 router.post('/mfa/challenge', limitOtpVerify, async (req, res) => {
   try {
@@ -1983,7 +1769,7 @@ router.post('/invitations/accept', limitRegister, validate(invitationAcceptSchem
         user = await User.findById(user._id);
       }
     } catch (persistErr) {
-      await Invitation.updateOne({ _id: invite._id }, { $set: { status: 'pending', accepted_at: null } }).catch(() => {});
+      await Invitation.updateOne({ _id: invite._id }, { $set: { status: 'pending', accepted_at: null } }).catch(() => { });
       throw persistErr;
     }
 
