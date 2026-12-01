@@ -112,6 +112,8 @@ class MemoryRateLimiter {
 
 // ── Limit Instances ─────────────────────────────────────────────────────────
 const otpSendLimiter = new MemoryRateLimiter(5, 15 * 60, 'otp_send');
+const forgotPasswordIpLimiter = new MemoryRateLimiter(10, 15 * 60, 'forgot_pw_ip');
+const forgotPasswordAccountLimiter = new MemoryRateLimiter(3, 15 * 60, 'forgot_pw_acct');
 const otpVerifyLimiter = new MemoryRateLimiter(5, 15 * 60, 'otp_verify');
 const registerLimiter = new MemoryRateLimiter(10, 15 * 60, 'register');
 const registerAccountLimiter = new MemoryRateLimiter(3, 15 * 60, 'register_acct');
@@ -153,6 +155,32 @@ const limitOtpSend = createRateLimitMiddleware(
   (sec) => `Too many OTP requests. Please wait ${sec}s before requesting again.`,
   (req) => req.ip || 'unknown_client'
 );
+
+const limitForgotPassword = async (req, res, next) => {
+  if (process.env.NODE_ENV === 'test' && !req.headers['x-test-ratelimit']) {
+    return next();
+  }
+
+  const ipKey = (req.ip || 'unknown_client').toLowerCase().trim();
+  const ipRes = await forgotPasswordIpLimiter.check(ipKey);
+  if (!ipRes.allowed) {
+    res.setHeader('Retry-After', ipRes.remainingSeconds);
+    const msg = `Too many password reset requests. Please wait ${ipRes.remainingSeconds}s before requesting again.`;
+    return res.status(429).json({ detail: msg, message: msg, retry_after: ipRes.remainingSeconds });
+  }
+
+  const email = typeof req.body?.email === 'string' ? req.body.email.toLowerCase().trim() : '';
+  if (email) {
+    const acctRes = await forgotPasswordAccountLimiter.check(email);
+    if (!acctRes.allowed) {
+      res.setHeader('Retry-After', acctRes.remainingSeconds);
+      const msg = `Too many password reset requests. Please wait ${acctRes.remainingSeconds}s before requesting again.`;
+      return res.status(429).json({ detail: msg, message: msg, retry_after: acctRes.remainingSeconds });
+    }
+  }
+
+  return next();
+};
 
 const limitOtpVerify = createRateLimitMiddleware(
   otpVerifyLimiter,
@@ -233,6 +261,7 @@ const limitGeneralApi = createRateLimitMiddleware(
 
 module.exports = {
   limitOtpSend,
+  limitForgotPassword,
   limitOtpVerify,
   limitRegister,
   limitLoginPassword,

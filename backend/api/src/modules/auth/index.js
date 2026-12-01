@@ -19,6 +19,9 @@ const oauthState = require('./oauth/oauth-state.service');
 const githubProvider = require('./oauth/github.provider');
 const githubService = require('./oauth/github.service');
 const githubController = require('./oauth/github.controller');
+const forgotPasswordController = require('./recovery/forgot-password.controller');
+const forgotPasswordService = require('./recovery/forgot-password.service');
+const { forgotPasswordSchema } = require('./recovery/recovery.schema');
 
 module.exports = {
   AuthService,
@@ -40,4 +43,7 @@ module.exports = {
   githubProvider,
   githubService,
   githubController,
+  forgotPasswordController,
+  forgotPasswordService,
+  forgotPasswordSchema,
 };

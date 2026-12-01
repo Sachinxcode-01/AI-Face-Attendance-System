@@ -26,12 +26,14 @@ const {
   authPolicy,
   googleProvider,
   githubProvider,
+  forgotPasswordController,
+  forgotPasswordSchema,
 } = require('../modules/auth');
 const { authenticate, requireRole } = require('../middleware/auth');
 const { resolveAdminTenant, buildTenantUserFilter, isSameTenant } = require('../utils/tenantScope');
 const { trackJob } = require('../utils/jobTracker');
 const reportInternalError = require('../utils/httpError');
-const { limitRegister, limitOtpSend, limitOtpVerify, limitLoginPassword, limitChangePassword } = require('../middleware/rateLimiter');
+const { limitRegister, limitOtpSend, limitForgotPassword, limitOtpVerify, limitLoginPassword, limitChangePassword } = require('../middleware/rateLimiter');
 const validate = require('../middleware/validate');
 const {
   registerSchema,
@@ -296,35 +298,7 @@ router.get('/github/callback', githubController.createGithubCallbackHandler(logS
 router.post('/github', limitLoginPassword, validate(githubLoginSchema), githubController.createGithubTokenLoginHandler(logSecurityEvent));
 
 // ─── POST /auth/forgot-password ──────────────────────────────────
-router.post('/forgot-password', limitOtpSend, validate(otpSendSchema), async (req, res) => {
-  try {
-    const { email } = req.body;
-    const genericMsg = "If an eligible account exists for this email address, password reset instructions will be sent.";
-    const user = await User.findOne({ email });
-    if (!user || (user.account_status && user.account_status !== 'active')) {
-      return res.json({ success: true, message: genericMsg });
-    }
-
-    // OTP Resend Cooldown (60 seconds) scoped to password_reset
-    const waitSeconds = await otpService.checkResendCooldown(email, 'password_reset', 5 * 60 * 1000, 60);
-    if (waitSeconds > 0) {
-      return res.status(429).json({ detail: `Please wait ${waitSeconds}s before requesting a new OTP.` });
-    }
-
-    const otpVal = otpService.generateNumericOtp(6);
-    await otpService.storeOtp(email, 'password_reset', user.role, otpVal, 5 * 60 * 1000);
-
-    console.log(JSON.stringify({ event: "otp_generated", recipient: email ? `${email[0]}***@${email.split('@')[1] || ''}` : 'masked', purpose: "password_reset" }));
-
-    const emailSent = await EmailService.sendOtp(email, otpVal, 'password_reset');
-    await otpService.markOtpDeliveryStatus(email, 'password_reset', emailSent);
-
-    res.json({ success: true, message: genericMsg });
-  } catch (error) {
-    console.error('[Auth] Password reset request error:', error);
-    res.status(500).json({ detail: 'Unable to process password reset request.' });
-  }
-});
+router.post('/forgot-password', limitForgotPassword, validate(forgotPasswordSchema), forgotPasswordController.handleForgotPassword);
 
 // ─── POST /auth/reset-password ────────────────────────────────────
 router.post('/reset-password', limitOtpVerify, validate(resetPasswordSchema), async (req, res) => {

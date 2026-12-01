@@ -15,14 +15,29 @@ export default function ForgotPasswordPage() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email.trim()) return;
+    if (busy) return;
+    const trimmed = email.trim().toLowerCase();
+    if (!trimmed) {
+      setError('Please enter your registered email address.');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      setError('Please enter a valid email address.');
+      return;
+    }
     setError('');
     setBusy(true);
     try {
-      await api.auth.forgotPassword(email.trim());
+      await api.auth.forgotPassword(trimmed);
+      setEmail(trimmed);
       setSent(true);
     } catch (err: any) {
-      setError(err?.message || 'Failed to send reset passcode. Please check email address.');
+      const msg = err?.message || '';
+      if (err?.status === 429 || /too many|wait/i.test(msg)) {
+        setError(msg || 'Too many reset requests. Please wait a moment and try again.');
+      } else {
+        setError(msg || 'Unable to send reset passcode. Please try again.');
+      }
     } finally {
       setBusy(false);
     }
@@ -39,23 +54,23 @@ export default function ForgotPasswordPage() {
       }
     >
       {sent ? (
-        <div className="py-4 text-center">
+        <div className="py-4 text-center" role="status" aria-live="polite">
           <div className="mx-auto mb-3.5 flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
             <Mail className="h-6 w-6" />
           </div>
           <p className="font-display text-sm font-semibold text-hi">Passcode sent</p>
           <p className="mt-1.5 font-mono text-xs text-mid">
-            Check <span className="text-accent">{email}</span> for your OTP. It expires in 10 minutes.
+            Check <span className="text-accent">{email}</span> for your OTP. It expires in 5 minutes.
           </p>
           <Link href="/auth/reset-password" className="mt-5 inline-block">
             <Button>Continue to reset</Button>
           </Link>
         </div>
       ) : (
-        <form onSubmit={submit} className="space-y-4">
-          <AuthInput label="Registered email" type="email" value={email} onChange={setEmail} placeholder="you@smartface.pro" autoComplete="email" />
-          {error && <p className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">{error}</p>}
-          <Button type="submit" loading={busy} className="w-full py-3">
+        <form onSubmit={submit} noValidate className="space-y-4">
+          <AuthInput label="Registered email" type="email" value={email} onChange={setEmail} placeholder="you@smartface.pro" autoComplete="email" required />
+          {error && <p role="alert" aria-live="assertive" className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">{error}</p>}
+          <Button type="submit" loading={busy} disabled={busy} className="w-full py-3">
             Send Reset Link
           </Button>
         </form>
