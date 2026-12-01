@@ -45,7 +45,7 @@ const authenticate = async (req, res, next) => {
       ? (() => {
         const q = User.findOne(
           { email: emailVal.toLowerCase() },
-          'role account_status college_id password_changed_at'
+          'role account_status college_id institutions password_changed_at'
         );
         return typeof q?.lean === 'function' ? q.lean() : q;
       })()
@@ -85,6 +85,12 @@ const authenticate = async (req, res, next) => {
       }
       if (dbUser.password_changed_at && payload.iat && (payload.iat * 1000) < new Date(dbUser.password_changed_at).getTime() - 1000) {
         return res.status(401).json({ detail: 'Session invalidated due to password change.' });
+      }
+      if (dbUser.role !== 'super_admin' && dbUser.college_id && Array.isArray(dbUser.institutions)) {
+        const membership = dbUser.institutions.find((inst) => inst.college_id === dbUser.college_id);
+        if (membership && membership.status === 'revoked') {
+          return res.status(403).json({ detail: 'Institutional membership has been revoked.' });
+        }
       }
     } else if (process.env.NODE_ENV !== 'test') {
       return res.status(401).json({ detail: 'Invalid or expired token' });

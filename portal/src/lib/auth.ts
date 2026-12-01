@@ -8,11 +8,12 @@ const USER_KEY = 'sf_user';
 
 const VALID_ROLES = new Set<string>(['student', 'teacher', 'admin', 'parent', 'super_admin']);
 
-export function setAuthCookies(token: string, role: UserRole, user: UserProfile) {
+export function setAuthCookies(token: string, role: UserRole, user: UserProfile, rememberMe = false) {
   const secureFlag = typeof window !== 'undefined' && window.location.protocol === 'https:' ? '; Secure' : '';
-  document.cookie = `${TOKEN_KEY}=${token}; path=/; max-age=86400; SameSite=Lax${secureFlag}`;
-  document.cookie = `${ROLE_KEY}=${role}; path=/; max-age=86400; SameSite=Lax${secureFlag}`;
-  document.cookie = `${USER_KEY}=${encodeURIComponent(JSON.stringify(user))}; path=/; max-age=86400; SameSite=Lax${secureFlag}`;
+  const maxAge = rememberMe ? 2592000 : 86400;
+  document.cookie = `${TOKEN_KEY}=${token}; path=/; max-age=${maxAge}; SameSite=Lax${secureFlag}`;
+  document.cookie = `${ROLE_KEY}=${role}; path=/; max-age=${maxAge}; SameSite=Lax${secureFlag}`;
+  document.cookie = `${USER_KEY}=${encodeURIComponent(JSON.stringify(user))}; path=/; max-age=${maxAge}; SameSite=Lax${secureFlag}`;
   localStorage.setItem(TOKEN_KEY, token);
   localStorage.setItem(ROLE_KEY, role);
   localStorage.setItem(USER_KEY, JSON.stringify(user));

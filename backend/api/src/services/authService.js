@@ -1,6 +1,6 @@
 const jwt = require('jsonwebtoken');
-const bcrypt = require('bcryptjs');
 const dotenv = require('dotenv');
+const passwordService = require('../modules/auth/credentials/password.service');
 
 dotenv.config();
 
@@ -12,13 +12,11 @@ const EXPIRE_MINUTES = parseInt(process.env.ACCESS_TOKEN_EXPIRE_MINUTES || "15",
 
 class AuthService {
   static async hashPassword(password) {
-    const saltRounds = 12;
-    const salt = await bcrypt.genSalt(saltRounds);
-    return bcrypt.hash(password, salt);
+    return passwordService.hashPassword(password);
   }
 
   static async verifyPassword(plainPassword, hashedPassword) {
-    return bcrypt.compare(plainPassword, hashedPassword);
+    return passwordService.verifyPassword(plainPassword, hashedPassword);
   }
 
   static createAccessToken(payload, expiresDeltaMinutes = null) {

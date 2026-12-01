@@ -16,6 +16,7 @@ const EmailService = require('../services/emailService');
 const SmsService = require('../services/smsService');
 const TotpService = require('../services/totpService');
 const {
+  loginService,
   sessionService,
   otpService,
   authPolicy,
@@ -349,102 +350,18 @@ router.post('/login-otp/verify', limitOtpVerify, validate(otpVerifySchema), asyn
 // ─── POST /auth/login-password ────────────────────────────────────
 router.post(['/login-password', '/login'], limitLoginPassword, validate(loginPasswordSchema), async (req, res) => {
   try {
-    const email = (req.body.email || '').trim().toLowerCase();
-    const password = typeof req.body.password === 'string' ? req.body.password : '';
-
-    if (!email || !password) {
-      return res.status(400).json({ detail: "Email and password are required." });
-    }
-
-    let user = null;
-    try {
-      if (require('mongoose').connection.readyState === 1) {
-        user = await User.findOne({ email });
-      }
-    } catch (dbErr) {
-      console.warn("[Auth] DB lookup warning:", dbErr.message);
-    }
-
-    if (!user) {
-      await new Promise(resolve => setTimeout(resolve, 400));
-      return res.status(401).json({ detail: "Unable to sign in. Check your credentials and try again." });
-    }
-
-    if (user.account_status && user.account_status !== 'active') {
-      return res.status(403).json({ detail: "Your account is inactive or suspended. Contact your administrator." });
-    }
-
-    // Check account lockout
-    if (user.lockoutUntil && user.lockoutUntil > new Date()) {
-      const waitSec = Math.ceil((user.lockoutUntil.getTime() - Date.now()) / 1000);
-      return res.status(423).json({ detail: `Account locked due to too many failed attempts. Try again in ${waitSec}s.` });
-    }
-
-    let isPasswordValid = false;
-    if (user.password) {
-      isPasswordValid = await AuthService.verifyPassword(password, user.password);
-    }
-
-    if (!isPasswordValid) {
-      // Increment failed attempts
-      user.failedLoginAttempts = (user.failedLoginAttempts || 0) + 1;
-
-      // Progressive delay capped safely at 2 seconds to avoid client timeouts
-      const delay = Math.min(500 * Math.pow(2, user.failedLoginAttempts - 1), 2000);
-      user.loginProgressiveDelay = delay;
-
-      // Lock account if attempts >= 5
-      if (user.failedLoginAttempts >= 5) {
-        user.lockoutUntil = new Date(Date.now() + 15 * 60 * 1000);
-        trackJob(EmailService.sendSuspiciousLoginAlert(user.email, req.ip || '127.0.0.1', new Date().toISOString()).catch(console.error));
-      }
-
-      try { await user.save(); } catch (_) { }
-      await logSecurityEvent(email, user.role, 'LOGIN_FAILED', { reason: 'Password mismatch', attempts: user.failedLoginAttempts }, req);
-
-      // Wait for safe progressive delay; identical generic message prevents email enumeration
-      await new Promise(resolve => setTimeout(resolve, delay));
-      return res.status(401).json({ detail: "Unable to sign in. Check your credentials and try again." });
-    }
-
-    // Reset lockout and failed attempts
-    user.failedLoginAttempts = 0;
-    user.loginProgressiveDelay = 0;
-    user.lockoutUntil = null;
-    user.last_login_at = new Date();
-    try { await user.save(); } catch (_) { }
-
-    if (user.mfa && user.mfa.enabled) {
-      const mfaToken = AuthService.createAccessToken({
-        sub: email,
-        role: user.role,
-        mfa_pending: true,
-        remember_me: Boolean(req.body.remember_me)
-      }, 5);
-      return res.json({
-        success: true,
-        mfa_required: true,
-        mfa_token: mfaToken,
-        message: "Additional verification is required."
-      });
-    }
-
-    // Check for login from new device
-    const userAgent = req.headers['user-agent'] || 'Unknown Device';
-    try {
-      const knownDevice = await UserSession.exists({ userId: email, device: userAgent });
-      if (!knownDevice) {
-        trackJob(EmailService.sendNewDeviceLoginAlert(email, userAgent, req.ip || '127.0.0.1', new Date().toISOString()).catch(console.error));
-      }
-    } catch (_) { }
-
-    const rememberMe = Boolean(req.body.remember_me);
-    const token = AuthService.createAccessToken({ sub: email, role: user.role });
-    const refreshToken = await registerSession(email, token, req, rememberMe, 'password');
-
-    await logSecurityEvent(email, user.role, 'LOGIN_EVENT', { method: 'password', device: userAgent }, req);
-
-    res.json(formatAuthResponse(user, token, refreshToken, "Login successful", req, res, rememberMe));
+    const result = await loginService.signInWithPassword(
+      {
+        email: req.body.email,
+        password: req.body.password,
+        rememberMe: Boolean(req.body.remember_me),
+        requestedRole: req.body.role || null,
+      },
+      req,
+      res,
+      logSecurityEvent
+    );
+    return res.status(result.status).json(result.body);
   } catch (error) {
     console.error("[Auth] Login error:", error);
     res.status(500).json({ detail: 'Unable to complete login.' });

@@ -158,7 +158,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               userRole
             );
             queryClient.clear();
-            setAuthCookies(data.access_token, userRole, profile);
+            setAuthCookies(data.access_token, userRole, profile, rememberMe);
             setUser(profile);
             setRole(userRole);
             setAuthed(true);

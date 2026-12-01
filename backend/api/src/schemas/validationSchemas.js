@@ -11,7 +11,7 @@ const registerSchema = z.object({
 }).passthrough();
 
 const loginPasswordSchema = z.object({
-  email: z.string().email('Invalid email address').toLowerCase().trim(),
+  email: z.string().trim().toLowerCase().email('Invalid email address'),
   password: z.string().min(1, 'Password is required'),
   remember_me: z.boolean().optional().default(false)
 }).passthrough();

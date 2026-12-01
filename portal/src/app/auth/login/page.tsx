@@ -53,14 +53,24 @@ function LoginForm() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
+    const trimmedEmail = email.trim().toLowerCase();
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setError('Please enter a valid email address.');
+      return;
+    }
+    if (!password) {
+      setError('Please enter your password.');
+      return;
+    }
     setError('');
     setNotice('');
     setBusy(true);
 
     try {
       try {
-        if (rememberEmail && email.trim()) {
-          window.localStorage.setItem(REMEMBER_EMAIL_KEY, email.trim());
+        if (rememberEmail && trimmedEmail) {
+          window.localStorage.setItem(REMEMBER_EMAIL_KEY, trimmedEmail);
         } else {
           window.localStorage.removeItem(REMEMBER_EMAIL_KEY);
         }
@@ -68,25 +78,26 @@ function LoginForm() {
         // Ignore storage errors
       }
 
-    const res = await loginWithCredentials(email, password, rememberEmail);
-    setBusy(false);
-    if (res.mfaRequired && res.mfaToken) {
-      try {
-        window.sessionStorage.setItem('sf_mfa_token', res.mfaToken);
-      } catch { }
-      router.push('/auth/mfa');
-      return;
-    }
-    if (res.success) {
-      redirectAfterAuth(res.role);
-    } else {
+      const res = await loginWithCredentials(trimmedEmail, password, rememberEmail);
+      if (res.mfaRequired && res.mfaToken) {
+        try {
+          window.sessionStorage.setItem('sf_mfa_token', res.mfaToken);
+        } catch { }
+        router.push('/auth/mfa');
+        return;
+      }
+      if (res.success) {
+        setNotice('Signed in. Redirecting to your workspace...');
+        redirectAfterAuth(res.role);
+        return;
+      }
+      setBusy(false);
       setError(res.error || 'Unable to sign in. Check your credentials and try again.');
+    } catch {
+      setBusy(false);
+      setError('An unexpected error occurred. Please try again.');
     }
-  } catch {
-    setBusy(false);
-    setError('An unexpected error occurred. Please try again.');
-  }
-};
+  };
 
   const demoLogin = async (role: UserRole) => {
     setError('');

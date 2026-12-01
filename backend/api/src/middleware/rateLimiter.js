@@ -115,6 +115,8 @@ const otpSendLimiter = new MemoryRateLimiter(5, 15 * 60, 'otp_send');
 const otpVerifyLimiter = new MemoryRateLimiter(5, 15 * 60, 'otp_verify');
 const registerLimiter = new MemoryRateLimiter(5, 15 * 60, 'register');
 const loginPasswordLimiter = new MemoryRateLimiter(5, 15 * 60, 'login_pw');
+const loginIpLimiter = new MemoryRateLimiter(25, 15 * 60, 'login_ip');
+const loginAccountLimiter = new MemoryRateLimiter(10, 15 * 60, 'login_acct');
 const changePasswordLimiter = new MemoryRateLimiter(5, 15 * 60, 'change_pw');
 const demoLimiter = new MemoryRateLimiter(5, 15 * 60, 'demo_req');
 const generalApiLimiter = new MemoryRateLimiter(60, 60, 'api_general');
@@ -163,11 +165,34 @@ const limitRegister = createRateLimitMiddleware(
   (req) => req.ip || 'unknown_client'
 );
 
-const limitLoginPassword = createRateLimitMiddleware(
-  loginPasswordLimiter,
-  (sec) => `Too many login attempts. Please wait ${sec}s before trying again.`,
-  (req) => req.ip || 'unknown_client'
-);
+const limitLoginPassword = async (req, res, next) => {
+  if (process.env.NODE_ENV === 'test' && !req.headers['x-test-ratelimit']) {
+    return next();
+  }
+  const ip = String(req.ip || 'unknown_client').toLowerCase().trim();
+  const email = String(req.body?.email || '').toLowerCase().trim();
+
+  const checks = [loginIpLimiter.check(ip)];
+  if (email) {
+    checks.push(loginPasswordLimiter.check(`${email}:${ip}`));
+    checks.push(loginAccountLimiter.check(email));
+  } else {
+    checks.push(loginPasswordLimiter.check(ip));
+  }
+
+  const results = await Promise.all(checks);
+  const blocked = results.find((r) => !r.allowed);
+  if (blocked) {
+    res.setHeader('Retry-After', blocked.remainingSeconds);
+    const msg = `Too many login attempts. Please wait ${blocked.remainingSeconds}s before trying again.`;
+    return res.status(429).json({
+      detail: msg,
+      message: msg,
+      retry_after: blocked.remainingSeconds,
+    });
+  }
+  next();
+};
 
 const limitChangePassword = createRateLimitMiddleware(
   changePasswordLimiter,
