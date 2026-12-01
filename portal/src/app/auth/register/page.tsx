@@ -30,62 +30,68 @@ export default function RegisterPage() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     setError('');
 
-    if (!name.trim()) {
+    const trimmedName = name.trim();
+    const trimmedEmail = email.trim().toLowerCase();
+    if (!trimmedName) {
       setError('Full name is required.');
       return;
     }
-    if (!email.trim()) {
-      setError('Email address is required.');
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setError('Please enter a valid email address.');
       return;
     }
     if (password.length < 8) {
       setError('Password must be at least 8 characters.');
       return;
     }
-      if (password.length < 12) {
-        const hasUpper = /[A-Z]/.test(password);
-        const hasLower = /[a-z]/.test(password);
-        const hasNumber = /[0-9]/.test(password);
-        const hasSpecial = /[^A-Za-z0-9]/.test(password);
-        if (!hasUpper || !hasLower || !hasNumber || !hasSpecial) {
-          setError('Passwords under 12 characters must contain uppercase, lowercase, number, and special character.');
-          return;
-        }
-      }
-      if (password !== confirmPassword) {
-        setError('Passwords do not match.');
+    if (password.length < 12) {
+      const hasUpper = /[A-Z]/.test(password);
+      const hasLower = /[a-z]/.test(password);
+      const hasNumber = /[0-9]/.test(password);
+      const hasSpecial = /[^A-Za-z0-9]/.test(password);
+      if (!hasUpper || !hasLower || !hasNumber || !hasSpecial) {
+        setError('Passwords under 12 characters must contain uppercase, lowercase, number, and special character.');
         return;
       }
-      if (!acceptedTerms) {
-        setError('Please acknowledge the Terms of Service and Privacy Policy.');
-        return;
-      }
+    }
+    if (password !== confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
+    if (!acceptedTerms) {
+      setError('Please acknowledge the Terms of Service and Privacy Policy.');
+      return;
+    }
 
-      setBusy(true);
-      try {
-        const res = await register({
-          full_name: name.trim(),
-          email: email.trim().toLowerCase(),
-          role,
-          password,
-        });
-        setBusy(false);
-        if (res.success) {
-          if ((res as { hasToken?: boolean }).hasToken) {
-            router.push(getRoleRedirectPath(role));
-          } else {
-            router.push(`/auth/verify?email=${encodeURIComponent(email.trim().toLowerCase())}&mode=email`);
-          }
+    setBusy(true);
+    try {
+      const res = await register({
+        full_name: trimmedName,
+        email: trimmedEmail,
+        role,
+        password,
+        confirm_password: confirmPassword,
+        terms_accepted: acceptedTerms,
+        privacy_acknowledged: acceptedTerms,
+      });
+      if (res.success) {
+        if ((res as { hasToken?: boolean }).hasToken) {
+          router.push(getRoleRedirectPath(role));
         } else {
-          setError(res.error || 'Registration failed. Please try again.');
+          router.push(`/auth/verify?email=${encodeURIComponent(trimmedEmail)}&mode=email`);
         }
-      } catch {
-        setBusy(false);
-        setError('An unexpected error occurred. Please try again.');
+        return;
       }
-    };
+      setBusy(false);
+      setError(res.error || 'Registration failed. Please try again.');
+    } catch {
+      setBusy(false);
+      setError('An unexpected error occurred. Please try again.');
+    }
+  };
 
     return (
       <AuthScreenLayout

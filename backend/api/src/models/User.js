@@ -55,6 +55,11 @@ const UserSchema = new mongoose.Schema({
     deletion_requested_at: { type: Date },
     deletion_reason: { type: String }
   },
+  legal_consent: {
+    terms_version: { type: String },
+    privacy_version: { type: String },
+    accepted_at: { type: Date }
+  },
   employee_id: { type: String },
   designation: { type: String },
   specialization: { type: String },

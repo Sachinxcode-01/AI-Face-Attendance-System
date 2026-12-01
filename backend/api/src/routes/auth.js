@@ -17,6 +17,8 @@ const SmsService = require('../services/smsService');
 const TotpService = require('../services/totpService');
 const {
   loginService,
+  registrationController,
+  registrationPolicy,
   sessionService,
   otpService,
   authPolicy,
@@ -167,94 +169,7 @@ const memoryUpload = multer({
 });
 
 // ─── POST /auth/register ──────────────────────────────────────────
-const authorizeStaffRegistration = (req, res, next) => {
-  const requestedRole = String(req.body.role || '').toLowerCase();
-  if (requestedRole === 'super_admin') {
-    return res.status(403).json({ detail: 'Super Admin accounts cannot be created via public registration.' });
-  }
-  if (PUBLIC_SELF_REGISTER_ROLES.has(requestedRole)) return next();
-
-  return authenticate(req, res, () => {
-    const adminProvisionedRoles = ['admin', 'principal', 'management'];
-    const allowedCreators = adminProvisionedRoles.includes(requestedRole)
-      ? ['super_admin']
-      : ['admin', 'super_admin', 'principal'];
-    if (!allowedCreators.includes(req.userRole)) {
-      return res.status(403).json({ detail: 'You are not allowed to create this account role.' });
-    }
-    next();
-  });
-};
-
-router.post('/register', limitRegister, validate(registerSchema), authorizeStaffRegistration, async (req, res) => {
-  try {
-    const { email, full_name, role, password } = req.body;
-
-    const existingUser = await User.findOne({ email });
-    if (existingUser) {
-      return res.status(400).json({ detail: "Unable to complete registration with this email." });
-    }
-
-    const pwError = validatePasswordPolicy(password, email);
-    if (pwError) {
-      return res.status(400).json({ detail: pwError });
-    }
-
-    const hashedPassword = await AuthService.hashPassword(password);
-    const newUser = new User({
-      email,
-      full_name,
-      role: role.toLowerCase(),
-      password: hashedPassword,
-      email_verified: false,
-      account_status: 'active'
-    });
-
-    await newUser.save();
-
-    // Initiate email verification OTP in background (hashed + purpose-bound)
-    const verifyOtp = otpService.generateNumericOtp(6);
-    await otpService.storeOtp(email, 'email_verification', newUser.role, verifyOtp, 10 * 60 * 1000);
-    trackJob(
-      EmailService.sendOtp(email, verifyOtp, 'register')
-        .then((ok) => otpService.markOtpDeliveryStatus(email, 'email_verification', ok))
-        .catch(console.error)
-    );
-    trackJob(EmailService.sendRegistrationSuccess(email, full_name).catch(console.error));
-
-    const response = newUser.toObject();
-    delete response.password;
-    response.id = response._id.toString();
-    delete response._id;
-
-    res.status(201).json({
-      success: true,
-      message: "User registered successfully",
-      id: response.id,
-      email: response.email,
-      full_name: response.full_name,
-      role: response.role,
-      data: {
-        accessToken: null,
-        refreshToken: null,
-        user: {
-          id: response.id,
-          name: response.full_name,
-          email: response.email,
-          role: response.role,
-          introCompleted: false,
-          wizardCompleted: false
-        }
-      }
-    });
-  } catch (error) {
-    if (error && error.code === 11000) {
-      return res.status(400).json({ detail: 'Unable to complete registration with this email.' });
-    }
-    console.error('[Auth] Registration error:', error);
-    res.status(500).json({ detail: 'Unable to register account.' });
-  }
-});
+router.post('/register', limitRegister, validate(registerSchema), registrationPolicy.authorizeRegistrationRequest, registrationController.register);
 
 // ─── POST /auth/login-otp/send ─────────────────────────────────────
 router.post('/login-otp/send', limitOtpSend, validate(otpSendSchema), async (req, res) => {
@@ -1361,13 +1276,13 @@ router.post('/verify-email', limitOtpVerify, validate(otpVerifySchema), async (r
         return res.status(result.status).json({ detail: result.detail });
       }
       const user = await User.findOneAndUpdate(
-        { email },
-        { $set: { email_verified: true } },
+        { email, account_status: { $in: ['active', 'pending'] } },
+        { $set: { email_verified: true, account_status: 'active' } },
         { new: true }
       );
       if (!user) return res.status(404).json({ detail: 'User not found' });
       await logSecurityEvent(email, user.role, 'EMAIL_VERIFIED', {}, req);
-      res.json({ success: true, email_verified: true, message: 'Email verified successfully.' });
+      res.json({ success: true, email_verified: true, account_status: user.account_status, message: 'Email verified successfully.' });
     } catch (error) {
       reportInternalError(res, error, 'Auth');
     }
@@ -2026,41 +1941,50 @@ router.post('/invitations/accept', limitRegister, validate(invitationAcceptSchem
 
     const hashedPassword = await AuthService.hashPassword(password);
     let user = await User.findOne({ email: invite.email });
-    if (!user) {
-      user = await User.create({
-        email: invite.email,
-        full_name,
-        role: invite.role,
-        password: hashedPassword,
-        email_verified: true,
-        account_status: 'active',
-        college_id: invite.college_id,
-        college: invite.college_name,
-        department: invite.department,
-        institutions: invite.college_id ? [{
-          college_id: invite.college_id,
-          college_name: invite.college_name,
+    if (user && ['suspended', 'archived'].includes(user.account_status)) {
+      await Invitation.updateOne({ _id: invite._id }, { $set: { status: 'pending', accepted_at: null } });
+      return res.status(403).json({ detail: 'This account is suspended or archived and cannot accept invitations.' });
+    }
+    try {
+      if (!user) {
+        user = await User.create({
+          email: invite.email,
+          full_name,
           role: invite.role,
+          password: hashedPassword,
+          email_verified: true,
+          account_status: 'active',
+          college_id: invite.college_id,
+          college: invite.college_name,
           department: invite.department,
-          status: 'active'
-        }] : []
-      });
-    } else {
-      await User.updateOne(
-        { _id: user._id },
-        {
-          $set: {
-            full_name,
-            password: hashedPassword,
+          institutions: invite.college_id ? [{
+            college_id: invite.college_id,
+            college_name: invite.college_name,
             role: invite.role,
-            email_verified: true,
-            account_status: 'active',
-            college_id: invite.college_id || user.college_id,
-            college: invite.college_name || user.college
+            department: invite.department,
+            status: 'active'
+          }] : []
+        });
+      } else {
+        await User.updateOne(
+          { _id: user._id },
+          {
+            $set: {
+              full_name,
+              password: hashedPassword,
+              role: invite.role,
+              email_verified: true,
+              account_status: 'active',
+              college_id: invite.college_id || user.college_id,
+              college: invite.college_name || user.college
+            }
           }
-        }
-      );
-      user = await User.findById(user._id);
+        );
+        user = await User.findById(user._id);
+      }
+    } catch (persistErr) {
+      await Invitation.updateOne({ _id: invite._id }, { $set: { status: 'pending', accepted_at: null } }).catch(() => {});
+      throw persistErr;
     }
 
     const accessToken = AuthService.createAccessToken({ sub: user.email, role: user.role });

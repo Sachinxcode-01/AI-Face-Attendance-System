@@ -5,6 +5,10 @@ const totpService = require('../../services/totpService');
 const passwordService = require('./credentials/password.service');
 const loginService = require('./credentials/login.service');
 const loginPolicy = require('./policies/login.policy');
+const registrationController = require('./registration/registration.controller');
+const registrationService = require('./registration/registration.service');
+const registrationPolicy = require('./registration/registration.policy');
+const { registerSchema } = require('./registration/registration.schema');
 const sessionService = require('./sessions/session.service');
 const otpService = require('./verification/otp.service');
 const authPolicy = require('./policies/authPolicy');
@@ -17,6 +21,10 @@ module.exports = {
   passwordService,
   loginService,
   loginPolicy,
+  registrationController,
+  registrationService,
+  registrationPolicy,
+  registerSchema,
   sessionService,
   otpService,
   authPolicy,

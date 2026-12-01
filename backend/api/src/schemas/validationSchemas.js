@@ -1,14 +1,7 @@
 const { z } = require('zod');
 
 // ── Auth Schemas ─────────────────────────────────────────────────────────────
-const registerSchema = z.object({
-  email: z.string().email('Invalid email address').max(254).toLowerCase().trim(),
-  full_name: z.string().min(1, 'Full name is required').max(120).trim(),
-  role: z.enum(['student', 'teacher', 'parent', 'admin', 'hod', 'principal', 'management', 'super_admin'], {
-    errorMap: () => ({ message: 'Invalid role specified' })
-  }),
-  password: z.string().min(6, 'Password must be at least 6 characters').optional().or(z.literal(''))
-}).passthrough();
+const { registerSchema } = require('../modules/auth/registration/registration.schema');
 
 const loginPasswordSchema = z.object({
   email: z.string().trim().toLowerCase().email('Invalid email address'),

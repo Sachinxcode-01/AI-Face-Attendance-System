@@ -230,6 +230,9 @@ export const api = {
       password: string;
       full_name: string;
       role: string;
+      confirm_password?: string;
+      terms_accepted?: boolean;
+      privacy_acknowledged?: boolean;
     }) =>
       apiFetch<{
         access_token: string;

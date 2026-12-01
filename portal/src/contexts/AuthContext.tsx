@@ -19,7 +19,15 @@ interface AuthContextValue {
     rememberMe?: boolean
   ) => Promise<{ success: boolean; role?: UserRole; mfaRequired?: boolean; mfaToken?: string; error?: string }>;
   loginWithToken: (data: { access_token: string; role?: string; full_name?: string; email?: string; user_id?: string; profilePhotoUrl?: string }) => void;
-  register: (data: { email: string; password: string; full_name: string; role: UserRole }) => Promise<{ success: boolean; error?: string }>;
+  register: (data: {
+    email: string;
+    password: string;
+    full_name: string;
+    role: UserRole;
+    confirm_password?: string;
+    terms_accepted?: boolean;
+    privacy_acknowledged?: boolean;
+  }) => Promise<{ success: boolean; error?: string }>;
   updateUser: (partial: Partial<UserProfile>) => void;
   refreshProfile: () => Promise<void>;
   logout: () => void;
@@ -175,7 +183,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const register = useCallback(
-    async (regData: { email: string; password: string; full_name: string; role: UserRole }): Promise<{ success: boolean; hasToken?: boolean; error?: string }> => {
+    async (regData: {
+      email: string;
+      password: string;
+      full_name: string;
+      role: UserRole;
+      confirm_password?: string;
+      terms_accepted?: boolean;
+      privacy_acknowledged?: boolean;
+    }): Promise<{ success: boolean; hasToken?: boolean; error?: string }> => {
       try {
         const data = await api.auth.register(regData);
         if (data && data.access_token) {

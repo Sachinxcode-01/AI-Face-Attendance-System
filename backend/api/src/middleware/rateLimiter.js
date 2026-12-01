@@ -113,7 +113,8 @@ class MemoryRateLimiter {
 // ── Limit Instances ─────────────────────────────────────────────────────────
 const otpSendLimiter = new MemoryRateLimiter(5, 15 * 60, 'otp_send');
 const otpVerifyLimiter = new MemoryRateLimiter(5, 15 * 60, 'otp_verify');
-const registerLimiter = new MemoryRateLimiter(5, 15 * 60, 'register');
+const registerLimiter = new MemoryRateLimiter(10, 15 * 60, 'register');
+const registerAccountLimiter = new MemoryRateLimiter(3, 15 * 60, 'register_acct');
 const loginPasswordLimiter = new MemoryRateLimiter(5, 15 * 60, 'login_pw');
 const loginIpLimiter = new MemoryRateLimiter(25, 15 * 60, 'login_ip');
 const loginAccountLimiter = new MemoryRateLimiter(10, 15 * 60, 'login_acct');
@@ -159,11 +160,29 @@ const limitOtpVerify = createRateLimitMiddleware(
   (req) => req.ip || 'unknown_client'
 );
 
-const limitRegister = createRateLimitMiddleware(
-  registerLimiter,
-  (sec) => `Too many registration attempts. Please wait ${sec}s before trying again.`,
-  (req) => req.ip || 'unknown_client'
-);
+const limitRegister = async (req, res, next) => {
+  if (process.env.NODE_ENV === 'test' && !req.headers['x-test-ratelimit']) {
+    return next();
+  }
+  const ip = String(req.ip || 'unknown_client').toLowerCase().trim();
+  const email = String(req.body?.email || '').toLowerCase().trim();
+  const checks = [registerLimiter.check(ip)];
+  if (email) {
+    checks.push(registerAccountLimiter.check(email));
+  }
+  const results = await Promise.all(checks);
+  const blocked = results.find((r) => !r.allowed);
+  if (blocked) {
+    res.setHeader('Retry-After', blocked.remainingSeconds);
+    const msg = `Too many registration attempts. Please wait ${blocked.remainingSeconds}s before trying again.`;
+    return res.status(429).json({
+      detail: msg,
+      message: msg,
+      retry_after: blocked.remainingSeconds,
+    });
+  }
+  next();
+};
 
 const limitLoginPassword = async (req, res, next) => {
   if (process.env.NODE_ENV === 'test' && !req.headers['x-test-ratelimit']) {
