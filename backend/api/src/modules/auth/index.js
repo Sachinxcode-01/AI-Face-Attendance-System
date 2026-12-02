@@ -25,6 +25,9 @@ const { forgotPasswordSchema } = require('./recovery/recovery.schema');
 const resetPasswordController = require('./recovery/reset-password.controller');
 const resetPasswordService = require('./recovery/reset-password.service');
 const { resetPasswordSchema } = require('./recovery/reset-password.schema');
+const verificationController = require('./verification/verification.controller');
+const verificationService = require('./verification/verification.service');
+const { verificationSendSchema, verificationVerifySchema } = require('./verification/verification.schema');
 
 module.exports = {
   AuthService,
@@ -52,4 +55,8 @@ module.exports = {
   resetPasswordController,
   resetPasswordService,
   resetPasswordSchema,
+  verificationController,
+  verificationService,
+  verificationSendSchema,
+  verificationVerifySchema,
 };

@@ -30,6 +30,9 @@ const {
   forgotPasswordSchema,
   resetPasswordController,
   resetPasswordSchema: moduleResetPasswordSchema,
+  verificationController,
+  verificationSendSchema,
+  verificationVerifySchema,
 } = require('../modules/auth');
 const { authenticate, requireRole } = require('../middleware/auth');
 const { resolveAdminTenant, buildTenantUserFilter, isSameTenant } = require('../utils/tenantScope');
@@ -178,95 +181,10 @@ const memoryUpload = multer({
 router.post('/register', limitRegister, validate(registerSchema), registrationPolicy.authorizeRegistrationRequest, registrationController.register);
 
 // ─── POST /auth/login-otp/send ─────────────────────────────────────
-router.post('/login-otp/send', limitOtpSend, validate(otpSendSchema), async (req, res) => {
-  try {
-    const { email } = req.body;
-    const genericResponse = {
-      success: true,
-      message: "If an eligible account exists for this email address, a verification code will be sent."
-    };
-
-    const user = await User.findOne({ email });
-    if (!user || (user.account_status && user.account_status !== 'active')) {
-      return res.json(genericResponse);
-    }
-
-    // OTP Resend Cooldown (60 seconds) scoped by type: 'login'
-    const waitSeconds = await otpService.checkResendCooldown(email, 'login', 5 * 60 * 1000, 60);
-    if (waitSeconds > 0) {
-      return res.status(429).json({ detail: `Please wait ${waitSeconds}s before requesting a new OTP.` });
-    }
-
-    const otpVal = otpService.generateNumericOtp(6);
-    await otpService.storeOtp(email, 'login', user.role, otpVal, 5 * 60 * 1000);
-
-    console.log(JSON.stringify({ event: "otp_generated", recipient: email ? `${email[0]}***@${email.split('@')[1] || ''}` : 'masked', purpose: "login" }));
-
-    // Send OTP email with automatic SMS failover (uniform public response to prevent enumeration)
-    const emailSent = await EmailService.sendOtp(email, otpVal, 'login');
-    if (!emailSent) {
-      if (user.phone) {
-        const smsResult = await SmsService.sendOtp(user.phone, otpVal, 'login');
-        if (smsResult && smsResult.success) {
-          await otpService.markOtpDeliveryStatus(email, 'login', true);
-          return res.json(genericResponse);
-        }
-      }
-      await otpService.markOtpDeliveryStatus(email, 'login', false);
-      return res.json(genericResponse);
-    }
-
-    await otpService.markOtpDeliveryStatus(email, 'login', true);
-    res.json(genericResponse);
-  } catch (error) {
-    console.error('[Auth] OTP send error:', error);
-    res.status(500).json({ detail: 'Unable to send verification code.' });
-  }
-});
+    router.post('/login-otp/send', limitOtpSend, validate(verificationSendSchema), verificationController.sendLoginOtp);
 
 // ─── POST /auth/login-otp/verify ──────────────────────────────────
-router.post('/login-otp/verify', limitOtpVerify, validate(otpVerifySchema), async (req, res) => {
-  try {
-    const { email, otp } = req.body;
-    const result = await otpService.verifyAndConsumeOtp(email, 'login', otp);
-    if (!result.ok) {
-      if (result.reason === 'max_attempts' || result.reason === 'mismatch') {
-        await logSecurityEvent(email, result.role, 'LOGIN_FAILED', { reason: result.reason, attempts: result.attempts }, req);
-      }
-      return res.status(result.status).json({ detail: result.detail });
-    }
-
-    const user = await User.findOne({ email });
-    if (!user) {
-      return res.status(401).json({ detail: "Account not found." });
-    }
-    if (user.account_status && user.account_status !== 'active') {
-      return res.status(403).json({ detail: "Your account is inactive or suspended. Contact your administrator." });
-    }
-
-    if (user.mfa && user.mfa.enabled) {
-      const mfaToken = AuthService.createAccessToken({ sub: email, role: user.role, mfa_pending: true }, 5);
-      return res.json({
-        success: true,
-        mfa_required: true,
-        mfa_token: mfaToken,
-        message: "Additional verification is required."
-      });
-    }
-
-    const role = user.role || result.role;
-    const token = AuthService.createAccessToken({ sub: email, role });
-    const refreshToken = await registerSession(email, token, req, false, 'otp');
-    await User.updateOne({ _id: user._id }, { $set: { last_login_at: new Date(), email_verified: true } }).catch(() => { });
-
-    await logSecurityEvent(email, role, 'LOGIN_EVENT', { method: 'otp', device: req.headers['user-agent'] }, req);
-
-    res.json(formatAuthResponse(user, token, refreshToken, "OTP verified successfully", req, res));
-  } catch (error) {
-    console.error('[Auth] OTP verification error:', error);
-    res.status(500).json({ detail: 'Unable to verify code.' });
-  }
-});
+    router.post('/login-otp/verify', limitOtpVerify, validate(verificationVerifySchema), verificationController.createVerifyLoginOtpHandler(logSecurityEvent));
 
 // ─── POST /auth/login-password ────────────────────────────────────
 router.post(['/login-password', '/login'], limitLoginPassword, validate(loginPasswordSchema), async (req, res) => {
@@ -303,7 +221,7 @@ router.post('/github', limitLoginPassword, validate(githubLoginSchema), githubCo
 router.post('/forgot-password', limitForgotPassword, validate(forgotPasswordSchema), forgotPasswordController.handleForgotPassword);
 
 // ─── POST /auth/reset-password ────────────────────────────────────
-    router.post('/reset-password', limitResetPassword, validate(moduleResetPasswordSchema), resetPasswordController.createResetPasswordHandler(logSecurityEvent));
+router.post('/reset-password', limitResetPassword, validate(moduleResetPasswordSchema), resetPasswordController.createResetPasswordHandler(logSecurityEvent));
 
 // ─── POST /auth/change-password ───────────────────────────────────
 router.post('/change-password', authenticate, limitChangePassword, validate(changePasswordSchema), async (req, res) => {
@@ -739,51 +657,10 @@ router.get('/session', authenticate, async (req, res) => {
 });
 
 // ─── POST /auth/send-verification & /resend-verification ───────────
-router.post(['/send-verification', '/resend-verification'], limitOtpSend, validate(otpSendSchema), async (req, res) => {
-  try {
-    const { email } = req.body;
-    const genericMsg = 'If an eligible account exists, a verification code will be sent.';
-    const user = await User.findOne({ email });
-    if (!user || user.email_verified || (user.account_status && user.account_status !== 'active')) {
-      return res.json({ success: true, message: genericMsg });
-    }
-
-    const waitSeconds = await otpService.checkResendCooldown(email, 'email_verification', 10 * 60 * 1000, 60);
-    if (waitSeconds > 0) {
-      return res.status(429).json({ detail: 'Please wait before requesting another verification code.' });
-    }
-
-    const otpVal = otpService.generateNumericOtp(6);
-    await otpService.storeOtp(email, 'email_verification', user.role, otpVal, 10 * 60 * 1000);
-
-    const sent = await EmailService.sendOtp(email, otpVal, 'register');
-    await otpService.markOtpDeliveryStatus(email, 'email_verification', sent);
-    res.json({ success: true, message: genericMsg });
-  } catch (error) {
-    reportInternalError(res, error, 'Auth');
-  }
-});
+    router.post(['/send-verification', '/resend-verification'], limitOtpSend, validate(verificationSendSchema), verificationController.sendEmailVerification);
 
 // ─── POST /auth/verify-email ──────────────────────────────────────
-router.post('/verify-email', limitOtpVerify, validate(otpVerifySchema), async (req, res) => {
-  try {
-    const { email, otp } = req.body;
-    const result = await otpService.verifyAndConsumeOtp(email, 'email_verification', otp);
-    if (!result.ok) {
-      return res.status(result.status).json({ detail: result.detail });
-    }
-    const user = await User.findOneAndUpdate(
-      { email, account_status: { $in: ['active', 'pending'] } },
-      { $set: { email_verified: true, account_status: 'active' } },
-      { new: true }
-    );
-    if (!user) return res.status(404).json({ detail: 'User not found' });
-    await logSecurityEvent(email, user.role, 'EMAIL_VERIFIED', {}, req);
-    res.json({ success: true, email_verified: true, account_status: user.account_status, message: 'Email verified successfully.' });
-  } catch (error) {
-    reportInternalError(res, error, 'Auth');
-  }
-});
+router.post('/verify-email', limitOtpVerify, validate(verificationVerifySchema), verificationController.createVerifyEmailHandler(logSecurityEvent));
 
 // ─── GET /auth/students ───────────────────────────────────────────
 router.get('/students', authenticate, requireRole(['teacher', 'hod', 'principal', 'management', 'admin', 'super_admin']), async (req, res) => {

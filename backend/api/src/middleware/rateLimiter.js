@@ -111,12 +111,14 @@ class MemoryRateLimiter {
 }
 
 // ── Limit Instances ─────────────────────────────────────────────────────────
-const otpSendLimiter = new MemoryRateLimiter(5, 15 * 60, 'otp_send');
+const otpSendLimiter = new MemoryRateLimiter(10, 15 * 60, 'otp_send');
+const otpSendAccountLimiter = new MemoryRateLimiter(5, 15 * 60, 'otp_send_acct');
 const forgotPasswordIpLimiter = new MemoryRateLimiter(10, 15 * 60, 'forgot_pw_ip');
 const forgotPasswordAccountLimiter = new MemoryRateLimiter(3, 15 * 60, 'forgot_pw_acct');
 const resetPasswordIpLimiter = new MemoryRateLimiter(10, 15 * 60, 'reset_pw_ip');
 const resetPasswordAccountLimiter = new MemoryRateLimiter(5, 15 * 60, 'reset_pw_acct');
-const otpVerifyLimiter = new MemoryRateLimiter(5, 15 * 60, 'otp_verify');
+const otpVerifyLimiter = new MemoryRateLimiter(10, 15 * 60, 'otp_verify');
+const otpVerifyAccountLimiter = new MemoryRateLimiter(5, 15 * 60, 'otp_verify_acct');
 const registerLimiter = new MemoryRateLimiter(10, 15 * 60, 'register');
 const registerAccountLimiter = new MemoryRateLimiter(3, 15 * 60, 'register_acct');
 const loginPasswordLimiter = new MemoryRateLimiter(5, 15 * 60, 'login_pw');
@@ -152,68 +154,56 @@ const createRateLimitMiddleware = (limiter, messageFn, extractKeyFn) => {
   };
 };
 
-const limitOtpSend = createRateLimitMiddleware(
+const createDualRateLimitMiddleware = (ipLimiter, accountLimiter, messageFn) => {
+  return async (req, res, next) => {
+    if (process.env.NODE_ENV === 'test' && !req.headers['x-test-ratelimit']) {
+      return next();
+    }
+
+    const ipKey = (req.ip || 'unknown_client').toLowerCase().trim();
+    const ipRes = await ipLimiter.check(ipKey);
+    if (!ipRes.allowed) {
+      res.setHeader('Retry-After', ipRes.remainingSeconds);
+      const msg = messageFn(ipRes.remainingSeconds);
+      return res.status(429).json({ detail: msg, message: msg, retry_after: ipRes.remainingSeconds });
+    }
+
+    const email = typeof req.body?.email === 'string' ? req.body.email.toLowerCase().trim() : '';
+    if (email) {
+      const acctRes = await accountLimiter.check(email);
+      if (!acctRes.allowed) {
+        res.setHeader('Retry-After', acctRes.remainingSeconds);
+        const msg = messageFn(acctRes.remainingSeconds);
+        return res.status(429).json({ detail: msg, message: msg, retry_after: acctRes.remainingSeconds });
+      }
+    }
+
+    return next();
+  };
+};
+
+const limitOtpSend = createDualRateLimitMiddleware(
   otpSendLimiter,
-  (sec) => `Too many OTP requests. Please wait ${sec}s before requesting again.`,
-  (req) => req.ip || 'unknown_client'
+  otpSendAccountLimiter,
+  (sec) => `Too many OTP requests. Please wait ${sec}s before requesting again.`
 );
 
-const limitForgotPassword = async (req, res, next) => {
-  if (process.env.NODE_ENV === 'test' && !req.headers['x-test-ratelimit']) {
-    return next();
-  }
+const limitForgotPassword = createDualRateLimitMiddleware(
+  forgotPasswordIpLimiter,
+  forgotPasswordAccountLimiter,
+  (sec) => `Too many password reset requests. Please wait ${sec}s before requesting again.`
+);
 
-  const ipKey = (req.ip || 'unknown_client').toLowerCase().trim();
-  const ipRes = await forgotPasswordIpLimiter.check(ipKey);
-  if (!ipRes.allowed) {
-    res.setHeader('Retry-After', ipRes.remainingSeconds);
-    const msg = `Too many password reset requests. Please wait ${ipRes.remainingSeconds}s before requesting again.`;
-    return res.status(429).json({ detail: msg, message: msg, retry_after: ipRes.remainingSeconds });
-  }
+const limitResetPassword = createDualRateLimitMiddleware(
+  resetPasswordIpLimiter,
+  resetPasswordAccountLimiter,
+  (sec) => `Too many verification attempts. Please wait ${sec}s.`
+);
 
-  const email = typeof req.body?.email === 'string' ? req.body.email.toLowerCase().trim() : '';
-  if (email) {
-    const acctRes = await forgotPasswordAccountLimiter.check(email);
-    if (!acctRes.allowed) {
-      res.setHeader('Retry-After', acctRes.remainingSeconds);
-      const msg = `Too many password reset requests. Please wait ${acctRes.remainingSeconds}s before requesting again.`;
-      return res.status(429).json({ detail: msg, message: msg, retry_after: acctRes.remainingSeconds });
-    }
-  }
-
-  return next();
-};
-
-const limitResetPassword = async (req, res, next) => {
-  if (process.env.NODE_ENV === 'test' && !req.headers['x-test-ratelimit']) {
-    return next();
-  }
-
-  const ipKey = (req.ip || 'unknown_client').toLowerCase().trim();
-  const ipRes = await resetPasswordIpLimiter.check(ipKey);
-  if (!ipRes.allowed) {
-    res.setHeader('Retry-After', ipRes.remainingSeconds);
-    const msg = `Too many verification attempts. Please wait ${ipRes.remainingSeconds}s.`;
-    return res.status(429).json({ detail: msg, message: msg, retry_after: ipRes.remainingSeconds });
-  }
-
-  const email = typeof req.body?.email === 'string' ? req.body.email.toLowerCase().trim() : '';
-  if (email) {
-    const acctRes = await resetPasswordAccountLimiter.check(email);
-    if (!acctRes.allowed) {
-      res.setHeader('Retry-After', acctRes.remainingSeconds);
-      const msg = `Too many verification attempts. Please wait ${acctRes.remainingSeconds}s.`;
-      return res.status(429).json({ detail: msg, message: msg, retry_after: acctRes.remainingSeconds });
-    }
-  }
-
-  return next();
-};
-
-const limitOtpVerify = createRateLimitMiddleware(
+const limitOtpVerify = createDualRateLimitMiddleware(
   otpVerifyLimiter,
-  (sec) => `Too many verification attempts. Please wait ${sec}s.`,
-  (req) => req.ip || 'unknown_client'
+  otpVerifyAccountLimiter,
+  (sec) => `Too many verification attempts. Please wait ${sec}s.`
 );
 
 const limitRegister = async (req, res, next) => {

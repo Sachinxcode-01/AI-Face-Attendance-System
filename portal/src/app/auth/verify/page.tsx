@@ -32,28 +32,37 @@ function VerifyContent() {
 
   const verifyCode = async (otpCode: string) => {
     if (resending || loading) return;
-      if (!email.trim()) {
+      const trimmedEmail = email.trim().toLowerCase();
+      if (!trimmedEmail) {
         setError('Please provide the account email address.');
+        return;
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+        setError('Please enter a valid email address.');
+        return;
+      }
+      if (!/^\d{6}$/.test(otpCode)) {
+        setError('Please enter the 6-digit numeric code.');
         return;
       }
       setError('');
       setLoading(true);
       try {
           if (mode === 'email') {
-            const res = await api.auth.verifyEmail(email.trim().toLowerCase(), otpCode);
+            const res = await api.auth.verifyEmail(trimmedEmail, otpCode);
             if (res && res.email_verified) {
               setDone(true);
             } else {
               setError(res?.message || 'Verification failed. Please check the code.');
             }
           } else {
-            const res = await api.auth.verifyOtp(email.trim().toLowerCase(), otpCode);
+            const res = await api.auth.verifyOtp(trimmedEmail, otpCode);
             if (res && res.access_token) {
               loginWithToken({
                 access_token: res.access_token,
                 role: res.role,
                 full_name: res.full_name,
-                email: res.email || email,
+                email: res.email || trimmedEmail,
                 user_id: res.user_id,
                 profilePhotoUrl: res.profilePhotoUrl,
               });
@@ -70,15 +79,19 @@ function VerifyContent() {
 
       const handleResend = async () => {
         if (resending || cooldown > 0) return;
-        if (!email.trim()) {
+        const normalized = email.trim().toLowerCase();
+        if (!normalized) {
           setError('Enter your account email first to resend code.');
+          return;
+        }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) {
+          setError('Please enter a valid email address.');
           return;
         }
         setError('');
         setResendMsg('');
         setResending(true);
         try {
-            const normalized = email.trim().toLowerCase();
             const res = mode === 'email'
               ? await api.auth.sendVerification(normalized)
               : await api.auth.requestOtp(normalized);
@@ -99,9 +112,14 @@ function VerifyContent() {
             <AuthScreenLayout
               title={mode === 'email' ? 'Verify your email' : 'Verify your identity'}
               subtitle="Enter the 6-digit confirmation code sent to your email."
+              footer={
+                <Link href="/auth/login" className="text-mid hover:text-white transition-colors">
+                  Back to sign in
+                </Link>
+              }
             >
               {done ? (
-                <div className="py-4 text-center">
+                <div className="py-4 text-center" role="status" aria-live="polite">
                   <div className="mx-auto mb-3.5 flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                     <ShieldCheck className="h-6 w-6" />
                   </div>
@@ -115,9 +133,11 @@ function VerifyContent() {
                 <div className="space-y-4">
                   {!initialEmail && (
                     <div>
-                      <label className="block text-xs font-semibold text-mid mb-1">Account Email</label>
+                      <label htmlFor="verify-email" className="block text-xs font-semibold text-mid mb-1">Account Email</label>
                       <input
+                        id="verify-email"
                         type="email"
+                        autoComplete="email"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="you@smartface.pro"
@@ -139,12 +159,12 @@ function VerifyContent() {
                   </Button>
 
                   {error && (
-                    <p role="alert" className="text-center rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">
+                    <p role="alert" aria-live="assertive" className="text-center rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">
                       {error}
                     </p>
                   )}
                   {resendMsg && (
-                    <p role="status" className="text-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
+                    <p role="status" aria-live="polite" className="text-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
                       {resendMsg}
                     </p>
                   )}

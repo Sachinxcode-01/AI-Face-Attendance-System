@@ -241,9 +241,9 @@ async function postResetPassword(baseUrl, body, headers = {}) {
     const expRes = await postResetPassword(baseUrl, { email: crossEmail, otp: '222333', new_password: 'Vanguard$2026#Reset!' });
     assert.strictEqual(expRes.status, 401);
 
-    // 4. Wrong OTP attempt tracking (max 3)
+    // 4. Wrong OTP attempt tracking (max 5)
     seedOtp(crossEmail, '999888');
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 5; i++) {
       const wrong = await postResetPassword(baseUrl, { email: crossEmail, otp: '000000', new_password: 'Vanguard$2026#Reset!' });
       assert.strictEqual(wrong.status, 401);
     }

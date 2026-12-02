@@ -62,7 +62,7 @@ export function OtpInput({ value, onChange, onComplete, disabled = false }: OtpI
           type="text"
           inputMode="numeric"
           autoComplete={i === 0 ? 'one-time-code' : 'off'}
-          maxLength={1}
+          maxLength={i === 0 ? 6 : 1}
           value={digit}
           disabled={disabled}
           aria-label={`Digit ${i + 1} of 6`}
