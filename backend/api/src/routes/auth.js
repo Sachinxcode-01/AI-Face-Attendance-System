@@ -28,12 +28,14 @@ const {
   githubProvider,
   forgotPasswordController,
   forgotPasswordSchema,
+  resetPasswordController,
+  resetPasswordSchema: moduleResetPasswordSchema,
 } = require('../modules/auth');
 const { authenticate, requireRole } = require('../middleware/auth');
 const { resolveAdminTenant, buildTenantUserFilter, isSameTenant } = require('../utils/tenantScope');
 const { trackJob } = require('../utils/jobTracker');
 const reportInternalError = require('../utils/httpError');
-const { limitRegister, limitOtpSend, limitForgotPassword, limitOtpVerify, limitLoginPassword, limitChangePassword } = require('../middleware/rateLimiter');
+const { limitRegister, limitOtpSend, limitForgotPassword, limitResetPassword, limitOtpVerify, limitLoginPassword, limitChangePassword } = require('../middleware/rateLimiter');
 const validate = require('../middleware/validate');
 const {
   registerSchema,
@@ -301,45 +303,7 @@ router.post('/github', limitLoginPassword, validate(githubLoginSchema), githubCo
 router.post('/forgot-password', limitForgotPassword, validate(forgotPasswordSchema), forgotPasswordController.handleForgotPassword);
 
 // ─── POST /auth/reset-password ────────────────────────────────────
-router.post('/reset-password', limitOtpVerify, validate(resetPasswordSchema), async (req, res) => {
-  try {
-    const { email, otp, new_password } = req.body;
-
-    const pwError = validatePasswordPolicy(new_password, email);
-    if (pwError) {
-      return res.status(400).json({ detail: pwError });
-    }
-
-    const result = await otpService.verifyAndConsumeOtp(email, 'password_reset', otp);
-    if (!result.ok) {
-      if (result.reason === 'max_attempts' || result.reason === 'mismatch') {
-        await logSecurityEvent(email, result.role, 'PASSWORD_RESET_FAILED', { reason: result.reason, attempts: result.attempts }, req);
-      }
-      return res.status(result.status).json({ detail: result.detail });
-    }
-
-    const user = await User.findOne({ email });
-    if (!user) {
-      return res.status(404).json({ detail: "User not found" });
-    }
-
-    const hashedPassword = await AuthService.hashPassword(new_password);
-    await User.updateOne({ email }, { $set: { password: hashedPassword, password_changed_at: new Date(), failedLoginAttempts: 0, lockoutUntil: null } });
-
-    await revokeAllUserSessions(email);
-    clearRefreshCookie(res);
-
-    // Send password reset success email
-    trackJob(EmailService.sendResetPasswordSuccess(email).catch(console.error));
-
-    await logSecurityEvent(email, user.role, 'PASSWORD_RESET', { status: 'success' }, req);
-
-    res.json({ success: true, message: "Password updated successfully" });
-  } catch (error) {
-    console.error('[Auth] Password reset error:', error);
-    res.status(500).json({ detail: 'Unable to reset password.' });
-  }
-});
+    router.post('/reset-password', limitResetPassword, validate(moduleResetPasswordSchema), resetPasswordController.createResetPasswordHandler(logSecurityEvent));
 
 // ─── POST /auth/change-password ───────────────────────────────────
 router.post('/change-password', authenticate, limitChangePassword, validate(changePasswordSchema), async (req, res) => {

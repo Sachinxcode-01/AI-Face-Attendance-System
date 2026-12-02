@@ -20,16 +20,32 @@ export default function ResetPasswordPage() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     setError('');
-    if (!email.trim()) return setError('Enter your registered email address.');
-    if (otp.length < 6) return setError('Enter the 6-digit passcode.');
+    const trimmedEmail = email.trim().toLowerCase();
+    const trimmedOtp = otp.trim();
+    if (!trimmedEmail) return setError('Enter your registered email address.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      return setError('Enter a valid email address.');
+    }
+    if (!/^\d{6}$/.test(trimmedOtp)) {
+      return setError('Enter the 6-digit numeric passcode.');
+    }
     if (password.length < 8) return setError('Password must be at least 8 characters.');
+    if (password.length > 128) return setError('Password must be at most 128 characters.');
+    if (
+      password.length < 12 &&
+      (!/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/[0-9]/.test(password) || !/[^A-Za-z0-9]/.test(password))
+    ) {
+      return setError('Passwords under 12 characters must include uppercase, lowercase, numbers, and special characters.');
+    }
     if (password !== confirm) return setError('Passwords do not match.');
+
     setBusy(true);
     try {
       const res = await api.auth.resetPassword({
-        email: email.trim(),
-        otp: otp.trim(),
+        email: trimmedEmail,
+        otp: trimmedOtp,
         new_password: password,
       });
       if (res && (res as any).success === false) {
@@ -48,17 +64,27 @@ export default function ResetPasswordPage() {
     <AuthScreenLayout
       title="Set new password"
       subtitle="Enter the passcode from your email and choose a new password."
+      footer={
+        <div className="flex items-center justify-between gap-2">
+          <Link href="/auth/forgot-password" className="text-accent hover:text-accent2 transition-colors">
+            Request a new passcode
+          </Link>
+          <Link href="/auth/login" className="text-mid hover:text-white transition-colors">
+            Back to sign in
+          </Link>
+        </div>
+      }
     >
-      <form onSubmit={submit} className="space-y-4">
+      <form onSubmit={submit} noValidate className="space-y-4">
         <AuthInput label="Registered email" type="email" value={email} onChange={setEmail} placeholder="you@smartface.pro" autoComplete="email" />
-        <AuthInput label="6-digit passcode" value={otp} onChange={setOtp} placeholder="000000" />
+        <AuthInput label="6-digit passcode" value={otp} onChange={setOtp} placeholder="000000" autoComplete="one-time-code" />
         <div>
           <AuthInput label="New password" type="password" value={password} onChange={setPassword} placeholder="Min. 8 chars or 12+ passphrase" autoComplete="new-password" />
           <PasswordStrength password={password} />
         </div>
         <AuthInput label="Confirm password" type="password" value={confirm} onChange={setConfirm} placeholder="Repeat new password" autoComplete="new-password" />
-        {error && <p className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">{error}</p>}
-        <Button type="submit" loading={busy} className="w-full py-3">
+        {error && <p role="alert" aria-live="assertive" className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">{error}</p>}
+        <Button type="submit" loading={busy} disabled={busy} className="w-full py-3">
           <KeyRound className="h-4 w-4" /> Reset Password
         </Button>
       </form>
