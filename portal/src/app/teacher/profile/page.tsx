@@ -10,6 +10,7 @@ import { Toasts } from '@/components/ui/Toasts';
 import { useToast } from '@/hooks/useToast';
 import { useAuth } from '@/contexts/AuthContext';
 import { api, resolveMediaUrl } from '@/lib/api';
+import { AccountSecurityCard } from '@/components/auth/AccountSecurityCard';
 import { useTeacherDashboardQuery } from '@/features/teacher/teacher.queries';
 import { teacherApi } from '@/features/teacher/teacher.api';
 import {
@@ -414,6 +415,8 @@ export default function TeacherProfilePage() {
                                       </div>
                                     </Card>
                                   </div>
+
+                                  <AccountSecurityCard />
 
                                   <Card>
                                     <CardHeader

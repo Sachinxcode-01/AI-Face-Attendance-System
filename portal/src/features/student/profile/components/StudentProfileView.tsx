@@ -13,6 +13,7 @@ import {
   ScanFace, Upload, Laptop, Smartphone, Trash2, LogOut, Shield, KeyRound, BellRing, Download,
 } from 'lucide-react';
 import { ApiError, resolveMediaUrl } from '@/lib/api';
+import { AccountSecurityCard } from '@/components/auth/AccountSecurityCard';
 import { studentProfileApi } from '../profile.api';
 import {
   useStudentProfileExtrasQuery,
@@ -360,6 +361,10 @@ export function StudentProfileView() {
                 <Button type="submit" variant="secondary" loading={pwBusy} className="text-xs">Update Password</Button>
               </div>
             </form>
+          </div>
+
+          <div className="mt-6">
+            <AccountSecurityCard />
           </div>
 
           <div className="mt-6 rounded-[18px] border border-white/[0.06] bg-surface p-5">

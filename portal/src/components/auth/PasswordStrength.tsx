@@ -48,7 +48,7 @@ export function PasswordStrength({ password }: { password: string }) {
         {[1, 2, 3, 4].map((step) => (
           <div
             key={step}
-            className={`h-1.5 rounded-full transition-colors ${result.score >= step ? result.color : 'bg-white/10'}`}
+            className={`h-1.5 rounded-full transition-all duration-300 ease-bytune ${result.score >= step ? result.color : 'bg-white/10'}`}
           />
         ))}
       </div>

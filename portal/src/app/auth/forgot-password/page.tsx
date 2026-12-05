@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { Mail, ArrowLeft } from 'lucide-react';
-import { AuthScreenLayout, AuthInput } from '@/components/auth/AuthScreenLayout';
+import { AuthAlert, AuthInput, AuthScreenLayout } from '@/components/auth/AuthScreenLayout';
 import { Button } from '@/components/ui/Button';
 import { api } from '@/lib/api';
 
@@ -55,22 +55,22 @@ export default function ForgotPasswordPage() {
     >
       {sent ? (
         <div className="py-4 text-center" role="status" aria-live="polite">
-          <div className="mx-auto mb-3.5 flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+          <div className="mx-auto mb-3.5 flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shadow-[0_0_20px_rgba(52,211,153,0.18)]">
             <Mail className="h-6 w-6" />
           </div>
           <p className="font-display text-sm font-semibold text-hi">Passcode sent</p>
           <p className="mt-1.5 font-mono text-xs text-mid">
             Check <span className="text-accent">{email}</span> for your OTP. It expires in 5 minutes.
           </p>
-          <Link href={`/auth/reset-password?email=${encodeURIComponent(email)}`} className="mt-5 inline-block">
-            <Button>Continue to reset</Button>
+          <Link href={`/auth/reset-password?email=${encodeURIComponent(email)}`} className="mt-5 block">
+            <Button className="w-full min-h-[44px] py-3">Continue to reset</Button>
           </Link>
         </div>
       ) : (
         <form onSubmit={submit} noValidate className="space-y-4">
-          <AuthInput label="Registered email" type="email" value={email} onChange={setEmail} placeholder="you@smartface.pro" autoComplete="email" required />
-          {error && <p role="alert" aria-live="assertive" className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">{error}</p>}
-          <Button type="submit" loading={busy} disabled={busy} className="w-full py-3">
+          <AuthInput label="Registered email" type="email" value={email} onChange={setEmail} placeholder="you@smartface.pro" autoComplete="email" required disabled={busy} />
+          <AuthAlert variant="error" message={error} />
+          <Button type="submit" loading={busy} disabled={busy} className="w-full min-h-[44px] py-3">
             Send Reset Link
           </Button>
         </form>

@@ -4,7 +4,7 @@ import React, { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { KeyRound } from 'lucide-react';
-import { AuthScreenLayout, AuthInput } from '@/components/auth/AuthScreenLayout';
+import { AuthAlert, AuthFormSkeleton, AuthInput, AuthScreenLayout } from '@/components/auth/AuthScreenLayout';
 import { PasswordStrength } from '@/components/auth/PasswordStrength';
 import { Button } from '@/components/ui/Button';
 import { api } from '@/lib/api';
@@ -73,8 +73,8 @@ function ResetPasswordForm() {
       title="Set new password"
       subtitle="Enter the passcode from your email and choose a new password."
       footer={
-        <div className="flex items-center justify-between gap-2">
-          <Link href="/auth/forgot-password" className="text-accent hover:text-accent2 transition-colors">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Link href="/auth/forgot-password" className="font-semibold text-accent hover:text-accent2 transition-colors">
             Request a new passcode
           </Link>
           <Link href="/auth/login" className="text-mid hover:text-white transition-colors">
@@ -84,15 +84,15 @@ function ResetPasswordForm() {
       }
     >
       <form onSubmit={submit} noValidate className="space-y-4">
-        <AuthInput label="Registered email" type="email" value={email} onChange={setEmail} placeholder="you@smartface.pro" autoComplete="email" />
-        <AuthInput label="6-digit passcode" value={otp} onChange={setOtp} placeholder="000000" autoComplete="one-time-code" />
+        <AuthInput label="Registered email" type="email" value={email} onChange={setEmail} placeholder="you@smartface.pro" autoComplete="email" disabled={busy} />
+        <AuthInput label="6-digit passcode" value={otp} onChange={setOtp} placeholder="000000" autoComplete="one-time-code" inputMode="numeric" maxLength={6} disabled={busy} />
         <div>
-          <AuthInput label="New password" type="password" value={password} onChange={setPassword} placeholder="Min. 8 chars or 12+ passphrase" autoComplete="new-password" />
+          <AuthInput label="New password" type="password" value={password} onChange={setPassword} placeholder="Min. 8 chars or 12+ passphrase" autoComplete="new-password" disabled={busy} />
           <PasswordStrength password={password} />
         </div>
-        <AuthInput label="Confirm password" type="password" value={confirm} onChange={setConfirm} placeholder="Repeat new password" autoComplete="new-password" />
-        {error && <p role="alert" aria-live="assertive" className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">{error}</p>}
-        <Button type="submit" loading={busy} disabled={busy} className="w-full py-3">
+        <AuthInput label="Confirm password" type="password" value={confirm} onChange={setConfirm} placeholder="Repeat new password" autoComplete="new-password" disabled={busy} />
+        <AuthAlert variant="error" message={error} />
+        <Button type="submit" loading={busy} disabled={busy} className="w-full min-h-[44px] py-3">
           <KeyRound className="h-4 w-4" /> Reset Password
         </Button>
       </form>
@@ -102,7 +102,16 @@ function ResetPasswordForm() {
 
 export default function ResetPasswordPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#050507]" />}>
+    <Suspense
+      fallback={
+        <AuthScreenLayout
+          title="Set new password"
+          subtitle="Enter the passcode from your email and choose a new password."
+        >
+          <AuthFormSkeleton rows={4} />
+        </AuthScreenLayout>
+      }
+    >
       <ResetPasswordForm />
     </Suspense>
   );

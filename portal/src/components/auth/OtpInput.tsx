@@ -51,7 +51,7 @@ export function OtpInput({ value, onChange, onComplete, disabled = false }: OtpI
   };
 
   return (
-    <div className="flex justify-center gap-2 sm:gap-2.5 py-2" role="group" aria-label="One-time verification code">
+    <div className="flex justify-center gap-1.5 sm:gap-2.5 py-2" role="group" aria-label="One-time verification code">
       {value.map((digit, i) => (
         <input
           key={i}
@@ -77,7 +77,11 @@ export function OtpInput({ value, onChange, onComplete, disabled = false }: OtpI
               inputRefs.current[i + 1]?.focus();
             }
           }}
-          className="h-12 w-10 sm:w-11 rounded-[14px] border border-[var(--hairline)] bg-surface text-center font-mono text-base font-bold text-hi transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30 disabled:opacity-50"
+          className={`h-11 w-full max-w-[44px] sm:h-12 sm:max-w-[48px] rounded-[14px] border text-center font-mono text-base font-bold text-hi transition-all duration-200 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30 disabled:opacity-50 ${
+            digit
+              ? 'border-accent/50 bg-accent/[0.07] shadow-[0_0_12px_rgba(143,139,255,0.12)]'
+              : 'border-[var(--hairline)] bg-surface hover:border-white/20'
+          }`}
         />
       ))}
     </div>

@@ -963,6 +963,48 @@ export const api = {
             globalAttendance: () => apiFetch<{ success: boolean; recentScans: any[] }>('/api/v1/super-admin/global-attendance'),
             healthOverview: () => apiFetch<{ success: boolean; services: any }>('/api/v1/super-admin/health-overview'),
             securityDashboard: () => apiFetch<{ success: boolean; recentAlerts: any[]; activeSessionsCount: number }>('/api/v1/super-admin/security-dashboard'),
+            config: {
+              get: () => apiFetch<{ success: boolean; config: { faceMatchThreshold: number; sessionTimeoutMinutes: number; maxDailyFailedLogins: number; multiTenantMode: boolean } }>('/api/v1/super-admin/config'),
+              update: (data: { faceMatchThreshold?: number; sessionTimeoutMinutes?: number; maxDailyFailedLogins?: number; multiTenantMode?: boolean }) =>
+                apiFetch<{ success: boolean; message: string; config: any }>('/api/v1/super-admin/config', {
+                  method: 'PATCH',
+                  body: JSON.stringify(data),
+                }),
+            },
+          },
+          enterprise: {
+            billingPlans: () => apiFetch<{ success: boolean; plans: any[] }>('/api/v1/billing/plans'),
+            subscription: (collegeCode: string) =>
+              apiFetch<{ success: boolean; college: string; collegeCode: string; billingConfigured: boolean; subscription: any }>(
+                `/api/v1/billing/subscription?collegeCode=${encodeURIComponent(collegeCode)}`
+              ),
+            commercialMetrics: () => apiFetch<{ success: boolean; commercialMetrics: any }>('/api/v1/commercial/metrics'),
+            commercialPipeline: () => apiFetch<{ success: boolean; pipeline: any }>('/api/v1/commercial/pipeline'),
+            customerSuccessOverview: () => apiFetch<{ success: boolean; customerSuccess: any }>('/api/v1/customer-success/overview'),
+            logIntervention: (data: { collegeCode: string; interventionType: string; notes: string }) =>
+              apiFetch<{ success: boolean; message: string; intervention: any }>('/api/v1/customer-success/intervention', {
+                method: 'POST',
+                body: JSON.stringify(data),
+              }),
+            sisConnectors: () => apiFetch<{ success: boolean; connectors: any[] }>('/api/v1/sis/connectors'),
+            sisConfigure: (data: { collegeCode: string; provider: string; apiUrl?: string; syncEnabled?: boolean; autoSyncFrequencyHours?: number }) =>
+              apiFetch<{ success: boolean; message: string; sis_config: any }>('/api/v1/sis/configure', {
+                method: 'POST',
+                body: JSON.stringify(data),
+              }),
+            sisSync: (data: { collegeCode: string; provider?: string; forceFullSync?: boolean }) =>
+              apiFetch<{ success: boolean; message: string; summary: any }>('/api/v1/sis/sync', {
+                method: 'POST',
+                body: JSON.stringify(data),
+              }),
+            whiteLabelConfig: (collegeCode: string) =>
+              apiFetch<{ success: boolean; branding: any }>(`/api/v1/white-label/config/${encodeURIComponent(collegeCode)}`),
+            whiteLabelUpdate: (data: { collegeCode: string; portalTitle?: string; primaryColor?: string; accentColor?: string; supportEmail?: string }) =>
+              apiFetch<{ success: boolean; message: string; branding: any }>('/api/v1/white-label/config', {
+                method: 'PUT',
+                body: JSON.stringify(data),
+              }),
+            complianceAuditPack: () => apiFetch<{ success: boolean; auditPack: any }>('/api/v1/tender-compliance/audit-pack'),
           },
             notifications: {
             list: (params: { type?: string; unread?: boolean; limit?: number } = {}, signal?: AbortSignal) => {

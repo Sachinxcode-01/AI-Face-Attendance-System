@@ -4,7 +4,7 @@ import React, { Suspense, useEffect, useId, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { CheckCircle2, GraduationCap, HeartHandshake, LogIn, ShieldCheck, Users } from 'lucide-react';
-import { AuthInput, AuthScreenLayout } from '@/components/auth/AuthScreenLayout';
+import { AuthAlert, AuthFormSkeleton, AuthInput, AuthScreenLayout } from '@/components/auth/AuthScreenLayout';
 import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/contexts/AuthContext';
 import { getRoleRedirectPath, getSafeRedirectPath, isValidUserRole } from '@/lib/auth';
@@ -236,7 +236,7 @@ function LoginForm() {
         />
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <label htmlFor={rememberId} className="inline-flex items-center gap-2 text-mid cursor-pointer select-none">
+          <label htmlFor={rememberId} className="inline-flex min-h-[32px] items-center gap-2 text-mid hover:text-hi transition-colors cursor-pointer select-none">
             <input
               id={rememberId}
               type="checkbox"
@@ -248,28 +248,19 @@ function LoginForm() {
             <span>Remember email</span>
           </label>
 
-          <Link href="/auth/verify" className="font-mono text-[11px] text-mid hover:text-accent transition-colors">
+          <Link href="/auth/verify" className="inline-flex min-h-[32px] items-center font-mono text-[11px] text-mid hover:text-accent transition-colors">
             Verify email / OTP
           </Link>
         </div>
 
-        {error && (
-          <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300 font-mono">
-            {error}
-          </p>
-        )}
-
-        {notice && !error && (
-          <p role="status" aria-live="polite" className="rounded-xl border border-accent/30 bg-accent/10 px-3 py-2 text-xs text-hi font-mono">
-            {notice}
-          </p>
-        )}
+        <AuthAlert variant="error" message={error} />
+        <AuthAlert variant="notice" message={!error ? notice : ''} />
 
         <Button
           type="submit"
           loading={busy && !succeeded}
           disabled={busy || succeeded}
-          className={`w-full py-3 ${succeeded ? '!bg-emerald-400 !bg-none !text-[#050507]' : ''}`}
+          className={`w-full min-h-[44px] py-3 ${succeeded ? '!bg-emerald-400 !bg-none !text-[#050507] shadow-[0_0_24px_rgba(52,211,153,0.3)]' : ''}`}
         >
           {succeeded ? (
             <>
@@ -302,7 +293,7 @@ function LoginForm() {
                 disabled={busy || succeeded}
                 onClick={() => handleSocialLogin(provider)}
                 aria-label={`Continue with ${provider.label}`}
-                className="flex h-9 items-center justify-center gap-2 rounded-xl border border-[var(--hairline)] bg-surface px-3 text-xs font-medium text-hi transition-all hover:-translate-y-0.5 hover:border-white/25 hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] disabled:opacity-50 cursor-pointer"
+                className="flex min-h-[42px] items-center justify-center gap-2 rounded-xl border border-[var(--hairline)] bg-surface px-3 text-xs font-medium text-hi transition-all duration-200 ease-bytune hover:-translate-y-0.5 hover:border-white/25 hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] disabled:opacity-50 disabled:hover:translate-y-0 cursor-pointer"
               >
                 <BrandIcon />
                 <span>{provider.label}</span>
@@ -333,13 +324,13 @@ function LoginForm() {
                   onClick={() => demoLogin(role)}
                   title={`${label} demo (${hint})`}
                   aria-pressed={active}
-                  className={`flex items-center justify-center gap-1 rounded-xl border px-2 py-2 text-xs font-semibold transition-all hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] disabled:opacity-50 cursor-pointer ${
+                  className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-semibold transition-all duration-200 ease-bytune hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] disabled:opacity-50 disabled:hover:translate-y-0 cursor-pointer ${
                     active
-                      ? 'border-accent bg-accent/15 text-white shadow-[0_0_12px_rgba(143,139,255,0.2)]'
-                      : 'border-[var(--hairline)] bg-surface text-mid hover:border-white/25 hover:text-hi'
+                      ? 'border-accent/80 bg-accent/15 text-white shadow-[0_0_16px_rgba(143,139,255,0.22)]'
+                      : 'border-[var(--hairline)] bg-surface text-mid hover:border-white/25 hover:bg-white/[0.04] hover:text-hi'
                   }`}
                 >
-                  <Icon className={`h-3.5 w-3.5 shrink-0 ${active ? 'text-accent' : 'text-mid'}`} aria-hidden="true" />
+                  <Icon className={`h-3.5 w-3.5 shrink-0 transition-colors ${active ? 'text-accent' : 'text-mid'}`} aria-hidden="true" />
                   <span className="truncate">{label}</span>
                 </button>
               );
@@ -364,7 +355,7 @@ export default function LoginPage() {
         </>
       }
     >
-      <Suspense fallback={<div className="py-12 text-center font-mono text-xs text-mid">Loading sign-in form...</div>}>
+      <Suspense fallback={<AuthFormSkeleton rows={2} />}>
         <LoginForm />
       </Suspense>
     </AuthScreenLayout>

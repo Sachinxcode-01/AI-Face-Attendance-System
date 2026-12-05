@@ -16,38 +16,42 @@ function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
-// ─── POST /demo or /api/demo ──────────────────────────────────────────
+// ─── POST /demo, /api/demo, /pilot, /api/pilot ──────────────────────────
 router.post('/', limitDemoRequest, validate(demoRequestSchema), async (req, res) => {
   try {
-    const { fullName, email, institution, campusSize, phone, notes } = req.body;
+    const isPilot = (req.baseUrl || '').toLowerCase().endsWith('/pilot');
+    const { fullName, email, institution, campusSize, phone, notes, program, applicant } = req.body;
     const safeName = escapeHtml(fullName);
     const safeEmail = escapeHtml(email);
     const safeInstitution = escapeHtml(institution);
     const safeCampusSize = escapeHtml(campusSize);
     const safePhone = escapeHtml(phone || 'Not provided');
     const safeNotes = escapeHtml(notes || 'None');
+    const safeProgram = isPilot && program?.duration ? escapeHtml(`${program.duration} (${program.timeline || 'standard'})`) : '';
 
     const leadEmail = process.env.ADMIN_NOTIFY_EMAIL || process.env.SALES_EMAIL || 'kalinganavarsachin@gmail.com';
 
     // 1. Send internal lead notification email
-    const internalSubject = `[SmartFace Demo Lead] ${fullName} from ${institution}`;
-    const internalText = `New Campus Walkthrough Demo Request:
+    const leadLabel = isPilot ? 'Pilot Application' : 'Demo Lead';
+    const internalSubject = `[SmartFace ${leadLabel}] ${fullName} from ${institution}`;
+    const internalText = `New Campus ${isPilot ? 'Pilot Program Application' : 'Walkthrough Demo Request'}:
 Name: ${fullName}
 Email: ${email}
 Institution: ${institution}
 Campus Size: ${campusSize}
-Phone: ${phone || 'Not provided'}
+${isPilot && program?.duration ? `Pilot Program: ${program.duration} (${program.timeline || 'standard'})\nRole: ${applicant?.role || 'N/A'}\n` : ''}Phone: ${phone || 'Not provided'}
 Notes: ${notes || 'None'}
 Requested At: ${new Date().toISOString()}`;
 
     const internalHtml = `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #0b0b12; color: #f5f5f8; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1);">
-        <h2 style="color: #8f8bff; margin-top: 0;">🚀 New Campus Demo Request</h2>
+        <h2 style="color: #8f8bff; margin-top: 0;">New Campus ${isPilot ? 'Pilot Application' : 'Demo Request'}</h2>
         <table style="width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 14px;">
           <tr><td style="padding: 8px 0; color: #8a8a97; width: 140px;">Full Name:</td><td style="color: #ffffff; font-weight: bold;">${safeName}</td></tr>
           <tr><td style="padding: 8px 0; color: #8a8a97;">Work Email:</td><td><a href="mailto:${safeEmail}" style="color: #6fd8ff;">${safeEmail}</a></td></tr>
           <tr><td style="padding: 8px 0; color: #8a8a97;">Institution:</td><td style="color: #ffffff;">${safeInstitution}</td></tr>
           <tr><td style="padding: 8px 0; color: #8a8a97;">Campus Size:</td><td style="color: #ffffff;">${safeCampusSize}</td></tr>
+          ${safeProgram ? `<tr><td style="padding: 8px 0; color: #8a8a97;">Pilot Program:</td><td style="color: #ffffff;">${safeProgram}</td></tr>` : ''}
           <tr><td style="padding: 8px 0; color: #8a8a97;">Phone:</td><td style="color: #ffffff;">${safePhone}</td></tr>
           <tr><td style="padding: 8px 0; color: #8a8a97;">Notes:</td><td style="color: #b6b6c2;">${safeNotes}</td></tr>
           <tr><td style="padding: 8px 0; color: #8a8a97;">Received At:</td><td style="color: #8a8a97; font-family: monospace;">${new Date().toISOString()}</td></tr>
@@ -65,7 +69,9 @@ Requested At: ${new Date().toISOString()}`;
     );
 
     // 2. Send automated confirmation email to the prospective campus client
-    const clientSubject = `SmartFace Campus Walkthrough Demo Request Received`;
+    const clientSubject = isPilot
+      ? `SmartFace Campus Pilot Application Received`
+      : `SmartFace Campus Walkthrough Demo Request Received`;
     const clientText = `Hello ${fullName},
 
 Thank you for requesting a live SmartFace campus walkthrough.
@@ -122,7 +128,9 @@ https://ai-face-attendance-beta.vercel.app`;
 
     res.status(200).json({
       success: true,
-      message: "Campus demo request received. A confirmation has been sent to your email."
+      message: isPilot
+        ? "Campus pilot application received. A confirmation has been sent to your email."
+        : "Campus demo request received. A confirmation has been sent to your email."
     });
   } catch (error) {
     reportInternalError(res, error, 'DemoRequest');

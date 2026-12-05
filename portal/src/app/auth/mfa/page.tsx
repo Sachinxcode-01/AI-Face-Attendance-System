@@ -4,12 +4,12 @@ import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ShieldCheck, ArrowLeft } from 'lucide-react';
-import { AuthScreenLayout, AuthInput } from '@/components/auth/AuthScreenLayout';
+import { AuthAlert, AuthFormSkeleton, AuthInput, AuthScreenLayout } from '@/components/auth/AuthScreenLayout';
 import { Button } from '@/components/ui/Button';
 import { api } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 
-  function MfaChallengeContent() {
+function MfaChallengeContent() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const { loginWithToken } = useAuth();
@@ -75,13 +75,10 @@ import { useAuth } from '@/contexts/AuthContext';
           onChange={setCode}
           placeholder="123456 or XXXX-XXXX"
           autoComplete="one-time-code"
+          disabled={busy}
         />
-        {error && (
-          <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300 font-mono">
-            {error}
-          </p>
-        )}
-        <Button type="submit" loading={busy} className="w-full py-3">
+        <AuthAlert variant="error" message={error} />
+        <Button type="submit" loading={busy} className="w-full min-h-[44px] py-3">
           <ShieldCheck className="h-4 w-4" /> Verify & Sign In
         </Button>
       </form>
@@ -91,7 +88,16 @@ import { useAuth } from '@/contexts/AuthContext';
 
 export default function MfaChallengePage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#050507]" />}>
+    <Suspense
+      fallback={
+        <AuthScreenLayout
+          title="Two-factor authentication"
+          subtitle="Enter the 6-digit code from your authenticator app or a backup recovery code."
+        >
+          <AuthFormSkeleton rows={1} />
+        </AuthScreenLayout>
+      }
+    >
       <MfaChallengeContent />
     </Suspense>
   );

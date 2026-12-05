@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { ShieldCheck, UserRound } from 'lucide-react';
 import { api } from '@/lib/api';
+import { AccountSecurityCard } from '@/components/auth/AccountSecurityCard';
 
 interface Props {
   onRelationshipChanged: () => void;
@@ -226,6 +227,10 @@ return (
         </div>
         {sessionMsg && <p className="text-xs text-emerald-300">{sessionMsg}</p>}
       </div>
+    </div>
+
+    <div className="lg:col-span-12">
+      <AccountSecurityCard />
     </div>
   </div>
 );

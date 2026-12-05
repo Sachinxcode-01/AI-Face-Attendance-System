@@ -4,7 +4,7 @@ import React, { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { UserCheck } from 'lucide-react';
-import { AuthScreenLayout, AuthInput } from '@/components/auth/AuthScreenLayout';
+import { AuthAlert, AuthFormSkeleton, AuthInput, AuthScreenLayout } from '@/components/auth/AuthScreenLayout';
 import { PasswordStrength } from '@/components/auth/PasswordStrength';
 import { Button } from '@/components/ui/Button';
 import { api } from '@/lib/api';
@@ -64,20 +64,16 @@ function AcceptInvitationContent() {
     >
       <form onSubmit={submit} className="space-y-4">
         {!initialToken && (
-          <AuthInput label="Invitation token" value={token} onChange={setToken} placeholder="Paste invitation token" />
+          <AuthInput label="Invitation token" value={token} onChange={setToken} placeholder="Paste invitation token" disabled={busy} />
         )}
-        <AuthInput label="Full name" value={fullName} onChange={setFullName} placeholder="Your full name" autoComplete="name" />
+        <AuthInput label="Full name" value={fullName} onChange={setFullName} placeholder="Your full name" autoComplete="name" disabled={busy} />
         <div>
-          <AuthInput label="Password" type="password" value={password} onChange={setPassword} placeholder="Min. 8 chars or 12+ passphrase" autoComplete="new-password" />
+          <AuthInput label="Password" type="password" value={password} onChange={setPassword} placeholder="Min. 8 chars or 12+ passphrase" autoComplete="new-password" disabled={busy} />
           <PasswordStrength password={password} />
         </div>
-        <AuthInput label="Confirm password" type="password" value={confirm} onChange={setConfirm} placeholder="Repeat password" autoComplete="new-password" />
-        {error && (
-          <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300 font-mono">
-            {error}
-          </p>
-        )}
-        <Button type="submit" loading={busy} className="w-full py-3">
+        <AuthInput label="Confirm password" type="password" value={confirm} onChange={setConfirm} placeholder="Repeat password" autoComplete="new-password" disabled={busy} />
+        <AuthAlert variant="error" message={error} />
+        <Button type="submit" loading={busy} className="w-full min-h-[44px] py-3">
           <UserCheck className="h-4 w-4" /> Activate Account
         </Button>
       </form>
@@ -87,7 +83,16 @@ function AcceptInvitationContent() {
 
 export default function AcceptInvitationPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#050507]" />}>
+    <Suspense
+      fallback={
+        <AuthScreenLayout
+          title="Accept institutional invitation"
+          subtitle="Complete your profile and set a strong password to activate your invited role."
+        >
+          <AuthFormSkeleton rows={3} />
+        </AuthScreenLayout>
+      }
+    >
       <AcceptInvitationContent />
     </Suspense>
   );

@@ -27,6 +27,7 @@ router.use('/telemetry', require('../../routes/telemetry'));
 router.use('/management', require('../../routes/management'));
 router.use('/colleges', require('../../routes/colleges'));
 router.use('/demo', require('../../routes/demo'));
+router.use('/pilot', require('../../routes/demo'));
 router.use('/sis', require('../../routes/sis'));
 router.use('/white-label', require('../../routes/whiteLabel'));
 router.use('/billing', require('../../routes/billing'));

@@ -4,7 +4,7 @@ import React, { Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { ShieldAlert } from 'lucide-react';
-import { AuthScreenLayout } from '@/components/auth/AuthScreenLayout';
+import { AuthFormSkeleton, AuthScreenLayout } from '@/components/auth/AuthScreenLayout';
 import { Button } from '@/components/ui/Button';
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -33,9 +33,9 @@ function AuthErrorContent() {
           <ShieldAlert className="h-6 w-6" />
         </div>
         <p className="text-xs text-red-300 font-mono leading-relaxed">{message}</p>
-        <div className="pt-2 flex justify-center gap-3">
-          <Link href="/auth/login">
-            <Button>Return to Sign In</Button>
+        <div className="pt-2">
+          <Link href="/auth/login" className="block">
+            <Button className="w-full min-h-[44px] py-3">Return to Sign In</Button>
           </Link>
         </div>
       </div>
@@ -45,7 +45,13 @@ function AuthErrorContent() {
 
 export default function AuthErrorPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#050507]" />}>
+    <Suspense
+      fallback={
+        <AuthScreenLayout title="Authentication error" subtitle="We could not complete your sign-in request.">
+          <AuthFormSkeleton rows={1} />
+        </AuthScreenLayout>
+      }
+    >
       <AuthErrorContent />
     </Suspense>
   );

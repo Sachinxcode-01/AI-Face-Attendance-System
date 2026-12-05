@@ -188,7 +188,7 @@
     font-size: 14px;
     font-weight: 600;
     line-height: 22.4px;
-    height: 40px;
+    min-height: 40px;
     padding: 0 20px;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
     cursor: pointer;
@@ -219,7 +219,7 @@
     font-size: 14px;
     font-weight: 600;
     line-height: 22.4px;
-    height: 40px;
+    min-height: 40px;
     padding: 0 20px;
     box-shadow: 0 4px 18px rgba(143, 139, 255, 0.25);
     cursor: pointer;
@@ -251,7 +251,7 @@
     font-size: 14px;
     font-weight: 500;
     line-height: 22.4px;
-    height: 40px;
+    min-height: 40px;
     padding: 0 18px;
     cursor: pointer;
     white-space: nowrap;
@@ -283,7 +283,7 @@
     font-size: 14px;
     font-weight: 600;
     line-height: 22.4px;
-    height: 40px;
+    min-height: 40px;
     padding: 0 20px;
     cursor: pointer;
     white-space: nowrap;
@@ -650,6 +650,9 @@
   .animate-pulse-ring,
   .animate-glow-breathe,
   .animate-subtle-float,
+  .animate-loading-slide,
+  .animate-spin-slow,
+  .animate-scan,
   .text-shimmer,
   .text-shimmer-accent {
     animation: none !important;

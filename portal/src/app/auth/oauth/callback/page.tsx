@@ -4,7 +4,7 @@ import React, { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Loader2, AlertCircle } from 'lucide-react';
-import { AuthScreenLayout } from '@/components/auth/AuthScreenLayout';
+import { AuthFormSkeleton, AuthScreenLayout } from '@/components/auth/AuthScreenLayout';
 import { Button } from '@/components/ui/Button';
 import { api } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
@@ -58,8 +58,8 @@ function OAuthCallbackContent() {
             <AlertCircle className="h-6 w-6" />
           </div>
           <p className="text-xs text-red-300 font-mono">{error}</p>
-          <Link href="/auth/login" className="inline-block">
-            <Button>Return to Sign In</Button>
+          <Link href="/auth/login" className="block">
+            <Button className="w-full min-h-[44px] py-3">Return to Sign In</Button>
           </Link>
         </div>
       ) : (
@@ -74,7 +74,13 @@ function OAuthCallbackContent() {
 
 export default function OAuthCallbackPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#050507]" />}>
+    <Suspense
+      fallback={
+        <AuthScreenLayout title="Completing sign in" subtitle="Verifying your SSO session securely...">
+          <AuthFormSkeleton rows={1} />
+        </AuthScreenLayout>
+      }
+    >
       <OAuthCallbackContent />
     </Suspense>
   );

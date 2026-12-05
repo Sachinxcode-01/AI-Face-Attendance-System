@@ -130,7 +130,7 @@ const commercialAnalyticsRoutes = require('./routes/commercialAnalytics');
 const tenderComplianceRoutes = require('./routes/tenderCompliance');
 
 app.use(['/auth', '/api/auth'], authRoutes);
-app.use(['/demo', '/api/demo'], demoRoutes);
+app.use(['/demo', '/api/demo', '/pilot', '/api/pilot'], demoRoutes);
 app.use(['/colleges', '/api/colleges'], collegeRoutes);
 app.use(['/sessions', '/api/sessions'], sessionRoutes);
 app.use(['/attendance', '/api/attendance'], attendanceRoutes);

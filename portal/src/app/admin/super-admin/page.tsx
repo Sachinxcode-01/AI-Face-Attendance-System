@@ -20,8 +20,12 @@ import {
   Server,
   TrendingUp,
   LogOut,
+  Sliders,
+  Briefcase,
+  Radio,
 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { EnterpriseOpsTab } from '@/features/super-admin/EnterpriseOpsTab';
 
 interface College {
   id: string;
@@ -54,11 +58,20 @@ const FAILURE_REASON_LABELS: Record<string, string> = {
 };
 
 export default function SuperAdminPage() {
-  const [activeTab, setActiveTab] = useState<'colleges' | 'admins' | 'accuracy' | 'health' | 'security'>('colleges');
+  const [activeTab, setActiveTab] = useState<'colleges' | 'admins' | 'accuracy' | 'health' | 'security' | 'config' | 'enterprise'>('colleges');
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [togglingCollegeId, setTogglingCollegeId] = useState<string | null>(null);
   const [revokingSessions, setRevokingSessions] = useState(false);
+  const [savingConfig, setSavingConfig] = useState(false);
+
+  const [recentScans, setRecentScans] = useState<any[]>([]);
+  const [platformConfig, setPlatformConfig] = useState({
+    faceMatchThreshold: 0.65,
+    sessionTimeoutMinutes: 60,
+    maxDailyFailedLogins: 5,
+    multiTenantMode: true,
+  });
 
   const [colleges, setColleges] = useState<College[]>([]);
   const [admins, setAdmins] = useState<AdminUser[]>([]);
@@ -114,13 +127,15 @@ export default function SuperAdminPage() {
     setLoading(true);
     setErrorMsg('');
 
-    const [colRes, admRes, statRes, healthRes, accRes, secRes] = await Promise.allSettled([
+    const [colRes, admRes, statRes, healthRes, accRes, secRes, cfgRes, attRes] = await Promise.allSettled([
       api.superAdmin.colleges(),
       api.superAdmin.admins(),
       api.superAdmin.globalAnalytics(),
       api.superAdmin.healthOverview(),
       api.accuracy.metrics(168),
       api.superAdmin.securityDashboard(),
+      api.superAdmin.config.get(),
+      api.superAdmin.globalAttendance(),
     ]);
 
     const errors: string[] = [];
@@ -208,6 +223,14 @@ export default function SuperAdminPage() {
       });
     }
 
+    if (cfgRes.status === 'fulfilled' && cfgRes.value?.config) {
+      setPlatformConfig((prev) => ({ ...prev, ...cfgRes.value.config }));
+    }
+
+    if (attRes.status === 'fulfilled' && Array.isArray(attRes.value?.recentScans)) {
+      setRecentScans(attRes.value.recentScans);
+    }
+
     if (errors.length > 0) {
       setErrorMsg(errors[0]);
     }
@@ -282,6 +305,23 @@ export default function SuperAdminPage() {
       setErrorMsg(err?.message || 'Unable to revoke active sessions.');
     } finally {
       setRevokingSessions(false);
+    }
+  };
+
+  const handleSavePlatformConfig = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (savingConfig) return;
+    setSavingConfig(true);
+    setErrorMsg('');
+    setSuccessMsg('');
+    try {
+      const res = await api.superAdmin.config.update(platformConfig);
+      if (res?.config) setPlatformConfig((prev) => ({ ...prev, ...res.config }));
+      setSuccessMsg(res?.message || 'Platform configuration updated.');
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Unable to update platform configuration.');
+    } finally {
+      setSavingConfig(false);
     }
   };
 
@@ -372,6 +412,8 @@ export default function SuperAdminPage() {
           { key: 'accuracy', label: 'Accuracy & Biometrics', icon: Cpu },
           { key: 'health', label: 'Cluster Health & Probes', icon: Server },
           { key: 'security', label: 'Global Security & Sessions', icon: ShieldAlert },
+          { key: 'config', label: 'Config & Live Scans', icon: Sliders },
+          { key: 'enterprise', label: 'Enterprise & Billing', icon: Briefcase },
         ].map((tab) => (
           <button
             key={tab.key}
@@ -722,6 +764,121 @@ export default function SuperAdminPage() {
             </div>
           </div>
         </Card>
+      )}
+
+      {/* Tab 6: Platform Config & Global Live Scans */}
+      {activeTab === 'config' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <Card className="p-6 lg:col-span-5">
+            <CardHeader
+              icon={<Sliders className="h-5 w-5 text-accent" />}
+              title="Global Platform Parameters"
+              subtitle="Runtime platform defaults managed via /api/v1/super-admin/config"
+            />
+            <form onSubmit={handleSavePlatformConfig} className="mt-4 space-y-4 text-xs">
+              <div>
+                <div className="flex justify-between mb-1">
+                  <label className="font-mono text-[11px] uppercase text-faint">Face Match Threshold</label>
+                  <span className="font-mono font-bold text-accent">{platformConfig.faceMatchThreshold.toFixed(2)}</span>
+                </div>
+                <input
+                  type="range"
+                  min="0.50"
+                  max="0.90"
+                  step="0.01"
+                  value={platformConfig.faceMatchThreshold}
+                  onChange={(e) => setPlatformConfig((p) => ({ ...p, faceMatchThreshold: parseFloat(e.target.value) }))}
+                  className="w-full accent-accent cursor-pointer"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-mono text-[10.5px] uppercase text-faint mb-1">Session Timeout (Min)</label>
+                  <input
+                    type="number"
+                    min={5}
+                    max={1440}
+                    value={platformConfig.sessionTimeoutMinutes}
+                    onChange={(e) => setPlatformConfig((p) => ({ ...p, sessionTimeoutMinutes: Number(e.target.value) }))}
+                    className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs text-hi"
+                  />
+                </div>
+                <div>
+                  <label className="block font-mono text-[10.5px] uppercase text-faint mb-1">Max Failed Logins</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={50}
+                    value={platformConfig.maxDailyFailedLogins}
+                    onChange={(e) => setPlatformConfig((p) => ({ ...p, maxDailyFailedLogins: Number(e.target.value) }))}
+                    className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs text-hi"
+                  />
+                </div>
+              </div>
+              <label className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.02] px-3.5 py-2.5 text-mid cursor-pointer">
+                <span>Multi-Tenant Partition Isolation</span>
+                <input
+                  type="checkbox"
+                  checked={platformConfig.multiTenantMode}
+                  onChange={(e) => setPlatformConfig((p) => ({ ...p, multiTenantMode: e.target.checked }))}
+                  className="accent-accent"
+                />
+              </label>
+              <Button type="submit" loading={savingConfig} disabled={savingConfig} className="w-full justify-center text-xs">
+                Save Platform Config
+              </Button>
+            </form>
+          </Card>
+
+          <Card className="p-6 lg:col-span-7">
+            <CardHeader
+              icon={<Radio className="h-5 w-5 text-emerald-400" />}
+              title="Global Recent Attendance Scans"
+              subtitle="Latest 25 verified check-ins across all tenants (/api/v1/super-admin/global-attendance)"
+            />
+            <div className="overflow-x-auto mt-4">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-white/[0.08] font-mono uppercase text-faint">
+                  <tr>
+                    <th className="py-2.5 px-3">Student</th>
+                    <th className="py-2.5 px-3">Method</th>
+                    <th className="py-2.5 px-3">Lighting</th>
+                    <th className="py-2.5 px-3">Status</th>
+                    <th className="py-2.5 px-3 text-right">Time</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/[0.04]">
+                  {recentScans.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="py-8 text-center font-mono text-faint">
+                        No global attendance scans recorded yet.
+                      </td>
+                    </tr>
+                  ) : (
+                    recentScans.map((scan: any) => (
+                      <tr key={scan.id} className="hover:bg-white/[0.02]">
+                        <td className="py-2.5 px-3 font-mono text-hi">{scan.studentEmail}</td>
+                        <td className="py-2.5 px-3 font-mono text-accent">{scan.verifiedBy || '—'}</td>
+                        <td className="py-2.5 px-3 text-mid">{scan.lighting || 'Good'}</td>
+                        <td className="py-2.5 px-3">
+                          <Badge tone={scan.status === 'Present' ? 'success' : 'warning'}>{scan.status}</Badge>
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-mono text-faint">
+                          {scan.timestamp ? new Date(scan.timestamp).toLocaleString() : '—'}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        </div>
+      )}
+
+      {/* Tab 7: Enterprise & Commercial Ops */}
+      {activeTab === 'enterprise' && (
+        <EnterpriseOpsTab colleges={colleges.map((c) => ({ code: c.code, name: c.name }))} />
       )}
 
       {/* Onboard Modal */}
