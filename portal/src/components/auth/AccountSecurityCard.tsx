@@ -26,7 +26,6 @@ export function AccountSecurityCard() {
 
   const [showDisable, setShowDisable] = useState(false);
   const [disableCode, setDisableCode] = useState('');
-  const [disablePassword, setDisablePassword] = useState('');
 
   const [busy, setBusy] = useState(false);
   const [unlinking, setUnlinking] = useState<string | null>(null);
@@ -104,12 +103,10 @@ export function AccountSecurityCard() {
     try {
       const res = await api.auth.mfaDisable({
         code: disableCode.trim(),
-        current_password: disablePassword || undefined,
       });
       setMfaEnabled(Boolean(res.mfa_enabled));
       setShowDisable(false);
       setDisableCode('');
-      setDisablePassword('');
       setRecoveryCodes([]);
       setMsg({ ok: true, text: res.message || 'Two-factor authentication disabled.' });
     } catch (err: any) {
@@ -267,28 +264,18 @@ export function AccountSecurityCard() {
 
         {mfaEnabled && showDisable && (
           <form onSubmit={handleDisableMfa} className="rounded-xl border border-red-500/25 bg-red-500/5 p-4 space-y-3 text-xs">
-            <p className="font-semibold text-red-200">Confirm current authenticator code to disable 2FA</p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <p className="font-semibold text-red-200">Confirm current 6-digit authenticator code to disable 2FA</p>
+            <div className="flex flex-wrap items-center gap-2.5">
               <input
                 type="text"
                 inputMode="numeric"
+                maxLength={6}
                 required
                 value={disableCode}
                 onChange={(e) => setDisableCode(e.target.value)}
                 placeholder="6-digit authenticator code"
-                className="rounded-xl border border-[var(--hairline)] bg-[#0c0c12] px-3 py-2 font-mono text-xs text-hi focus:border-accent focus:outline-none"
+                className="w-full sm:w-56 rounded-xl border border-[var(--hairline)] bg-[#0c0c12] px-3 py-2 font-mono text-xs text-hi focus:border-accent focus:outline-none"
               />
-              {hasPassword && (
-                <input
-                  type="password"
-                  value={disablePassword}
-                  onChange={(e) => setDisablePassword(e.target.value)}
-                  placeholder="Current password (optional)"
-                  className="rounded-xl border border-[var(--hairline)] bg-[#0c0c12] px-3 py-2 text-xs text-hi focus:border-accent focus:outline-none"
-                />
-              )}
-            </div>
-            <div className="flex gap-2">
               <Button type="submit" variant="danger" loading={busy} className="text-xs">
                 Confirm Disable
               </Button>

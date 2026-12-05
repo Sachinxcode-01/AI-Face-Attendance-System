@@ -69,3 +69,13 @@ export function useLogoutAllDevicesMutation(email?: string | null) {
     },
   });
 }
+
+export function useUpdateNotificationPreferencesMutation(email?: string | null) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: studentProfileApi.updateNotificationPreferences,
+    onSuccess: () => {
+      if (email) qc.invalidateQueries({ queryKey: studentKeys.profileExtras(email) });
+    },
+  });
+}
