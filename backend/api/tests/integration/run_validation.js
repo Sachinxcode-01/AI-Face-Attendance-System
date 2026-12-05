@@ -5,6 +5,7 @@ const express = require('express');
 
 // Load environment variables
 dotenv.config({ path: path.join(__dirname, '../../.env') });
+process.env.NODE_ENV = 'test';
 
 const MONGODB_URL = process.env.MONGODB_URL;
 if (!MONGODB_URL) {
@@ -102,6 +103,17 @@ async function runValidation() {
   const testServer = testApp.listen(TEST_PORT);
   console.log("✅ Test server online.");
 
+  const EmailService = require('../../src/services/emailService');
+  const { awaitPendingJobs } = require('../../src/utils/jobTracker');
+  const origSendOtp = EmailService.sendOtp;
+  let capturedVerifyOtp = null;
+  EmailService.sendOtp = async (to, otp) => {
+    if (String(to).toLowerCase() === STUDENT_EMAIL) {
+      capturedVerifyOtp = String(otp);
+    }
+    return true;
+  };
+
   try {
     // --- 5. User Registration Endpoint Audit ---
     console.log("\n📡 Auditing registration route /auth/register...");
@@ -137,7 +149,37 @@ async function runValidation() {
     }
     console.log("✅ Duplicate email registration correctly blocked.");
 
-    // --- 6. User Authentication Endpoint Audit ---
+    // --- 6. User Authentication & Email Verification Audit ---
+    console.log("\n📡 Auditing pending verification gate on /auth/login-password...");
+    const pendingLoginRes = await fetch(`${TEST_URL}/auth/login-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: STUDENT_EMAIL,
+        password: TEST_PASSWORD
+      })
+    });
+    if (pendingLoginRes.status !== 403) {
+      throw new Error(`Expected 403 for unverified pending student login, got ${pendingLoginRes.status}`);
+    }
+    console.log("✅ Unverified pending student login correctly blocked (403).");
+
+    await awaitPendingJobs();
+    if (!capturedVerifyOtp) {
+      throw new Error("Expected email verification OTP to be dispatched upon registration.");
+    }
+
+    const verifyEmailRes = await fetch(`${TEST_URL}/auth/verify-email`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: STUDENT_EMAIL, otp: capturedVerifyOtp })
+    });
+    const verifyEmailData = await verifyEmailRes.json();
+    if (verifyEmailRes.status !== 200 || !verifyEmailData.email_verified) {
+      throw new Error(`Email verification failed: ${JSON.stringify(verifyEmailData)}`);
+    }
+    console.log("✅ Email verification activated student account.");
+
     console.log("\n📡 Auditing password login route /auth/login-password...");
     const loginRes = await fetch(`${TEST_URL}/auth/login-password`, {
       method: 'POST',
@@ -243,8 +285,7 @@ async function runValidation() {
     console.log("🎉 ALL BACKEND SECURITY, ENCRYPTION, AND API TESTS PASSED SUCCESSFULLY!");
     console.log("======================================================================");
   } finally {
-    // Shutdown test server
-    const { awaitPendingJobs } = require('../../src/utils/jobTracker');
+    EmailService.sendOtp = origSendOtp;
     await awaitPendingJobs();
     testServer.close();
     await mongoose.disconnect();
