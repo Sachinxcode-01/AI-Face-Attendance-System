@@ -116,7 +116,13 @@ export function Sidebar() {
   const items = (role && NAV[role]) || NAV.student;
 
   const isActive = (href: string) => {
-    if (href === `/${role}`) return pathname === href;
+    if (href.includes('#')) return false;
+    if (href === `/${role}` || (href === '/admin' && role === 'super_admin')) {
+      return pathname === href;
+    }
+    if (href === '/admin' && pathname.startsWith('/admin/super-admin')) {
+      return false;
+    }
     return pathname === href || pathname.startsWith(href + '/');
   };
 

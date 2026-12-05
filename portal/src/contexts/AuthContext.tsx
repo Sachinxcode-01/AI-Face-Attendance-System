@@ -3,7 +3,7 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { UserProfile, UserRole } from '@/lib/types';
-import { setAuthCookies, clearAuth, getStoredUser, getRole, isAuthenticated, getRoleRedirectPath } from '@/lib/auth';
+import { setAuthCookies, clearAuth, getStoredUser, getRole, getToken, isAuthenticated, getRoleRedirectPath } from '@/lib/auth';
 import { api, ApiError, resolveMediaUrl } from '@/lib/api';
 import { queryClient } from '@/core/query/queryClient';
 
@@ -12,7 +12,7 @@ interface AuthContextValue {
   role: UserRole | null;
   authed: boolean;
   loading: boolean;
-  login: (role: UserRole) => void;
+  login: (role: UserRole) => Promise<{ success: boolean; role?: UserRole; error?: string }>;
   loginWithCredentials: (
     email: string,
     password: string,
@@ -93,16 +93,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
+    const isAuthed = isAuthenticated();
+    if (!isAuthed) {
+      if (getToken()) clearAuth();
+      setUser(null);
+      setRole(null);
+      setAuthed(false);
+      setLoading(false);
+      return;
+    }
     const stored = getStoredUser();
     const r = getRole();
-    const isAuthed = isAuthenticated();
     setUser(stored);
     setRole(r);
-    setAuthed(isAuthed);
+    setAuthed(true);
     setLoading(false);
-    if (isAuthed) {
-      refreshProfile();
-    }
+    refreshProfile();
   }, [refreshProfile]);
 
   const updateUser = useCallback((partial: Partial<UserProfile>) => {
@@ -118,32 +124,41 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const login = useCallback(
-    async (selectedRole: UserRole) => {
+    async (selectedRole: UserRole): Promise<{ success: boolean; role?: UserRole; error?: string }> => {
       try {
-          const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/api/v1/demo-env/launch-session`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ environmentId: 'apex_tech', role: selectedRole }),
-          });
-          const data = await res.json();
-          if (data && data.token) {
-            const userRole = (data.persona?.role?.toLowerCase() as UserRole) || selectedRole;
-            const profile = mapApiUserToProfile(
-              { email: data.persona?.email, full_name: data.persona?.name },
-              userRole
-            );
-            queryClient.clear();
-            setAuthCookies(data.token, userRole, profile);
-            setUser(profile);
-            setRole(userRole);
-            setAuthed(true);
-            router.push(getRoleRedirectPath(userRole));
-          }
-        } catch (err) {
-          console.error('Demo login unavailable:', err);
+        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/api/v1/demo-env/launch-session`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ environmentId: 'apex_tech', role: selectedRole }),
+          signal: AbortSignal.timeout(10000),
+        });
+        const data = await res.json().catch(() => null);
+        if (res.ok && data && data.token) {
+          const userRole = (data.persona?.role?.toLowerCase() as UserRole) || selectedRole;
+          const profile = mapApiUserToProfile(
+            { email: data.persona?.email, full_name: data.persona?.name },
+            userRole
+          );
+          queryClient.clear();
+          setAuthCookies(data.token, userRole, profile);
+          setUser(profile);
+          setRole(userRole);
+          setAuthed(true);
+          router.push(getRoleRedirectPath(userRole));
+          return { success: true, role: userRole };
         }
-      },
-      [router]
+        return {
+          success: false,
+          error: data?.detail || data?.message || 'Demo login is currently unavailable.',
+        };
+      } catch {
+        return {
+          success: false,
+          error: 'Unable to reach demo authentication service. Please sign in with credentials.',
+        };
+      }
+    },
+    [router]
   );
 
   const loginWithCredentials = useCallback(
@@ -255,7 +270,7 @@ export function useAuth(): AuthContextValue {
       role: null,
       authed: false,
       loading: true,
-      login: () => { },
+      login: async () => ({ success: false }),
       loginWithCredentials: async () => ({ success: false }),
       loginWithToken: () => { },
       register: async () => ({ success: false }),

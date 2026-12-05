@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { GraduationCap, HeartHandshake, UserRound } from 'lucide-react';
 import { AuthScreenLayout, AuthInput } from '@/components/auth/AuthScreenLayout';
 import { PasswordStrength } from '@/components/auth/PasswordStrength';
@@ -16,17 +16,29 @@ const PUBLIC_ROLES: { value: UserRole; label: string; icon: React.ElementType; d
   { value: 'parent', label: 'Parent / Guardian', icon: HeartHandshake, desc: 'Requires ward invitation' },
 ];
 
-export default function RegisterPage() {
+function RegisterForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { register } = useAuth();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<UserRole>('student');
+  const [invitedNotice, setInvitedNotice] = useState(false);
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    const requested = searchParams.get('role')?.toLowerCase();
+    if (requested === 'parent' || requested === 'student') {
+      setRole(requested);
+      setInvitedNotice(false);
+    } else if (requested === 'teacher' || requested === 'admin' || requested === 'super_admin') {
+      setInvitedNotice(true);
+    }
+  }, [searchParams]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -107,6 +119,14 @@ export default function RegisterPage() {
         }
       >
         <form onSubmit={submit} className="space-y-4">
+          {invitedNotice && (
+            <div className="rounded-xl border border-accent/30 bg-accent/10 px-3 py-2.5 text-xs text-mid">
+              Faculty and administrator accounts are provisioned by invitation.{' '}
+              <Link href="/auth/accept-invitation" className="font-semibold text-accent hover:underline">
+                Have an invite token?
+              </Link>
+            </div>
+          )}
           <AuthInput label="Full name" value={name} onChange={setName} placeholder="e.g. Alice Smith" autoComplete="name" />
           <AuthInput label="Email" type="email" value={email} onChange={setEmail} placeholder="you@smartface.pro" autoComplete="email" />
 
@@ -169,3 +189,11 @@ export default function RegisterPage() {
       </AuthScreenLayout>
     );
   }
+
+export default function RegisterPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#050507]" />}>
+      <RegisterForm />
+    </Suspense>
+  );
+}

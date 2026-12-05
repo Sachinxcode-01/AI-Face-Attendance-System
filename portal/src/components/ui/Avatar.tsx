@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 
 interface AvatarProps {
   src?: string;
@@ -17,21 +17,36 @@ const sizes = {
 };
 
 export function Avatar({ src, name, size = 'md', ring = true }: AvatarProps) {
-  const initials = name
-    .replace(/^(Prof\.|Dr\.)\s+/, '')
-    .split(' ')
-    .map((p) => p[0])
-    .slice(0, 2)
-    .join('')
-    .toUpperCase();
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [src]);
+
+  const initials =
+    name
+      .trim()
+      .replace(/^(Prof\.|Dr\.)\s+/, '')
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((p) => p[0])
+      .slice(0, 2)
+      .join('')
+      .toUpperCase() || 'U';
 
   return (
     <div
       className={`flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-accent to-accent2 font-bold text-[#050507] ${sizes[size]} ${ring ? 'ring-2 ring-white/20' : ''
         }`}
     >
-      {src ? (
-        <img src={src} alt={name} className={`${sizes[size]} rounded-full object-cover`} loading="lazy" />
+      {src && !imgFailed ? (
+        <img
+          src={src}
+          alt={name || 'User avatar'}
+          className={`${sizes[size]} rounded-full object-cover`}
+          loading="lazy"
+          onError={() => setImgFailed(true)}
+        />
       ) : (
         initials
       )}

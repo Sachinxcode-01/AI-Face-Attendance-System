@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ScanFace, LogOut } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { Avatar } from '@/components/ui/Avatar';
 
 interface NavbarProps {
   currentRole?: 'student' | 'teacher' | 'admin' | 'parent' | 'super_admin';
@@ -16,7 +17,7 @@ export function Navbar({ currentRole = 'student' }: NavbarProps) {
   const profile = {
     name: user?.name || 'SmartFace User',
     role: role || currentRole,
-    avatar: user?.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
+    avatar: user?.avatar,
   };
 
   const roleNavItems = [
@@ -75,11 +76,7 @@ export function Navbar({ currentRole = 'student' }: NavbarProps) {
 
           {/* User Profile Pill */}
           <div className="flex items-center gap-2.5 rounded-full border border-white/10 bg-white/[0.03] pl-2 pr-3 py-1">
-            <img
-              src={profile.avatar}
-              alt={profile.name}
-              className="h-7 w-7 rounded-full object-cover ring-1 ring-white/20"
-            />
+            <Avatar src={profile.avatar} name={profile.name} size="sm" />
             <div className="hidden lg:block text-left text-xs leading-none">
               <p className="font-semibold text-white">{profile.name}</p>
               <p className="text-[10px] text-faint capitalize">{profile.role}</p>

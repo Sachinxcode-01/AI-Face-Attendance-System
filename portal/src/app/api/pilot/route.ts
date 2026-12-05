@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { checkRateLimit, resolveRemoteApiBaseUrl } from "@/lib/rateLimit";
 
 const pilotApplicationSchema = z.object({
   institutionName: z.string().min(2, "Institution name is required"),
@@ -19,6 +20,14 @@ const pilotApplicationSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
+  const rate = checkRateLimit(req, "api-pilot", 5, 5 * 60 * 1000);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { success: false, message: "Too many pilot applications. Please wait and try again." },
+      { status: 429, headers: { "Retry-After": String(rate.retryAfterSec) } },
+    );
+  }
+
   try {
     const body = await req.json();
 
@@ -56,7 +65,11 @@ export async function POST(req: NextRequest) {
       crmSource: "LANDING_REQUEST_PILOT_MODAL",
     };
 
-    console.log("[CRM Pilot Capture] New Campus Pilot Application:", JSON.stringify(pilotPayload, null, 2));
+    console.info("[CRM Pilot Capture] Pilot application accepted", {
+      applicationId: pilotPayload.applicationId,
+      duration: pilotPayload.program.duration,
+      submittedAt: pilotPayload.submittedAt,
+    });
 
     // Remote schema adaptation for backend demo/pilot handling
     const remotePayload = {
@@ -69,10 +82,10 @@ export async function POST(req: NextRequest) {
       notes: validatedData.notes || "",
     };
 
-    const remoteApiUrl = process.env.API_URL || process.env.NEXT_PUBLIC_API_URL;
+    const remoteApiUrl = resolveRemoteApiBaseUrl();
     if (remoteApiUrl) {
       try {
-        const response = await fetch(`${remoteApiUrl.replace(/\/+$/, "")}/api/pilot`, {
+        const response = await fetch(`${remoteApiUrl}/api/pilot`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",

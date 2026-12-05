@@ -1,19 +1,28 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { checkRateLimit, resolveRemoteApiBaseUrl } from "@/lib/rateLimit";
 
 const demoLeadSchema = z.object({
-  institutionName: z.string().min(2, "Institution name is required"),
-  principalName: z.string().min(2, "Principal / Dean name is required"),
-  contactPerson: z.string().min(2, "Contact person name is required"),
-  email: z.string().email("Valid institutional email is required"),
-  phone: z.string().min(7, "Valid phone number is required"),
-  studentCount: z.string().min(1, "Student count is required"),
-  teacherCount: z.string().min(1, "Teacher count is required"),
-  notes: z.string().optional(),
+  institutionName: z.string().trim().min(2, "Institution name is required").max(200),
+  principalName: z.string().trim().min(2, "Principal / Dean name is required").max(120),
+  contactPerson: z.string().trim().min(2, "Contact person name is required").max(120),
+  email: z.string().trim().email("Valid institutional email is required").max(254),
+  phone: z.string().trim().min(7, "Valid phone number is required").max(32),
+  studentCount: z.string().trim().min(1, "Student count is required").max(40),
+  teacherCount: z.string().trim().min(1, "Teacher count is required").max(40),
+  notes: z.string().trim().max(2000).optional(),
   honeypot: z.string().optional(),
 });
 
 export async function POST(req: NextRequest) {
+  const rate = checkRateLimit(req, "api-demo", 5, 5 * 60 * 1000);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { success: false, message: "Too many demo requests. Please wait and try again." },
+      { status: 429, headers: { "Retry-After": String(rate.retryAfterSec) } },
+    );
+  }
+
   try {
     const body = await req.json();
 
@@ -48,8 +57,11 @@ export async function POST(req: NextRequest) {
       crmSource: "LANDING_BOOK_DEMO_MODAL",
     };
 
-    // Log CRM-ready payload on server
-    console.log("[CRM Lead Capture] New College Demo Booking:", JSON.stringify(leadPayload, null, 2));
+    console.info("[CRM Lead Capture] Demo booking accepted", {
+      leadId: leadPayload.leadId,
+      priority: leadPayload.priority,
+      submittedAt: leadPayload.submittedAt,
+    });
 
     // Remote schema adaptation for backend demoRequestSchema
     const remotePayload = {
@@ -62,11 +74,11 @@ export async function POST(req: NextRequest) {
       notes: validatedData.notes || "",
     };
 
-    // Forward to remote backend if API_URL is configured and reachable
-    const remoteApiUrl = process.env.API_URL || process.env.NEXT_PUBLIC_API_URL;
+    // Forward to remote backend if configured and not a production localhost fallback
+    const remoteApiUrl = resolveRemoteApiBaseUrl();
     if (remoteApiUrl) {
       try {
-        const response = await fetch(`${remoteApiUrl.replace(/\/+$/, "")}/api/demo`, {
+        const response = await fetch(`${remoteApiUrl}/api/demo`, {
                   method: "POST",
                   headers: {
                     "Content-Type": "application/json",

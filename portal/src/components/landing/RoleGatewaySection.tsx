@@ -154,10 +154,17 @@ const ROLE_PORTALS: RolePortalConfig[] = [
 export function RoleGatewaySection() {
   const { login } = useAuth();
   const [navigatingRole, setNavigatingRole] = useState<string | null>(null);
+  const [launchError, setLaunchError] = useState('');
 
-  const handleLaunchRole = (role: UserRole) => {
+  const handleLaunchRole = async (role: UserRole) => {
+    if (navigatingRole) return;
+    setLaunchError('');
     setNavigatingRole(role);
-    login(role);
+    const res = await login(role);
+    if (!res.success) {
+      setNavigatingRole(null);
+      setLaunchError(res.error || 'Demo workspace is currently unavailable. Please sign in with your credentials.');
+    }
   };
 
   return (
@@ -171,6 +178,18 @@ export function RoleGatewaySection() {
           title="One campus. Five role-based portals."
           description="Every stakeholder signs into the same unified portal on its own dedicated route. Launch a live role session instantly or sign in with your institutional credentials."
         />
+
+        {launchError && (
+          <div
+            role="alert"
+            className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-200"
+          >
+            <span>{launchError}</span>
+            <Link href="/auth/login" className="font-mono font-semibold text-accent hover:underline">
+              Sign in with credentials →
+            </Link>
+          </div>
+        )}
 
         {/* 5 Role Cards Grid */}
         <div className="mt-14 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-5">

@@ -62,7 +62,7 @@ export default function ForgotPasswordPage() {
           <p className="mt-1.5 font-mono text-xs text-mid">
             Check <span className="text-accent">{email}</span> for your OTP. It expires in 5 minutes.
           </p>
-          <Link href="/auth/reset-password" className="mt-5 inline-block">
+          <Link href={`/auth/reset-password?email=${encodeURIComponent(email)}`} className="mt-5 inline-block">
             <Button>Continue to reset</Button>
           </Link>
         </div>

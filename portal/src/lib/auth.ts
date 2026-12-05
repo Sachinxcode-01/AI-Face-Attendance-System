@@ -68,8 +68,26 @@ export function getStoredUser(): UserProfile | null {
   }
 }
 
+export function isTokenExpired(token: string | null): boolean {
+  if (!token) return true;
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3) return true;
+    const pad = '='.repeat((4 - (parts[1].length % 4)) % 4);
+    const b64 = (parts[1] + pad).replace(/-/g, '+').replace(/_/g, '/');
+    const payload = JSON.parse(atob(b64)) as { exp?: number };
+    if (typeof payload.exp === 'number' && Date.now() >= payload.exp * 1000) {
+      return true;
+    }
+    return false;
+  } catch {
+    return true;
+  }
+}
+
 export function isAuthenticated(): boolean {
-  return !!getToken();
+  const token = getToken();
+  return Boolean(token && !isTokenExpired(token));
 }
 
 export function decodeTokenRole(): UserRole | null {
@@ -84,6 +102,7 @@ export function decodeTokenRole(): UserRole | null {
 }
 
 export function getRoleRedirectPath(role: UserRole | string | null | undefined): string {
-  if (role === 'super_admin') return '/admin/super-admin';
-  return role ? `/${role}` : '/student';
+  const normalized = typeof role === 'string' ? role.toLowerCase() : '';
+  if (normalized === 'super_admin') return '/admin/super-admin';
+  return isValidUserRole(normalized) ? `/${normalized}` : '/student';
 }

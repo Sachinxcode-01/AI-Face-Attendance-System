@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { GraduationCap, HeartHandshake, ShieldCheck, Users } from 'lucide-react';
 import LoginCardSection, { type LoginRoleOption } from '@/components/ui/login-signup';
 import { useAuth } from '@/contexts/AuthContext';
-import { getRoleRedirectPath, getSafeRedirectPath } from '@/lib/auth';
+import { getRoleRedirectPath, getSafeRedirectPath, isValidUserRole } from '@/lib/auth';
 import { API_BASE_URL } from '@/lib/constants';
 import type { UserRole } from '@/lib/types';
 
@@ -37,6 +37,10 @@ function LoginForm() {
       if (saved) setEmail(saved);
     } catch {
       // Ignore storage access restrictions
+    }
+    const roleParam = searchParams.get('role')?.toLowerCase();
+    if (isValidUserRole(roleParam)) {
+      setSelectedRole(roleParam);
     }
     if (searchParams.get('registered') === '1') {
       setNotice('Account created. Sign in with your campus credentials.');
@@ -100,19 +104,24 @@ function LoginForm() {
   };
 
   const demoLogin = async (role: UserRole) => {
+    if (busy) return;
     setError('');
-  setNotice('');
-  setSelectedRole(role);
-  setBusy(true);
-  try {
-    await login(role);
-    redirectAfterAuth(role);
-  } catch {
-    setError('Unable to start demo session right now.');
-  } finally {
-    setBusy(false);
-  }
-};
+    setNotice('');
+    setSelectedRole(role);
+    setBusy(true);
+    try {
+      const res = await login(role);
+      if (res.success) {
+        redirectAfterAuth(res.role || role);
+        return;
+      }
+      setError(res.error || 'Unable to start demo session right now.');
+    } catch {
+      setError('Unable to start demo session right now.');
+    } finally {
+      setBusy(false);
+    }
+  };
 
 const handleSocialLogin = (provider: 'google' | 'github') => {
   if (busy) return;

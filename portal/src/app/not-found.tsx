@@ -20,14 +20,14 @@ export default function NotFound() {
         </div>
 
         <h1 className="mt-4 font-display text-2xl sm:text-3xl font-semibold tracking-[-0.025em] text-hi">
-          Portal Screen Not Found
+          Page Not Found
         </h1>
 
         <p className="mt-3 text-[14px] leading-relaxed text-mid">
-          This portal route has been moved or requires elevated campus authorization.
+          The portal URL you entered does not exist or may have moved. Return to the portal gateway or sign in to access your role workspace.
         </p>
 
-        <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <Link
             href="/"
             className="btn-pill-accent h-11 w-full sm:w-auto px-6 text-xs font-semibold"
