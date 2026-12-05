@@ -168,7 +168,9 @@ export function SpaceBackground() {
         }
       }
 
-      animationFrameId = requestAnimationFrame(render);
+      if (!reducedMotion) {
+        animationFrameId = requestAnimationFrame(render);
+      }
     };
 
     render();

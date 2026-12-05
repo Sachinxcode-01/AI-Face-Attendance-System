@@ -21,20 +21,103 @@ export function AuthScreenLayout({
   const reduceMotion = useReducedMotion();
 
   return (
-    <div className="relative flex min-h-screen flex-col bg-[#050507] text-[#B6B6C2] overflow-x-hidden">
-      {/* Ambient ByTune Backdrop: subtle grid + violet/cyan glow orbs */}
+    <div className="relative flex min-h-[100dvh] flex-col bg-transparent text-[#B6B6C2] overflow-x-hidden">
+      {/* Login-System Tailored Ambient Background (layered over SpaceBackground) */}
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute inset-0 bg-grid opacity-[0.16] mask-radial" />
+        {/* Responsive dual-tone ByTune aurora glows */}
         <div
-          className="absolute -top-[18%] left-1/2 -translate-x-1/2 sm:left-[24%] sm:translate-x-0 h-[min(85vw,480px)] w-[min(85vw,480px)] rounded-full opacity-50 blur-[130px] animate-glow-breathe"
+          className="absolute -top-[14%] left-1/2 -translate-x-1/2 h-[min(90vw,540px)] w-[min(95vw,760px)] rounded-full opacity-55 blur-[130px] animate-glow-breathe"
           style={{
-            background: 'radial-gradient(circle, rgba(143,139,255,0.28) 0%, rgba(143,139,255,0.08) 55%, transparent 75%)',
+            background:
+              'radial-gradient(ellipse at center, rgba(143,139,255,0.26) 0%, rgba(111,216,255,0.12) 45%, transparent 72%)',
           }}
         />
         <div
-          className="absolute -bottom-[15%] right-[-10%] sm:right-[12%] h-[min(75vw,420px)] w-[min(75vw,420px)] rounded-full opacity-35 blur-[130px]"
+          className="absolute -bottom-[18%] right-[-12%] sm:right-[6%] h-[min(80vw,460px)] w-[min(80vw,460px)] rounded-full opacity-40 blur-[130px] animate-subtle-float"
           style={{
-            background: 'radial-gradient(circle, rgba(111,216,255,0.22) 0%, rgba(111,216,255,0.05) 55%, transparent 75%)',
+            background:
+              'radial-gradient(circle, rgba(111,216,255,0.22) 0%, rgba(143,139,255,0.08) 52%, transparent 74%)',
+          }}
+        />
+        <div
+          className="absolute left-[-12%] top-[42%] hidden h-[min(65vw,380px)] w-[min(65vw,380px)] rounded-full opacity-25 blur-[120px] sm:block"
+          style={{
+            background: 'radial-gradient(circle, rgba(143,139,255,0.2) 0%, transparent 70%)',
+          }}
+        />
+
+        {/* Architectural framing hairlines with travelling accent light beams */}
+        <div className="absolute inset-x-0 top-[18%] h-px bg-white/[0.045] animate-auth-line-x overflow-hidden">
+          <div
+            className="h-full w-1/4 bg-gradient-to-r from-transparent via-accent/60 to-transparent animate-auth-beam-x"
+            style={{ animationDelay: '0.4s' }}
+          />
+        </div>
+        <div
+          className="hidden sm:block absolute inset-x-0 top-[52%] h-px bg-white/[0.035] animate-auth-line-x overflow-hidden"
+          style={{ animationDelay: '0.12s' }}
+        >
+          <div
+            className="h-full w-1/4 bg-gradient-to-r from-transparent via-accent2/50 to-transparent animate-auth-beam-x"
+            style={{ animationDelay: '2.6s' }}
+          />
+        </div>
+        <div
+          className="absolute inset-x-0 bottom-[16%] h-px bg-white/[0.045] animate-auth-line-x overflow-hidden"
+          style={{ animationDelay: '0.24s' }}
+        >
+          <div
+            className="h-full w-1/4 bg-gradient-to-r from-transparent via-accent/50 to-transparent animate-auth-beam-x"
+            style={{ animationDelay: '4.4s' }}
+          />
+        </div>
+
+        <div
+          className="hidden md:block absolute inset-y-0 left-[14%] w-px bg-white/[0.04] animate-auth-line-y overflow-hidden"
+          style={{ animationDelay: '0.18s' }}
+        >
+          <div
+            className="w-full h-1/4 bg-gradient-to-b from-transparent via-accent/50 to-transparent animate-auth-beam-y"
+            style={{ animationDelay: '1.1s' }}
+          />
+        </div>
+        <div
+          className="hidden lg:block absolute inset-y-0 left-1/2 w-px bg-white/[0.025] animate-auth-line-y"
+          style={{ animationDelay: '0.3s' }}
+        />
+        <div
+          className="hidden md:block absolute inset-y-0 right-[14%] w-px bg-white/[0.04] animate-auth-line-y overflow-hidden"
+          style={{ animationDelay: '0.26s' }}
+        >
+          <div
+            className="w-full h-1/4 bg-gradient-to-b from-transparent via-accent2/50 to-transparent animate-auth-beam-y"
+            style={{ animationDelay: '3.2s' }}
+          />
+        </div>
+
+        {/* Centered Biometric Orbital Halo behind the frosted glass card */}
+        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center">
+          <div className="relative h-[min(92vw,560px)] w-[min(92vw,560px)] rounded-full border border-white/[0.04]">
+            <div
+              className="absolute inset-0 rounded-full opacity-35 animate-radar-sweep"
+              style={{
+                background:
+                  'conic-gradient(from 0deg, rgba(143,139,255,0.28) 0deg, rgba(111,216,255,0.14) 55deg, transparent 120deg, transparent 360deg)',
+                WebkitMaskImage: 'radial-gradient(circle, transparent 66%, #000 67%, #000 70%, transparent 71%)',
+                maskImage: 'radial-gradient(circle, transparent 66%, #000 67%, #000 70%, transparent 71%)',
+              }}
+            />
+            <div className="absolute inset-[14%] rounded-full border border-dashed border-accent/[0.12] animate-spin-slow" />
+            <div className="absolute inset-[28%] rounded-full border border-white/[0.04]" />
+          </div>
+        </div>
+
+        {/* Edge vignette for crisp foreground contrast */}
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(circle at 50% 48%, transparent 38%, rgba(5,5,7,0.68) 100%)',
           }}
         />
       </div>
