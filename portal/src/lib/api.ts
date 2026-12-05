@@ -953,6 +953,11 @@ export const api = {
                 method: 'POST',
                 body: JSON.stringify(data),
               }),
+            updateCollege: (id: string, data: { status?: 'active' | 'inactive'; plan?: string; adminEmail?: string }) =>
+              apiFetch(`/api/v1/super-admin/colleges/${encodeURIComponent(id)}`, {
+                method: 'PATCH',
+                body: JSON.stringify(data),
+              }),
             admins: () => apiFetch<{ success: boolean; count: number; admins: any[] }>('/api/v1/super-admin/admins'),
             globalAnalytics: () => apiFetch<{ success: boolean; platform: any }>('/api/v1/super-admin/global-analytics'),
             globalAttendance: () => apiFetch<{ success: boolean; recentScans: any[] }>('/api/v1/super-admin/global-attendance'),

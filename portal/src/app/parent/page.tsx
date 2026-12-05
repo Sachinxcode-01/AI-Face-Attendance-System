@@ -44,6 +44,7 @@ export default function ParentPortalPage() {
   const [relationshipType, setRelationshipType] = useState('legal_guardian');
   const [linkError, setLinkError] = useState('');
   const [linkSuccess, setLinkSuccess] = useState('');
+  const [linking, setLinking] = useState(false);
 
   const [selectedWardEmail, setSelectedWardEmail] = useState<string>('');
   const [dashboard, setDashboard] = useState<any>(null);
@@ -213,7 +214,8 @@ export default function ParentPortalPage() {
 
   const handleLinkStudent = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!linkInput.trim()) return;
+    if (linking || !linkInput.trim()) return;
+    setLinking(true);
     setLinkError('');
     setLinkSuccess('');
     try {
@@ -230,6 +232,8 @@ export default function ParentPortalPage() {
       }
     } catch (err: any) {
       setLinkError(err?.message || 'Failed to process guardian link.');
+    } finally {
+      setLinking(false);
     }
   };
 
@@ -400,8 +404,12 @@ export default function ParentPortalPage() {
                   placeholder={linkMode === 'code' ? 'Enter invitation code (e.g. SF-A1B2C3D4)' : 'Enter student institutional email'}
                   className="flex-1 rounded-xl bg-white/[0.04] border border-white/10 px-3.5 py-2 text-xs text-hi placeholder-faint focus:outline-none focus:border-accent"
                 />
-                <button type="submit" className="btn-pill-accent px-4 py-2 text-xs font-semibold cursor-pointer">
-                  {linkMode === 'code' ? 'Verify & Link' : 'Submit Request'}
+                <button
+                  type="submit"
+                  disabled={linking}
+                  className="btn-pill-accent px-4 py-2 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                >
+                  {linking ? 'Linking...' : linkMode === 'code' ? 'Verify & Link' : 'Submit Request'}
                 </button>
               </div>
               {linkError && (

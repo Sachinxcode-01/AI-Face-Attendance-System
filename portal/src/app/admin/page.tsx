@@ -115,12 +115,15 @@ export default function AdminPortalPage() {
   }, [loadAdminData]);
 
   const handleDispatchSecurity = async () => {
+    const firstId = intruders[0]?.id;
+    if (!firstId) {
+      setError('No active security alerts to acknowledge.');
+      return;
+    }
+    setError('');
     try {
-      const firstId = intruders[0]?.id;
-      if (firstId) {
-        await api.admin.security.updateIncident({ log_id: firstId, status: 'Dispatched' });
-        await loadAdminData();
-      }
+      await api.admin.security.updateIncident({ log_id: firstId, status: 'Dispatched' });
+      await loadAdminData();
       setAlertDispatched(true);
       setTimeout(() => setAlertDispatched(false), 4000);
     } catch (err: any) {
@@ -210,7 +213,8 @@ export default function AdminPortalPage() {
                     </button>
                     <button
                       onClick={handleDispatchSecurity}
-                      className="btn-pill-glass text-red-300 border-red-500/30 bg-red-500/10 text-xs font-semibold hover:bg-red-500/20"
+                      disabled={intruders.length === 0}
+                      className="btn-pill-glass text-red-300 border-red-500/30 bg-red-500/10 text-xs font-semibold hover:bg-red-500/20 disabled:opacity-45 disabled:cursor-not-allowed"
                     >
                       <BellRing className="h-4 w-4" />
                       <span>{alertDispatched ? 'Security Dispatched!' : 'Acknowledge Top Alert'}</span>
