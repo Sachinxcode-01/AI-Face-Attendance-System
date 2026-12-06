@@ -117,6 +117,36 @@ async function runTests() {
     assert.strictEqual(sendResRestricted.message, "Resend test sender can only send to the account email. Add a verified domain for production.");
     console.log("✅ Passed");
 
+    // 9. Gmail REST API over HTTPS mock success
+    console.log("➡️ Testing Gmail REST API over HTTPS...");
+    process.env.EMAIL_PROVIDER = 'gmail_api';
+    process.env.GMAIL_CLIENT_ID = 'gmail_client_id_test';
+    process.env.GMAIL_CLIENT_SECRET = 'gmail_client_secret_test';
+    process.env.GMAIL_REFRESH_TOKEN = 'gmail_refresh_token_test';
+    process.env.GMAIL_SENDER_EMAIL = 'sender@gmail.com';
+    let tokenCalls = 0;
+    let gmailCalls = 0;
+    global.fetch = async (url, options) => {
+      if (url === 'https://oauth2.googleapis.com/token') {
+        tokenCalls++;
+        return { ok: true, status: 200, json: async () => ({ access_token: 'ya29.mock', expires_in: 3600 }) };
+      }
+      if (url === 'https://gmail.googleapis.com/gmail/v1/users/me/messages/send') {
+        gmailCalls++;
+        const payload = JSON.parse(options.body);
+        assert.ok(payload.raw && !payload.raw.includes('+') && !payload.raw.includes('/'), 'raw payload must be base64url');
+        return { ok: true, status: 200, json: async () => ({ id: 'gmail_msg_123' }) };
+      }
+      throw new Error(`Unexpected URL: ${url}`);
+    };
+    const gmailRes = await EmailService.sendEmail("recipient@example.com", "Verify OTP", "Code: 654321", "<p>Code: 654321</p>");
+    assert.strictEqual(gmailRes.success, true);
+    assert.strictEqual(gmailRes.provider, 'gmail_api');
+    assert.strictEqual(gmailRes.messageId, 'gmail_msg_123');
+    assert.strictEqual(tokenCalls, 1);
+    assert.strictEqual(gmailCalls, 1);
+    console.log("✅ Passed");
+
   } finally {
     global.fetch = originalFetch;
     process.env.NODE_ENV = originalNodeEnv;

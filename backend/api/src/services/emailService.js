@@ -1,6 +1,7 @@
 const dotenv = require('dotenv');
 const path = require('path');
 const nodemailer = require('nodemailer');
+const MailComposer = require('nodemailer/lib/mail-composer');
 
 dotenv.config({ path: path.join(__dirname, '../../.env') });
 
@@ -10,10 +11,55 @@ const forgotPasswordOtpTemplate = require('../templates/email/forgotPasswordOtpT
 const resetPasswordSuccessTemplate = require('../templates/email/resetPasswordSuccessTemplate');
 const welcomeTemplate = require('../templates/email/welcomeTemplate');
 
+let cachedGmailToken = { token: null, expiresAt: 0, cacheKey: '' };
+
 function extractPlainEmail(address) {
   const raw = String(address || '').trim();
   const match = raw.match(/<([^>]+)>/);
   return (match ? match[1] : raw).trim();
+}
+
+function buildRawMime({ from, to, subject, text, html }) {
+  return new Promise((resolve, reject) => {
+    const mail = new MailComposer({ from, to, subject, text, html });
+    mail.compile().build((err, message) => {
+      if (err) return reject(err);
+      resolve(
+        Buffer.from(message)
+          .toString('base64')
+          .replace(/\+/g, '-')
+          .replace(/\//g, '_')
+          .replace(/=+$/, '')
+      );
+    });
+  });
+}
+
+async function getGmailAccessToken({ clientId, clientSecret, refreshToken }) {
+  const cacheKey = `${clientId}:${refreshToken.slice(-8)}`;
+  if (cachedGmailToken.token && cachedGmailToken.cacheKey === cacheKey && Date.now() < cachedGmailToken.expiresAt) {
+    return cachedGmailToken.token;
+  }
+
+  const res = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      client_id: clientId,
+      client_secret: clientSecret,
+      refresh_token: refreshToken,
+      grant_type: 'refresh_token',
+    }).toString(),
+    signal: AbortSignal.timeout(10000),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.access_token) {
+    throw new Error(data.error_description || data.error || `OAuth token refresh failed (${res.status})`);
+  }
+
+  const ttlMs = Math.max(60, Number(data.expires_in || 3599) - 60) * 1000;
+  cachedGmailToken = { token: data.access_token, expiresAt: Date.now() + ttlMs, cacheKey };
+  return data.access_token;
 }
 
 class EmailService {
@@ -64,6 +110,79 @@ class EmailService {
         messageId: "mock-message-id",
         status: "sent"
       };
+    }
+
+    if (provider === 'gmail_api' || provider === 'gmail') {
+      const clientId = (process.env.GMAIL_CLIENT_ID || process.env.GOOGLE_CLIENT_ID || '').trim();
+      const clientSecret = (process.env.GMAIL_CLIENT_SECRET || process.env.GOOGLE_CLIENT_SECRET || '').trim();
+      const refreshToken = (process.env.GMAIL_REFRESH_TOKEN || '').trim();
+      if (!clientId || !clientSecret || !refreshToken) {
+        console.error('[EmailService] Provider: Gmail API | Error: GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, or GMAIL_REFRESH_TOKEN is missing.');
+        return {
+          success: false,
+          provider: 'gmail_api',
+          statusCode: 401,
+          message: 'Gmail API OAuth credentials are missing',
+        };
+      }
+      const fromAddress = extractPlainEmail(
+        process.env.GMAIL_SENDER_EMAIL || process.env.EMAIL_FROM_ADDRESS || process.env.EMAIL_FROM || process.env.EMAIL_USER || ''
+      );
+      if (!fromAddress) {
+        console.error('[EmailService] Provider: Gmail API | Error: GMAIL_SENDER_EMAIL/EMAIL_FROM is missing.');
+        return {
+          success: false,
+          provider: 'gmail_api',
+          statusCode: 400,
+          message: 'Gmail sender email is missing',
+        };
+      }
+      try {
+        const accessToken = await getGmailAccessToken({ clientId, clientSecret, refreshToken });
+        const raw = await buildRawMime({
+          from: `${emailSenderName} <${fromAddress}>`,
+          to,
+          subject,
+          text,
+          html,
+        });
+        const response = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ raw }),
+          signal: AbortSignal.timeout(15000),
+        });
+        const data = await response.json();
+        const maskedEmail = String(to || '').replace(/^(.)(.*)(@.*)$/, (_, a, b, c) => a + '*'.repeat(b.length) + c);
+        if (!response.ok) {
+          const errMsg = data?.error?.message || `Gmail API error (${response.status})`;
+          console.error(`[EmailService] Provider: Gmail API | Status Code: ${response.status} | Error Message: ${errMsg} | Recipient: ${maskedEmail}`);
+          return {
+            success: false,
+            provider: 'gmail_api',
+            statusCode: response.status,
+            message: errMsg,
+          };
+        }
+        return {
+          success: true,
+          provider: 'gmail_api',
+          messageId: data.id || 'gmail-sent',
+          status: 'sent',
+        };
+      } catch (err) {
+        const maskedEmail = String(to || '').replace(/^(.)(.*)(@.*)$/, (_, a, b, c) => a + '*'.repeat(b.length) + c);
+        console.error(`[EmailService] Provider: Gmail API | Error: ${err.message} | Recipient: ${maskedEmail}`);
+        return {
+          success: false,
+          provider: 'gmail_api',
+          statusCode: 500,
+          message: err.message,
+        };
+      }
     }
 
     if (provider === 'smtp') {

@@ -21,6 +21,19 @@ function validateEnv({ exitOnError = true } = {}) {
     if (!process.env.RESEND_API_KEY || process.env.RESEND_API_KEY.trim() === '') {
       missingEnvVars.push('RESEND_API_KEY');
     }
+  } else if (emailProvider === 'gmail_api' || emailProvider === 'gmail') {
+    if (!(process.env.GMAIL_CLIENT_ID || process.env.GOOGLE_CLIENT_ID)?.trim()) {
+      missingEnvVars.push('GMAIL_CLIENT_ID / GOOGLE_CLIENT_ID');
+    }
+    if (!(process.env.GMAIL_CLIENT_SECRET || process.env.GOOGLE_CLIENT_SECRET)?.trim()) {
+      missingEnvVars.push('GMAIL_CLIENT_SECRET / GOOGLE_CLIENT_SECRET');
+    }
+    if (!process.env.GMAIL_REFRESH_TOKEN?.trim()) {
+      missingEnvVars.push('GMAIL_REFRESH_TOKEN');
+    }
+    if (!(process.env.GMAIL_SENDER_EMAIL || process.env.EMAIL_FROM || process.env.EMAIL_FROM_ADDRESS || process.env.EMAIL_USER)?.trim()) {
+      missingEnvVars.push('GMAIL_SENDER_EMAIL / EMAIL_FROM');
+    }
   } else if (emailProvider === 'smtp') {
     if (!(process.env.SMTP_USER || process.env.EMAIL_USER)?.trim()) {
       missingEnvVars.push('EMAIL_USER / SMTP_USER');
@@ -32,7 +45,7 @@ function validateEnv({ exitOnError = true } = {}) {
     missingEnvVars.push('BREVO_API_KEY');
   }
 
-  if (emailProvider !== 'smtp' && !process.env.EMAIL_FROM && !process.env.EMAIL_FROM_ADDRESS) {
+  if (!['smtp', 'gmail_api', 'gmail'].includes(emailProvider) && !process.env.EMAIL_FROM && !process.env.EMAIL_FROM_ADDRESS) {
     missingEnvVars.push('EMAIL_FROM');
   }
 
