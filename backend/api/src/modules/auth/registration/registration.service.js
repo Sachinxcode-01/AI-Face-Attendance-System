@@ -109,7 +109,6 @@ async function registerAccount(payload, req) {
     logRegistrationMetric('registration_verification_init_failed', req, { email, error: otpErr?.message });
   }
 
-  trackJob(EmailService.sendRegistrationSuccess(email, fullName).catch(console.error));
   await recordRegistrationAudit(email, createdUser.role, 'USER_REGISTERED', {
     account_status: accountStatus,
     provisioned_by: req.userEmail || 'self',

@@ -1,6 +1,8 @@
 'use strict';
 
 const mongoose = require('mongoose');
+const EmailService = require('../../../services/emailService');
+const { trackJob } = require('../../../utils/jobTracker');
 const User = require('../../../models/User');
 const AuthService = require('../../../services/authService');
 const otpService = require('./otp.service');
@@ -213,6 +215,10 @@ async function verifyEmailOwnership({ email, otp, req, requestId, logSecurityEve
   );
   if (!user) {
     return { status: 404, body: { detail: 'User not found' } };
+  }
+
+  if (canActivateOnEmailVerify(existing)) {
+    trackJob(EmailService.sendRegistrationSuccess(user.email, user.full_name || 'User').catch(() => {}));
   }
 
   if (logSecurityEvent) {

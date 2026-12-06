@@ -1,5 +1,6 @@
 const dotenv = require('dotenv');
 const path = require('path');
+const nodemailer = require('nodemailer');
 
 dotenv.config({ path: path.join(__dirname, '../../.env') });
 
@@ -9,10 +10,29 @@ const forgotPasswordOtpTemplate = require('../templates/email/forgotPasswordOtpT
 const resetPasswordSuccessTemplate = require('../templates/email/resetPasswordSuccessTemplate');
 const welcomeTemplate = require('../templates/email/welcomeTemplate');
 
+function extractPlainEmail(address) {
+  const raw = String(address || '').trim();
+  const match = raw.match(/<([^>]+)>/);
+  return (match ? match[1] : raw).trim();
+}
+
 class EmailService {
   static getClient() {
     const { BrevoClient } = require('@getbrevo/brevo');
     return new BrevoClient({ apiKey: process.env.BREVO_API_KEY });
+  }
+
+  static getSmtpTransporter() {
+    const host = process.env.SMTP_HOST || process.env.SMTP_SERVER || 'smtp.gmail.com';
+    const port = Number(process.env.SMTP_PORT || 587);
+    const user = process.env.SMTP_USER || process.env.EMAIL_USER;
+    const pass = process.env.SMTP_PASS || process.env.EMAIL_PASSWORD;
+    return nodemailer.createTransport({
+      host,
+      port,
+      secure: port === 465,
+      auth: { user, pass },
+    });
   }
 
   static async sendEmail(param1, param2, param3, param4) {
@@ -29,9 +49,12 @@ class EmailService {
       html = param4;
     }
 
-    const provider = process.env.EMAIL_PROVIDER || 'resend';
-    const emailFrom = process.env.RESEND_FROM_EMAIL || process.env.EMAIL_FROM || process.env.EMAIL_FROM_ADDRESS || 'noreply@smartface.pro';
-    const emailSenderName = process.env.EMAIL_SENDER_NAME || 'Smart Attendance AI';
+    const provider = (process.env.EMAIL_PROVIDER || 'resend').toLowerCase().trim();
+    const emailSenderName = process.env.EMAIL_SENDER_NAME || process.env.EMAIL_FROM_NAME || 'Smart Attendance AI';
+    const resendFrom = process.env.RESEND_FROM_EMAIL || process.env.EMAIL_FROM || process.env.EMAIL_FROM_ADDRESS || 'noreply@smartface.pro';
+    const plainFromEmail = extractPlainEmail(
+      process.env.EMAIL_FROM_ADDRESS || process.env.EMAIL_FROM || process.env.SMTP_USER || process.env.EMAIL_USER || resendFrom
+    );
 
     if (process.env.NODE_ENV === 'test' || provider === 'test') {
       console.log(`[Email Mock] to: ${to} | subject: ${subject}`);
@@ -41,6 +64,46 @@ class EmailService {
         messageId: "mock-message-id",
         status: "sent"
       };
+    }
+
+    if (provider === 'smtp') {
+      const smtpUser = process.env.SMTP_USER || process.env.EMAIL_USER;
+      const smtpPass = process.env.SMTP_PASS || process.env.EMAIL_PASSWORD;
+      if (!smtpUser || !smtpPass) {
+        console.error('[EmailService] Provider: SMTP | Error: SMTP_USER/EMAIL_USER or SMTP_PASS/EMAIL_PASSWORD is missing.');
+        return {
+          success: false,
+          provider: 'smtp',
+          statusCode: 401,
+          message: 'SMTP credentials are missing',
+        };
+      }
+      try {
+        const transporter = this.getSmtpTransporter();
+        const fromAddress = extractPlainEmail(process.env.EMAIL_FROM_ADDRESS || process.env.EMAIL_FROM || smtpUser);
+        const info = await transporter.sendMail({
+          from: `${emailSenderName} <${fromAddress}>`,
+          to,
+          subject,
+          text,
+          html,
+        });
+        return {
+          success: true,
+          provider: 'smtp',
+          messageId: info.messageId || 'smtp-sent',
+          status: 'sent',
+        };
+      } catch (err) {
+        const maskedEmail = String(to || '').replace(/^(.)(.*)(@.*)$/, (_, a, b, c) => a + '*'.repeat(b.length) + c);
+        console.error(`[EmailService] Provider: SMTP | Error: ${err.message} | Recipient: ${maskedEmail}`);
+        return {
+          success: false,
+          provider: 'smtp',
+          statusCode: 500,
+          message: err.message,
+        };
+      }
     }
 
     if (provider === 'resend') {
@@ -56,12 +119,12 @@ class EmailService {
       }
 
       // Format from field appropriately
-      let fromField = emailFrom;
-      if (!emailFrom.includes('<')) {
-        fromField = `${emailSenderName} <${emailFrom}>`;
+      let fromField = resendFrom;
+      if (!resendFrom.includes('<')) {
+        fromField = `${emailSenderName} <${resendFrom}>`;
       }
 
-      const isTestSender = emailFrom.includes('onboarding@resend.dev');
+      const isTestSender = resendFrom.includes('onboarding@resend.dev');
 
       try {
         const response = await fetch('https://api.resend.com/emails', {
@@ -136,7 +199,7 @@ class EmailService {
       try {
         const client = this.getClient();
         await client.transactionalEmails.sendTransacEmail({
-          sender: { name: emailSenderName, email: emailFrom },
+          sender: { name: emailSenderName, email: plainFromEmail },
           to: [{ email: to }],
           subject: subject,
           textContent: text,

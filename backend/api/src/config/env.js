@@ -16,16 +16,23 @@ function validateEnv({ exitOnError = true } = {}) {
     }
   }
 
-  const emailProvider = process.env.EMAIL_PROVIDER || 'resend';
+  const emailProvider = (process.env.EMAIL_PROVIDER || 'resend').toLowerCase().trim();
   if (emailProvider === 'resend') {
     if (!process.env.RESEND_API_KEY || process.env.RESEND_API_KEY.trim() === '') {
       missingEnvVars.push('RESEND_API_KEY');
+    }
+  } else if (emailProvider === 'smtp') {
+    if (!(process.env.SMTP_USER || process.env.EMAIL_USER)?.trim()) {
+      missingEnvVars.push('EMAIL_USER / SMTP_USER');
+    }
+    if (!(process.env.SMTP_PASS || process.env.EMAIL_PASSWORD)?.trim()) {
+      missingEnvVars.push('EMAIL_PASSWORD / SMTP_PASS');
     }
   } else if (!process.env.BREVO_API_KEY || process.env.BREVO_API_KEY.trim() === '') {
     missingEnvVars.push('BREVO_API_KEY');
   }
 
-  if (!process.env.EMAIL_FROM && !process.env.EMAIL_FROM_ADDRESS) {
+  if (emailProvider !== 'smtp' && !process.env.EMAIL_FROM && !process.env.EMAIL_FROM_ADDRESS) {
     missingEnvVars.push('EMAIL_FROM');
   }
 
