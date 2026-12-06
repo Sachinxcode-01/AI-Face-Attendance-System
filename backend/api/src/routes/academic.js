@@ -326,6 +326,13 @@ router.post('/timetable', authenticate, requireRole(['admin', 'teacher', 'super_
     }
 
     const tenantScope = slotCollege ? { college_id: slotCollege } : {};
+    if (cleanRoom && tenant.collegeId) {
+      const Classroom = require('../models/Classroom');
+      const roomDoc = await Classroom.findOne({ college_id: tenant.collegeId, room_number: cleanRoom.toUpperCase() }, 'availability name').lean();
+      if (roomDoc && roomDoc.availability !== 'available') {
+        return res.status(409).json({ detail: `Facility "${roomDoc.name}" (${cleanRoom}) is currently ${roomDoc.availability} and cannot be scheduled.` });
+      }
+    }
     const conflictOr = [{ user_id: cleanUserId }];
     if (cleanRoom) conflictOr.push({ room: cleanRoom });
     if (cleanTeacher) conflictOr.push({ teacher_email: cleanTeacher });

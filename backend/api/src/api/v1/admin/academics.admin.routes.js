@@ -503,4 +503,6 @@ router.post('/timetable/publish-drafts', authenticate, requireRole(WRITE_ROLES),
   }
 });
 
+router.use('/academics', require('./academics'));
+
 module.exports = router;

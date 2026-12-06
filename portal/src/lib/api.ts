@@ -859,6 +859,45 @@ export const api = {
       remove: (id: string) => apiFetch<any>(`/academic/timetable/${encodeURIComponent(id)}`, { method: 'DELETE' }),
       conflicts: () => apiFetch<any>('/academic/timetable/conflicts'),
     },
+    academicsV1: {
+      dashboard: () => apiFetch<any>('/management/academics/dashboard'),
+      hierarchyOptions: (params: Record<string, string> = {}) => {
+        const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v && v !== 'all')).toString();
+        return apiFetch<any>(`/management/academics/hierarchy-options${qs ? `?${qs}` : ''}`);
+      },
+      validation: () => apiFetch<any>('/management/academics/validation'),
+      list: (resource: string, params: Record<string, string | number> = {}) => {
+        const qs = new URLSearchParams(
+          Object.entries(params).reduce<Record<string, string>>((acc, [k, v]) => {
+            if (v !== undefined && v !== null && v !== '' && v !== 'all') acc[k] = String(v);
+            return acc;
+          }, {})
+        ).toString();
+        return apiFetch<any>(`/management/academics/${encodeURIComponent(resource)}${qs ? `?${qs}` : ''}`);
+      },
+      detail: (resource: string, id: string) =>
+        apiFetch<any>(`/management/academics/${encodeURIComponent(resource)}/${encodeURIComponent(id)}`),
+      create: (resource: string, data: Record<string, unknown>) =>
+        apiFetch<any>(`/management/academics/${encodeURIComponent(resource)}`, { method: 'POST', body: JSON.stringify(data) }),
+      update: (resource: string, id: string, data: Record<string, unknown>) =>
+        apiFetch<any>(`/management/academics/${encodeURIComponent(resource)}/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(data) }),
+      action: (resource: string, id: string, act: string, data: Record<string, unknown> = {}) =>
+        apiFetch<any>(`/management/academics/${encodeURIComponent(resource)}/${encodeURIComponent(id)}/${encodeURIComponent(act)}`, { method: 'POST', body: JSON.stringify(data) }),
+      bulk: (resource: string, ids: string[], act: string) =>
+        apiFetch<any>(`/management/academics/${encodeURIComponent(resource)}/bulk`, { method: 'POST', body: JSON.stringify({ ids, action: act }) }),
+      remove: (resource: string, id: string) =>
+        apiFetch<any>(`/management/academics/${encodeURIComponent(resource)}/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+      dependencies: (resource: string, id: string) =>
+        apiFetch<any>(`/management/academics/${encodeURIComponent(resource)}/${encodeURIComponent(id)}/dependencies`),
+      importTemplate: (type: string) =>
+        apiDownload(`/management/academics/import/template?type=${encodeURIComponent(type)}`, `${type}_template.csv`),
+      importPreview: (resource_type: string, csv_text: string) =>
+        apiFetch<any>('/management/academics/import/preview', { method: 'POST', body: JSON.stringify({ resource_type, csv_text }) }),
+      importConfirm: (resource_type: string, csv_text: string) =>
+        apiFetch<any>('/management/academics/import/confirm', { method: 'POST', body: JSON.stringify({ resource_type, csv_text }) }),
+      exportCsv: (resource_type: string, format: 'csv' | 'excel' = 'csv') =>
+        apiDownload(`/management/academics/export?resource_type=${encodeURIComponent(resource_type)}&format=${format}`, `academics_${resource_type}.${format === 'excel' ? 'xls' : 'csv'}`),
+    },
     attendanceLedger: (params: Record<string, string | number> = {}) => {
       const qs = new URLSearchParams(
         Object.entries(params).reduce<Record<string, string>>((acc, [k, v]) => {

@@ -10,7 +10,20 @@ import { AlertTriangle, Archive, Trash2 } from 'lucide-react';
 interface DependencyModalProps {
   open: boolean;
   onClose: () => void;
-  resourceType: 'user' | 'department' | 'course' | 'subject' | 'section' | 'academic_year';
+  resourceType:
+    | 'user'
+    | 'department'
+    | 'course'
+    | 'subject'
+    | 'section'
+    | 'academic_year'
+    | 'campus'
+    | 'classroom'
+    | 'curriculum'
+    | 'subject_offering'
+    | 'academic_term'
+    | 'cohort'
+    | 'calendar_event';
   resourceId: string;
   resourceLabel: string;
   mode: 'archive' | 'delete';

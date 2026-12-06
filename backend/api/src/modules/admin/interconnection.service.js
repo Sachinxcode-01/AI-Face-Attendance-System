@@ -168,6 +168,44 @@ function initAdminInterconnectionListeners() {
       }
     });
   }
+
+  const academicStructureEvents = [
+    DOMAIN_EVENTS.CAMPUS_UPDATED,
+    DOMAIN_EVENTS.CAMPUS_ARCHIVED,
+    DOMAIN_EVENTS.DEPARTMENT_CREATED,
+    DOMAIN_EVENTS.DEPARTMENT_UPDATED,
+    DOMAIN_EVENTS.DEPARTMENT_ARCHIVED,
+    DOMAIN_EVENTS.PROGRAMME_UPDATED,
+    DOMAIN_EVENTS.CURRICULUM_PUBLISHED,
+    DOMAIN_EVENTS.SUBJECT_UPDATED,
+    DOMAIN_EVENTS.SUBJECT_ARCHIVED,
+    DOMAIN_EVENTS.SUBJECT_OFFERING_CREATED,
+    DOMAIN_EVENTS.SUBJECT_OFFERING_CLOSED,
+    DOMAIN_EVENTS.SECTION_UPDATED,
+    DOMAIN_EVENTS.SECTION_ARCHIVED,
+    DOMAIN_EVENTS.CLASSROOM_AVAILABILITY_CHANGED,
+    DOMAIN_EVENTS.ACADEMIC_YEAR_ACTIVATED,
+    DOMAIN_EVENTS.ACADEMIC_YEAR_CLOSED,
+    DOMAIN_EVENTS.ACADEMIC_TERM_ACTIVATED,
+    DOMAIN_EVENTS.ACADEMIC_TERM_CLOSED,
+    DOMAIN_EVENTS.CALENDAR_PUBLISHED,
+    DOMAIN_EVENTS.HOLIDAY_UPDATED,
+  ];
+  for (const eventName of academicStructureEvents) {
+    eventBus.on(eventName, (evt) => {
+      const p = evt.payload || {};
+      cache.invalidate('t:');
+      invalidateUserScope(p.targetEmails);
+      notificationService.broadcastLiveLogs({
+        type: eventName,
+        eventId: p.eventId,
+        collegeId: p.collegeId,
+        resourceType: p.resourceType,
+        resourceId: p.resourceId,
+        timestamp: evt.timestamp,
+      }).catch(() => { });
+    });
+  }
 }
 
 module.exports = {

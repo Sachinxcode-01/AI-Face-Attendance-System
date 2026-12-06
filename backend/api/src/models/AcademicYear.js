@@ -23,6 +23,7 @@ const academicYearSchema = new mongoose.Schema({
   closed_at: { type: Date, default: null },
   archived_at: { type: Date, default: null },
   created_by: { type: String, default: null },
+  version: { type: Number, default: 1 },
 }, {
   timestamps: { createdAt: 'created_at', updatedAt: 'updated_at' },
 });

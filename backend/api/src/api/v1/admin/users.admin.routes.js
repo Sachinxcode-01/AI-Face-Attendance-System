@@ -28,10 +28,26 @@ const { getStudentAttendanceSummary } = require('../../../services/studentAttend
 const { evaluateDependencies } = require('../../../modules/admin/dependency.service');
 const { emitAdminDomainEvent, DOMAIN_EVENTS } = require('../../../modules/admin/interconnection.service');
 const usersModule = require('../../../modules/users');
+const academicsModule = require('../../../modules/academics');
 const reportInternalError = require('../../../utils/httpError');
 
 const ADMIN_ROLES = ['admin', 'super_admin', 'principal', 'management', 'hod'];
 const WRITE_ROLES = ['admin', 'super_admin', 'principal'];
+
+// ─── GET /dependencies/:type/:id ──────────────────────────────────────
+router.get('/dependencies/:type/:id', authenticate, requireRole(ADMIN_ROLES), async (req, res) => {
+  try {
+    const tenant = await resolveAdminTenant(req);
+    const deps = await academicsModule.inspectAcademicDependencies(req.params.type, req.params.id, tenant);
+    if (deps.invalidId) return res.status(400).json({ detail: 'Invalid resource ID.' });
+    if (deps.unsupportedType) return res.status(400).json({ detail: 'Unsupported resource type.' });
+    if (!deps.found) return res.status(404).json({ detail: 'Resource not found.' });
+    if (deps.forbidden) return res.status(403).json({ detail: 'Forbidden: Cross-institution access denied.' });
+    res.json({ success: true, ...deps });
+  } catch (err) {
+    reportInternalError(res, err, 'AdminUsers:Dependencies');
+  }
+});
 
 // ─── Enterprise User Centre Endpoints (Literals BEFORE :id routes!) ───
 router.get('/users/import/template', authenticate, requireRole(ADMIN_ROLES), (req, res) => {
@@ -352,21 +368,6 @@ router.post('/users/:id/revoke-role', authenticate, requireRole(WRITE_ROLES), as
     res.status(outcome.status).json(outcome.body);
   } catch (err) {
     reportInternalError(res, err, 'AdminUsers:RevokeRole');
-  }
-});
-
-// ─── GET /dependencies/:type/:id ──────────────────────────────────────
-router.get('/dependencies/:type/:id', authenticate, requireRole(ADMIN_ROLES), async (req, res) => {
-  try {
-    const tenant = await resolveAdminTenant(req);
-    const deps = await evaluateDependencies(req.params.type, req.params.id, tenant);
-    if (deps.invalidId) return res.status(400).json({ detail: 'Invalid resource ID.' });
-    if (deps.unsupportedType) return res.status(400).json({ detail: 'Unsupported resource type.' });
-    if (!deps.found) return res.status(404).json({ detail: 'Resource not found.' });
-    if (deps.forbidden) return res.status(403).json({ detail: 'Forbidden: Cross-institution access denied.' });
-    res.json({ success: true, ...deps });
-  } catch (err) {
-    reportInternalError(res, err, 'AdminUsers:Dependencies');
   }
 });
 

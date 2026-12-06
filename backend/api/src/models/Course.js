@@ -30,6 +30,28 @@ const courseSchema = new mongoose.Schema({
     type: Number,
     default: 8
   },
+  qualification_type: {
+    type: String,
+    default: 'Undergraduate',
+    trim: true
+  },
+  curriculum_version: {
+    type: String,
+    default: '2026',
+    trim: true
+  },
+  applicable_campuses: {
+    type: [String],
+    default: ['Main Campus']
+  },
+  admission_eligibility: {
+    type: String,
+    default: ''
+  },
+  version: {
+    type: Number,
+    default: 1
+  },
   status: {
     type: String,
     enum: ['active', 'inactive', 'archived'],

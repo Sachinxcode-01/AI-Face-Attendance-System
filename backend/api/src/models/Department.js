@@ -30,6 +30,20 @@ const departmentSchema = new mongoose.Schema({
     type: String,
     default: 'Main Campus'
   },
+  campus_id: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Campus',
+    default: null,
+    index: true
+  },
+  effective_date: {
+    type: Date,
+    default: Date.now
+  },
+  version: {
+    type: Number,
+    default: 1
+  },
   status: {
     type: String,
     enum: ['active', 'inactive', 'archived'],

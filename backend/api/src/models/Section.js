@@ -12,6 +12,12 @@ const sectionSchema = new mongoose.Schema({
     required: true,
     trim: true
   },
+  code: {
+    type: String,
+    uppercase: true,
+    trim: true,
+    default: ''
+  },
   semester: {
     type: Number,
     required: true
@@ -19,6 +25,26 @@ const sectionSchema = new mongoose.Schema({
   academic_year: {
     type: String,
     required: true
+  },
+  campus_id: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Campus',
+    default: null
+  },
+  classroom_id: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Classroom',
+    default: null
+  },
+  cohort_id: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'AcademicCohort',
+    default: null
+  },
+  term_id: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'AcademicTerm',
+    default: null
   },
   coordinator_email: {
     type: String,
@@ -41,6 +67,10 @@ const sectionSchema = new mongoose.Schema({
   archived_at: {
     type: Date,
     default: null
+  },
+  version: {
+    type: Number,
+    default: 1
   }
 }, {
   timestamps: { createdAt: 'created_at', updatedAt: 'updated_at' }

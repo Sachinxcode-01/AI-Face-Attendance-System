@@ -26,15 +26,19 @@ const subjectSchema = new mongoose.Schema({
   semester: { type: Number, default: 1, min: 1, max: 12 },
   category: {
     type: String,
-    enum: ['core', 'elective', 'lab', 'practical', 'seminar', 'project'],
+    trim: true,
     default: 'core',
   },
+  description: { type: String, default: '' },
   delivery_mode: {
     type: String,
     enum: ['theory', 'practical', 'hybrid'],
     default: 'theory',
   },
+  theory_hours: { type: Number, default: 3, min: 0 },
+  practical_hours: { type: Number, default: 0, min: 0 },
   credits: { type: Number, default: 3, min: 0, max: 20 },
+  applicable_programmes: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Course' }],
   attendance_threshold: { type: Number, default: null, min: 0, max: 100 },
   assigned_teachers: { type: [String], default: [] },
   assigned_sections: { type: [String], default: [] },
@@ -46,6 +50,7 @@ const subjectSchema = new mongoose.Schema({
   },
   archived_at: { type: Date, default: null },
   policy_version: { type: Number, default: 1 },
+  version: { type: Number, default: 1 },
 }, {
   timestamps: { createdAt: 'created_at', updatedAt: 'updated_at' },
 });

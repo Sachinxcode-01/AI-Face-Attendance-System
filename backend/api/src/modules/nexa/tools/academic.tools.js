@@ -98,6 +98,39 @@ function registerAcademicTools(registry) {
       };
     },
   });
+
+  registry.register({
+    name: 'get_academic_structure',
+    description: 'Read authoritative institutional campuses, departments, programmes, active terms, and published holidays.',
+    allowedRoles: ['student', 'parent', 'teacher', 'hod', 'principal', 'management', 'admin'],
+    schema: z.object({}),
+    async execute(_args, authCtx) {
+      if (mongoose.connection.readyState !== 1) return { available: false };
+      const User = require('../../../models/User');
+      const Campus = require('../../../models/Campus');
+      const Department = require('../../../models/Department');
+      const Course = require('../../../models/Course');
+      const AcademicYear = require('../../../models/AcademicYear');
+      const AcademicTerm = require('../../../models/AcademicTerm');
+      const Holiday = require('../../../models/Holiday');
+
+      const caller = await User.findOne({ email: authCtx.userEmail.toLowerCase() }, 'college_id').lean();
+      if (!caller?.college_id) return { available: false, reason: 'Institution scope unavailable.' };
+      const cid = caller.college_id;
+
+      const depts = await Department.find({ college_id: cid, status: 'active' }, 'name code').lean();
+      const deptIds = depts.map((d) => d._id);
+      const [campuses, programmes, years, terms, holidays] = await Promise.all([
+        Campus.find({ college_id: cid, status: 'active' }, 'name code timezone').lean(),
+        deptIds.length ? Course.find({ department_id: { $in: deptIds }, status: 'active' }, 'name code total_semesters').lean() : [],
+        AcademicYear.find({ college_id: cid, status: { $in: ['active', 'scheduled'] } }, 'name status start_date end_date').lean(),
+        AcademicTerm.find({ college_id: cid, status: 'active' }, 'name term_number academic_year start_date end_date').lean(),
+        Holiday.find({ college_id: cid.toString(), status: { $ne: 'archived' } }, 'title date').sort({ date: 1 }).limit(15).lean(),
+      ]);
+
+      return { available: true, campuses, departments: depts, programmes, years, active_terms: terms, upcoming_holidays: holidays };
+    },
+  });
 }
 
 module.exports = { registerAcademicTools };
