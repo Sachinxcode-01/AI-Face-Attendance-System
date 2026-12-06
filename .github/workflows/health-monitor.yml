@@ -1,9 +1,10 @@
 name: Render Health Monitor
-
 on:
   schedule:
     - cron: "*/5 * * * *"
-  workflow_dispatch:
+  workflow_dispatch: {}
+
+permissions: {}
 
 concurrency:
   group: render-health-monitor
@@ -13,9 +14,9 @@ jobs:
   keep-alive:
     name: "Ping Render /health/live"
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 4
     env:
-      HEALTH_URL: ${{ vars.RENDER_HEALTH_URL || 'https://ai-face-attendance-system-cqcb.onrender.com/health/live' }}
+      HEALTH_URL: https://ai-face-attendance-system-cqcb.onrender.com/health/live
     steps:
       - name: Ping health endpoint
         run: |

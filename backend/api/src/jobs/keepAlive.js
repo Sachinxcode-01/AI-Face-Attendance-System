@@ -2,6 +2,7 @@
 
 const DEFAULT_INTERVAL_MS = 4 * 60 * 1000;
 const MIN_INTERVAL_MS = 60 * 1000;
+const MAX_INTERVAL_MS = 2_147_483_647; // Node.js 32-bit signed timer cap
 const PING_TIMEOUT_MS = 10 * 1000;
 
 /**
@@ -26,14 +27,14 @@ function resolveKeepAliveUrl(env = process.env) {
 }
 
 /**
- * Parses and clamps the keep-alive interval (minimum 60s to prevent spin loops).
+ * Parses and clamps the keep-alive interval between MIN_INTERVAL_MS and Node's max timer delay.
  */
 function resolveKeepAliveIntervalMs(env = process.env) {
   const parsed = Number(env.KEEP_ALIVE_INTERVAL_MS);
   if (!Number.isFinite(parsed) || parsed <= 0) {
     return DEFAULT_INTERVAL_MS;
   }
-  return Math.max(MIN_INTERVAL_MS, Math.floor(parsed));
+  return Math.min(MAX_INTERVAL_MS, Math.max(MIN_INTERVAL_MS, Math.floor(parsed)));
 }
 
 /**
@@ -52,6 +53,9 @@ async function pingHealth(targetUrl, fetchImpl = globalThis.fetch) {
       headers: { 'User-Agent': 'SmartFace-KeepAlive/1.0' },
       signal: controller.signal,
     });
+    if (res.body && typeof res.body.cancel === 'function') {
+      await res.body.cancel().catch(() => {});
+    }
     return { ok: res.ok, status: res.status };
   } catch (err) {
     return { ok: false, status: 0, error: err?.message || 'ping_failed' };
@@ -105,6 +109,7 @@ function startKeepAlive({ env = process.env, fetchImpl = globalThis.fetch, logge
 module.exports = {
   DEFAULT_INTERVAL_MS,
   MIN_INTERVAL_MS,
+  MAX_INTERVAL_MS,
   resolveKeepAliveUrl,
   resolveKeepAliveIntervalMs,
   pingHealth,
