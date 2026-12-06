@@ -33,8 +33,8 @@ const NEXT_STEPS = [
 
 export default function ThankYouPage() {
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-bg0 px-6 py-20 font-sans">
-        <div className="relative z-10 mx-auto w-full max-w-2xl rounded-[22px] card-bytune p-8 sm:p-12 shadow-2xl">
+    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-bg0 px-4 sm:px-6 py-16 sm:py-20 font-sans">
+        <div className="relative z-10 mx-auto w-full max-w-2xl rounded-[22px] card-bytune p-6 sm:p-12 shadow-2xl">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-spotify/30 bg-spotify/10">
             <CheckCircle2 className="h-8 w-8 text-spotify" />
           </div>

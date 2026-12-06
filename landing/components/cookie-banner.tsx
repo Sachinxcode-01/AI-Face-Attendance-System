@@ -37,9 +37,9 @@ export function CookieBanner() {
     <aside
       role="region"
       aria-label="Cookie consent"
-      className="fixed bottom-20 left-4 right-4 z-50 mx-auto max-w-lg transition-all duration-300 sm:bottom-6 sm:left-6 sm:right-auto"
+      className="fixed bottom-20 left-3 right-3 z-50 mx-auto max-w-lg transition-all duration-300 sm:bottom-6 sm:left-6 sm:right-auto"
     >
-      <div className="relative overflow-hidden rounded-[20px] card-bytune p-5 shadow-2xl">
+      <div className="relative overflow-hidden rounded-[20px] card-bytune p-4 sm:p-5 shadow-2xl">
         <div className="flex items-start gap-3.5">
           <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-accent/30 bg-accent/10">
             <Cookie className="h-4 w-4 text-accent" />

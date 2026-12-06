@@ -116,9 +116,9 @@ export function Faq() {
   return (
     <section
       id="faq"
-      className="relative scroll-mt-24 border-t border-[var(--hairline)] py-16 sm:py-24 lg:py-[140px]"
+      className="relative scroll-mt-24 overflow-x-clip border-t border-[var(--hairline)] py-16 sm:py-24 lg:py-[140px]"
     >
-      <div className="mx-auto grid w-full max-w-[var(--container)] gap-12 px-6 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20 lg:px-8">
+      <div className="mx-auto grid w-full max-w-[var(--container)] gap-10 sm:gap-12 px-4 sm:px-6 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20 lg:px-8">
         <div className="lg:sticky lg:top-28 lg:self-start">
           <SectionHeading
             eyebrow="Campus &amp; Technical FAQ"
@@ -149,9 +149,9 @@ export function Faq() {
                         type="button"
                         onClick={() => setOpenIndex(isOpen ? null : index)}
                         aria-expanded={isOpen}
-                        className="flex w-full items-start justify-between gap-6 py-5 text-left transition-colors hover:text-white group"
+                        className="flex w-full items-start justify-between gap-4 sm:gap-6 py-4 sm:py-5 text-left transition-colors hover:text-white group"
                       >
-                      <span className={`text-[16px] sm:text-[17px] font-medium leading-snug transition-colors ${
+                      <span className={`text-[15.5px] sm:text-[17px] font-medium leading-snug transition-colors ${
                         isOpen ? "text-white" : "text-hi group-hover:text-white"
                       }`}>
                         {faq.question}
@@ -181,7 +181,7 @@ export function Faq() {
                           transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
                           className="overflow-hidden"
                         >
-                            <p className="pb-6 pr-8 text-[14.5px] leading-[23.9px] text-mid">
+                            <p className="pb-5 pr-2 sm:pr-8 text-[14px] sm:text-[14.5px] leading-[23.9px] text-mid">
                               {faq.answer}
                             </p>
                         </motion.div>

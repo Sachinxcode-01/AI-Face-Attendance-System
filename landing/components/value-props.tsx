@@ -53,9 +53,9 @@ export function ValueProps() {
   return (
     <section
       id="biometrics"
-      className="relative scroll-mt-24 border-t border-[var(--hairline)] py-28 sm:py-36 lg:py-[168px]"
+      className="relative scroll-mt-24 overflow-hidden border-t border-[var(--hairline)] py-16 sm:py-28 lg:py-[168px]"
     >
-      <div className="mx-auto w-full max-w-[var(--container)] px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-[var(--container)] px-4 sm:px-6 lg:px-8">
         <SectionHeading
           eyebrow="Core Engineering Guarantees"
           title="Built for the realities of a campus, not hype."
@@ -79,7 +79,7 @@ export function ValueProps() {
 
                 <div className="absolute inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-accent to-transparent opacity-0 group-hover:opacity-100 transition-opacity animate-laser-scan pointer-events-none" />
 
-                <div className="absolute top-4 left-4 flex items-center gap-2 rounded-full border border-white/10 bg-[#101016]/90 px-3 py-1 font-mono text-[10px] uppercase tracking-wider backdrop-blur-md">
+                <div className="absolute top-3 left-3 sm:top-4 sm:left-4 flex items-center gap-2 rounded-full border border-white/10 bg-[#101016]/90 px-2.5 sm:px-3 py-1 font-mono text-[9.5px] sm:text-[10px] uppercase tracking-wider backdrop-blur-md">
                   <span className="relative flex h-2 w-2">
                     <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-spotify opacity-75" />
                     <span className="relative inline-flex h-2 w-2 rounded-full bg-spotify" />
@@ -109,16 +109,16 @@ export function ValueProps() {
                     className="p-5 sm:p-6"
                     enableTilt
                   >
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2.5">
-                        <span className="grid h-7 w-7 place-items-center rounded-full border border-white/10 bg-white/[0.04] text-accent group-hover:text-white transition-colors">
+                        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-white/10 bg-white/[0.04] text-accent group-hover:text-white transition-colors">
                           <Icon className="h-3.5 w-3.5" />
                         </span>
                         <span className="font-mono text-[11px] uppercase tracking-wider text-accent font-semibold">
                           Capability {val.num}
                         </span>
                       </div>
-                      <span className="chip-bytune h-6 text-[10.5px] px-3 font-mono">
+                      <span className="chip-bytune min-h-0 h-6 text-[10px] sm:text-[10.5px] px-2.5 sm:px-3 font-mono">
                         {val.meta}
                       </span>
                     </div>

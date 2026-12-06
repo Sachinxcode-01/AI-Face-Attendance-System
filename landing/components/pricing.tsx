@@ -102,9 +102,9 @@ export function Pricing({ onOpenDemo, onOpenPilot }: PricingProps) {
   return (
     <section
       id="pricing"
-      className="relative scroll-mt-24 border-t border-[var(--hairline)] py-24 sm:py-32 lg:py-36"
+      className="relative scroll-mt-24 overflow-hidden border-t border-[var(--hairline)] py-16 sm:py-24 lg:py-36"
     >
-      <div className="relative mx-auto w-full max-w-[var(--container)] px-6 lg:px-8">
+      <div className="relative mx-auto w-full max-w-[var(--container)] px-4 sm:px-6 lg:px-8">
         <SectionHeading
           eyebrow="Open Source & Commercial Licensing"
           title="Transparent Options: Self-Host Free or Choose Managed Hosting"
@@ -112,7 +112,7 @@ export function Pricing({ onOpenDemo, onOpenPilot }: PricingProps) {
         />
 
         {/* Pricing Cards Grid */}
-        <div className="mt-14 grid gap-6 lg:grid-cols-4 items-stretch">
+        <div className="mt-12 sm:mt-14 grid gap-5 sm:gap-6 sm:grid-cols-2 lg:grid-cols-4 items-stretch">
           {PRICING_PLANS.map((plan, idx) => (
             <Reveal key={plan.id} delay={idx * 0.08} direction="up" className="h-full">
               <SpotlightCard
@@ -121,13 +121,13 @@ export function Pricing({ onOpenDemo, onOpenPilot }: PricingProps) {
                     ? "rgba(143, 139, 255, 0.35)"
                     : "rgba(255, 255, 255, 0.08)"
                 }
-                className={`h-full flex flex-col justify-between p-6 sm:p-7 rounded-[22px] border ${plan.highlight
+                className={`h-full flex flex-col justify-between p-5 sm:p-7 rounded-[22px] border ${plan.highlight
                     ? "border-accent/60 bg-[rgba(16,16,24,0.95)] shadow-[0_0_32px_rgba(143,139,255,0.2)]"
                     : "border-white/10 bg-surface/85"
                   }`}
               >
                 <div>
-                  <div className="flex items-center justify-between min-h-[26px]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 min-h-[26px]">
                     <span className="font-mono text-[11px] uppercase tracking-wider text-mid font-semibold">
                       {plan.name}
                     </span>
@@ -168,7 +168,7 @@ export function Pricing({ onOpenDemo, onOpenPilot }: PricingProps) {
                 </div>
 
                 <div className="mt-8 pt-6 border-t border-white/[0.08] space-y-3">
-                  <div className="flex items-center justify-between text-[11px] font-mono text-faint">
+                  <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px] font-mono text-faint">
                     <span>Deployment:</span>
                     <span className="text-mid font-medium">{plan.deployment}</span>
                   </div>

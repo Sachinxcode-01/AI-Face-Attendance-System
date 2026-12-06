@@ -73,19 +73,19 @@ export function VerificationCard() {
     <div className="relative mx-auto w-full max-w-[430px]">
       <motion.div
         whileHover={{ y: -3, transition: { duration: 0.25 } }}
-        className="card-bytune relative p-4 sm:p-[18px] shadow-[0_24px_50px_-12px_rgba(0,0,0,0.8)] backdrop-blur-xl"
+        className="card-bytune relative p-3 sm:p-[18px] shadow-[0_24px_50px_-12px_rgba(0,0,0,0.8)] backdrop-blur-xl"
       >
         <div className="relative overflow-hidden rounded-[18px] border border-[rgba(255,255,255,0.08)] bg-bg1">
           {/* Status Bar */}
-          <div className="flex items-center justify-between border-b border-[var(--hairline)] px-4 py-2.5 font-mono text-[9.5px] uppercase tracking-[0.16em] text-faint bg-[rgba(16,16,22,0.7)] backdrop-blur-md">
-            <span className="flex items-center gap-2">
-              <span className="relative flex h-2 w-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] px-3 sm:px-4 py-2.5 font-mono text-[9px] sm:text-[9.5px] uppercase tracking-[0.14em] sm:tracking-[0.16em] text-faint bg-[rgba(16,16,22,0.7)] backdrop-blur-md">
+            <span className="flex items-center gap-2 min-w-0">
+              <span className="relative flex h-2 w-2 shrink-0">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-spotify opacity-75" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-spotify" />
               </span>
-              <span className="text-hi font-medium">Demo Kiosk · Sample Feed</span>
+              <span className="text-hi font-medium truncate">Demo Kiosk · Sample Feed</span>
             </span>
-            <span className="chip-bytune h-5 text-[9px] px-2 text-accent border-accent/20 bg-accent/5">
+            <span className="chip-bytune min-h-0 h-5 text-[9px] px-2 text-accent border-accent/20 bg-accent/5 shrink-0">
               ArcFace buffalo_l
             </span>
           </div>
@@ -107,7 +107,7 @@ export function VerificationCard() {
               <div
                 className="absolute inset-x-0 h-[2.5px] bg-gradient-to-r from-transparent via-[#6fd8ff] to-transparent shadow-[0_0_15px_4px_rgba(111,216,255,0.7)] pointer-events-none animate-laser-scan z-20"
               >
-                <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-black/80 font-mono text-[8px] text-[#6fd8ff] tracking-wider uppercase border border-[#6fd8ff]/40">
+                <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-black/80 font-mono text-[8px] text-[#6fd8ff] tracking-wider uppercase border border-[#6fd8ff]/40 whitespace-nowrap">
                   SIMULATED SCAN
                 </div>
               </div>
@@ -122,12 +122,12 @@ export function VerificationCard() {
                 role="status"
                 aria-live="polite"
                 aria-atomic="true"
-                className={`absolute -top-7 left-1/2 -translate-x-1/2 flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[8.5px] uppercase tracking-[0.14em] backdrop-blur-md shadow-lg transition-all duration-300 ${matched
+                className={`absolute -top-7 left-1/2 -translate-x-1/2 flex items-center gap-1.5 rounded-full border px-2 sm:px-2.5 py-0.5 font-mono text-[7.5px] sm:text-[8.5px] uppercase tracking-[0.12em] sm:tracking-[0.14em] whitespace-nowrap backdrop-blur-md shadow-lg transition-all duration-300 ${matched
                     ? "border-spotify/40 bg-[#101016]/95 text-[#9fe0b6]"
                     : "border-accent/40 bg-[#101016]/95 text-accent"
                   }`}
               >
-                <ScanFace className="h-2.5 w-2.5 animate-pulse" />
+                <ScanFace className="h-2.5 w-2.5 shrink-0 animate-pulse" />
                 <span>{matched ? "DEMO MATCH" : "EXTRACTING 512-D"}</span>
               </div>
 
@@ -167,38 +167,35 @@ export function VerificationCard() {
             </div>
 
             {/* Bottom Feed Overlay Badges */}
-            <div className="absolute bottom-3 left-3 flex items-center gap-2 z-20">
-              <span className="flex items-center gap-1.5 rounded-full border border-white/10 bg-[#101016]/90 px-2.5 py-1 font-mono text-[8.5px] uppercase tracking-[0.14em] text-mid backdrop-blur-md">
-                <Wifi className="h-3 w-3 text-spotify" />
+            <div className="absolute bottom-2.5 inset-x-2.5 sm:bottom-3 sm:inset-x-3 flex items-center justify-between gap-2 z-20">
+              <span className="flex items-center gap-1.5 rounded-full border border-white/10 bg-[#101016]/90 px-2 sm:px-2.5 py-1 font-mono text-[8px] sm:text-[8.5px] uppercase tracking-[0.12em] text-mid backdrop-blur-md">
+                <Wifi className="h-3 w-3 text-spotify shrink-0" />
                 ONNX Runtime
               </span>
-            </div>
-
-            <div className="absolute bottom-3 right-3 z-20">
-              <span className="flex items-center gap-1.5 rounded-full border border-white/10 bg-[#101016]/90 px-2.5 py-1 font-mono text-[8.5px] uppercase tracking-[0.14em] text-[#9fe0b6] backdrop-blur-md">
-                <ShieldCheck className="h-3 w-3 text-spotify" />
+              <span className="flex items-center gap-1.5 rounded-full border border-white/10 bg-[#101016]/90 px-2 sm:px-2.5 py-1 font-mono text-[8px] sm:text-[8.5px] uppercase tracking-[0.12em] text-[#9fe0b6] backdrop-blur-md">
+                <ShieldCheck className="h-3 w-3 text-spotify shrink-0" />
                 1-Face Guard
               </span>
             </div>
           </div>
 
           {/* Telemetry Footer */}
-          <div className="border-t border-[var(--hairline)] bg-[rgba(16,16,22,0.85)] p-4 backdrop-blur-md">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-faint">
+          <div className="border-t border-[var(--hairline)] bg-[rgba(16,16,22,0.85)] p-3.5 sm:p-4 backdrop-blur-md">
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="font-mono text-[9.5px] sm:text-[10px] uppercase tracking-[0.16em] text-faint">
                   Illustrative Demo Profile
                 </p>
-                <div className="flex items-center gap-2 mt-0.5">
-                  <h4 className="font-display text-[15px] font-semibold text-hi">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5">
+                  <h4 className="font-display text-[14px] sm:text-[15px] font-semibold text-hi">
                     Alex Rivera (Sample)
                   </h4>
                   <span className="font-mono text-[11px] text-mid">· CS-301</span>
                 </div>
               </div>
 
-              <div className="text-right">
-                <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-faint">
+              <div className="text-right shrink-0">
+                <p className="font-mono text-[9.5px] sm:text-[10px] uppercase tracking-[0.16em] text-faint">
                   Sample Cosine
                 </p>
                 <div className="flex items-center justify-end gap-1.5 mt-0.5">
@@ -213,15 +210,15 @@ export function VerificationCard() {
               </div>
             </div>
 
-            <div className="mt-3.5 flex items-center justify-between border-t border-white/[0.06] pt-3">
-              <span className="font-mono text-[10.5px] text-mid flex items-center gap-1.5">
-                <span className="h-1.5 w-1.5 rounded-full bg-spotify" />
+            <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] pt-3">
+              <span className="font-mono text-[10px] sm:text-[10.5px] text-mid flex items-center gap-1.5">
+                <span className="h-1.5 w-1.5 rounded-full bg-spotify shrink-0" />
                 Threshold: ≥0.60 · Vector: 512-D
               </span>
               <button
                 type="button"
                 onClick={runVerification}
-                className="chip-bytune h-7 text-[10.5px] px-3 gap-1.5 text-mid hover:text-hi hover:border-white/20 transition-all active:scale-95"
+                className="chip-bytune min-h-0 h-7 text-[10.5px] px-3 gap-1.5 text-mid hover:text-hi hover:border-white/20 transition-all active:scale-95"
                 title="Replay simulated verification"
               >
                 <RefreshCw className={`h-3 w-3 ${scanning ? "animate-spin text-accent" : ""}`} />

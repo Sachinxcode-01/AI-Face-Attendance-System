@@ -220,7 +220,7 @@ export function DemoModal({ isOpen, onClose }: DemoModalProps) {
       />
 
       {/* Modal Card with ByTune Card Recipe */}
-      <div className="relative z-10 w-full max-w-xl max-h-[92vh] overflow-y-auto card-bytune rounded-[22px] p-6 sm:p-8 shadow-2xl border border-white/10 bg-[rgba(16,16,22,0.92)] backdrop-blur-xl">
+      <div className="relative z-10 w-full max-w-xl max-h-[90dvh] overflow-y-auto card-bytune rounded-[22px] p-5 sm:p-8 shadow-2xl border border-white/10 bg-[rgba(16,16,22,0.92)] backdrop-blur-xl">
         <div className="flex items-center justify-between border-b border-[var(--hairline)] pb-4">
           <div className="flex items-center gap-3">
             <span className="grid h-10 w-10 place-items-center rounded-full border border-accent/30 bg-accent/10">

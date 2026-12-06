@@ -135,7 +135,7 @@ export function PilotModal({ isOpen, onClose }: PilotModalProps) {
     >
       <div onClick={onClose} className="fixed inset-0 bg-black/85 backdrop-blur-sm transition-opacity" />
 
-      <div className="relative z-10 w-full max-w-2xl max-h-[92vh] overflow-y-auto card-bytune rounded-[22px] p-6 sm:p-8 shadow-2xl border border-white/10 bg-[rgba(16,16,22,0.95)] backdrop-blur-xl">
+      <div className="relative z-10 w-full max-w-2xl max-h-[90dvh] overflow-y-auto card-bytune rounded-[22px] p-5 sm:p-8 shadow-2xl border border-white/10 bg-[rgba(16,16,22,0.95)] backdrop-blur-xl">
         <div className="flex items-center justify-between border-b border-[var(--hairline)] pb-4">
           <div className="flex items-center gap-3">
             <span className="grid h-10 w-10 place-items-center rounded-full border border-spotify/30 bg-spotify/10">
@@ -307,7 +307,7 @@ export function PilotModal({ isOpen, onClose }: PilotModalProps) {
             </div>
 
             {/* Pilot Sizing: Students, Faculty, Gates, Timeline */}
-            <div className="grid gap-3 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div>
                 <label className="block font-mono text-[10px] uppercase tracking-[0.08em] text-mid">
                   Students In Scope

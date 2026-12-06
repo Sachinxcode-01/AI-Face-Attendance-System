@@ -48,9 +48,9 @@ export function Features() {
   return (
     <section
       id="features"
-      className="relative scroll-mt-24 border-t border-[var(--hairline)] py-28 sm:py-36 lg:py-[168px]"
+      className="relative scroll-mt-24 overflow-hidden border-t border-[var(--hairline)] py-16 sm:py-28 lg:py-[168px]"
     >
-      <div className="relative mx-auto w-full max-w-[var(--container)] px-6 lg:px-8">
+      <div className="relative mx-auto w-full max-w-[var(--container)] px-4 sm:px-6 lg:px-8">
         <SectionHeading
           eyebrow="Core Architecture"
           title="Everything attendance needs. Nothing it doesn't."
@@ -75,7 +75,7 @@ export function Features() {
 
                 <div
                   aria-hidden
-                  className="mt-6 grid grid-cols-[repeat(16,minmax(0,1fr))] gap-1.5 p-3 rounded-xl border border-white/[0.06] bg-black/40 backdrop-blur-sm"
+                  className="mt-6 grid grid-cols-[repeat(16,minmax(0,1fr))] gap-1 sm:gap-1.5 p-2.5 sm:p-3 rounded-xl border border-white/[0.06] bg-black/40 backdrop-blur-sm"
                 >
                   {Array.from({ length: 64 }, (_, index) => {
                     const isLit = index === activeCell || (index + 8) % 64 === activeCell;
@@ -96,9 +96,9 @@ export function Features() {
                 </div>
               </div>
 
-              <div className="mt-5 flex items-center justify-between font-mono text-[11.5px] font-medium uppercase tracking-[0.14em] text-faint border-t border-white/[0.06] pt-3">
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] sm:text-[11.5px] font-medium uppercase tracking-[0.12em] sm:tracking-[0.14em] text-faint border-t border-white/[0.06] pt-3">
                 <span className="flex items-center gap-1.5 text-mid">
-                  <span className="h-1.5 w-1.5 rounded-full bg-accent animate-pulse" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-accent animate-pulse shrink-0" />
                   Vector · 512-D (Demo Matrix)
                 </span>
                 <span className="text-[#9fe0b6] font-medium">Default Cutoff ≥ 0.60</span>
@@ -150,18 +150,18 @@ export function Features() {
                     </span>
                   </div>
 
-                  <div>
-                    <span className="rounded-full border border-white/10 bg-white/[0.06] px-3.5 py-1 font-mono text-sm tracking-widest text-hi shadow-inner">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-full border border-white/10 bg-white/[0.06] px-3 sm:px-3.5 py-1 font-mono text-xs sm:text-sm tracking-widest text-hi shadow-inner">
                       8A · 3F · D1
                     </span>
-                    <span className="ml-2 font-mono text-[11px] text-faint">
+                    <span className="font-mono text-[11px] text-faint">
                       demo expires in {qrCountdown}s
                     </span>
                   </div>
                 </div>
               </div>
 
-              <div className="mt-5 flex items-center justify-between font-mono text-[11.5px] font-medium uppercase tracking-[0.14em] text-faint border-t border-white/[0.06] pt-3">
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] sm:text-[11.5px] font-medium uppercase tracking-[0.12em] sm:tracking-[0.14em] text-faint border-t border-white/[0.06] pt-3">
                 <span>HMAC · SHA256</span>
                 <span className="text-accent2 font-medium">20s + 5s skew window</span>
               </div>
@@ -248,7 +248,7 @@ export function Features() {
                 </div>
               </div>
 
-              <div className="mt-5 flex items-center justify-between font-mono text-[11.5px] uppercase tracking-[0.14em] text-faint border-t border-white/[0.06] pt-3">
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] sm:text-[11.5px] uppercase tracking-[0.12em] sm:tracking-[0.14em] text-faint border-t border-white/[0.06] pt-3">
                 <span>Streak engine</span>
                 <span className="text-amber font-semibold">Sample 14-day tier</span>
               </div>
@@ -282,7 +282,7 @@ export function Features() {
                 </div>
               </div>
 
-              <div className="mt-5 flex items-center justify-between font-mono text-[11.5px] uppercase tracking-[0.14em] text-faint border-t border-white/[0.06] pt-3">
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] sm:text-[11.5px] uppercase tracking-[0.12em] sm:tracking-[0.14em] text-faint border-t border-white/[0.06] pt-3">
                 <span>Queue sync</span>
                 <span className="text-spotify font-medium">7-day stale purge</span>
               </div>

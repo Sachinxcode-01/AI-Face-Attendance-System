@@ -68,9 +68,9 @@ export function TrustArchitecture() {
   return (
     <section
       id="trust-architecture"
-      className="relative scroll-mt-24 border-t border-[var(--hairline)] py-24 sm:py-32 lg:py-36 bg-[radial-gradient(ellipse_70%_50%_at_50%_0%,rgba(143,139,255,0.09),transparent)]"
+      className="relative scroll-mt-24 overflow-hidden border-t border-[var(--hairline)] py-16 sm:py-24 lg:py-36 bg-[radial-gradient(ellipse_70%_50%_at_50%_0%,rgba(143,139,255,0.09),transparent)]"
     >
-      <div className="relative mx-auto w-full max-w-[var(--container)] px-6 lg:px-8">
+      <div className="relative mx-auto w-full max-w-[var(--container)] px-4 sm:px-6 lg:px-8">
         <SectionHeading
           eyebrow="Verified Technical Specifications"
           title="Engineered for Verifiable Campus Attendance"
@@ -100,23 +100,23 @@ export function TrustArchitecture() {
         </div>
 
         {/* 2. Implemented Controls Strip */}
-        <div className="mt-14 card-bytune rounded-[22px] p-6 sm:p-8 border border-white/10 bg-[#0e0e14]/90 backdrop-blur-xl">
-          <div className="text-center max-w-xl mx-auto mb-6">
+        <div className="mt-12 sm:mt-14 card-bytune rounded-[22px] p-4 sm:p-8 border border-white/10 bg-[#0e0e14]/90 backdrop-blur-xl">
+          <div className="text-center max-w-xl mx-auto mb-5 sm:mb-6">
             <span className="font-mono text-[10px] uppercase tracking-widest text-spotify font-semibold">
               Implemented Technical &amp; Privacy Controls
             </span>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
               {
                 controls.map((b, i) => (
                   <div
                     key={i}
-                    className="p-3.5 rounded-xl border border-white/[0.06] bg-white/[0.02] text-center space-y-1"
+                    className="p-3 sm:p-3.5 rounded-xl border border-white/[0.06] bg-white/[0.02] text-center space-y-1 min-w-0"
                   >
                     <CheckCircle2 className="h-4 w-4 text-spotify mx-auto mb-1" />
-                    <h4 className="font-display text-[12.5px] font-semibold text-hi">{b.name}</h4>
-                    <p className="font-mono text-[9.5px] text-faint">{b.desc}</p>
+                    <h4 className="font-display text-[12px] sm:text-[12.5px] font-semibold text-hi leading-snug">{b.name}</h4>
+                    <p className="font-mono text-[9.5px] text-faint leading-snug">{b.desc}</p>
                   </div>
                 ))
               }
@@ -124,8 +124,8 @@ export function TrustArchitecture() {
         </div>
 
         {/* 3. Deployment Architecture Diagram */}
-        <div className="mt-20">
-          <div className="text-center max-w-2xl mx-auto mb-12">
+        <div className="mt-14 sm:mt-20">
+          <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-12">
             <span className="font-mono text-[11px] uppercase tracking-widest text-accent font-semibold">
               Distributed 3-Layer Topology
             </span>
@@ -137,12 +137,12 @@ export function TrustArchitecture() {
             </p>
           </div>
 
-          <div className="card-bytune rounded-[24px] p-6 sm:p-10 border border-white/10 bg-surface/95 shadow-2xl relative overflow-hidden">
+          <div className="card-bytune rounded-[24px] p-4 sm:p-8 lg:p-10 border border-white/10 bg-surface/95 shadow-2xl relative overflow-hidden">
             <div aria-hidden className="absolute inset-0 bg-grid opacity-15 pointer-events-none" />
 
-            <div className="relative z-10 grid gap-6 lg:grid-cols-3 items-stretch">
+            <div className="relative z-10 grid gap-4 sm:gap-6 lg:grid-cols-3 items-stretch">
               {/* Layer 1 */}
-              <div className="p-6 rounded-2xl border border-white/10 bg-black/40 space-y-4 flex flex-col justify-between">
+              <div className="p-5 sm:p-6 rounded-2xl border border-white/10 bg-black/40 space-y-4 flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
                     <span className="font-mono text-[11px] uppercase tracking-wider text-faint font-semibold">
@@ -179,7 +179,7 @@ export function TrustArchitecture() {
               </div>
 
               {/* Layer 2 */}
-              <div className="p-6 rounded-2xl border border-accent/40 bg-[rgba(16,16,28,0.9)] space-y-4 shadow-[0_0_24px_rgba(143,139,255,0.15)] flex flex-col justify-between">
+              <div className="p-5 sm:p-6 rounded-2xl border border-accent/40 bg-[rgba(16,16,28,0.9)] space-y-4 shadow-[0_0_24px_rgba(143,139,255,0.15)] flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
                     <span className="font-mono text-[11px] uppercase tracking-wider text-accent font-semibold">
@@ -216,7 +216,7 @@ export function TrustArchitecture() {
               </div>
 
               {/* Layer 3 */}
-              <div className="p-6 rounded-2xl border border-white/10 bg-black/40 space-y-4 flex flex-col justify-between">
+              <div className="p-5 sm:p-6 rounded-2xl border border-white/10 bg-black/40 space-y-4 flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
                     <span className="font-mono text-[11px] uppercase tracking-wider text-faint font-semibold">
@@ -256,7 +256,7 @@ export function TrustArchitecture() {
         </div>
 
         {/* 4. Feature Availability Matrix */}
-        <div className="mt-16 card-bytune rounded-[22px] p-6 sm:p-8 border border-white/10 bg-[#0e0e14]/90">
+        <div className="mt-12 sm:mt-16 card-bytune rounded-[22px] p-5 sm:p-8 border border-white/10 bg-[#0e0e14]/90">
           <div className="mb-6">
             <span className="font-mono text-[10.5px] uppercase tracking-wider text-accent font-semibold block">
               Honest Product Scope
@@ -269,7 +269,31 @@ export function TrustArchitecture() {
             </p>
           </div>
 
-          <div className="overflow-x-auto">
+          {/* Mobile Stacked Cards */}
+          <div className="space-y-3 md:hidden">
+            {FEATURE_AVAILABILITY_MATRIX.map((row) => (
+              <div
+                key={row.capability}
+                className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-3.5 space-y-2"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-mono text-[11px] font-semibold text-hi">
+                    {row.module}
+                  </span>
+                  <span
+                    className={`font-mono text-[9.5px] uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${statusTone(row.status)}`}
+                  >
+                    {row.status}
+                  </span>
+                </div>
+                <p className="text-[13px] text-mid leading-snug">{row.capability}</p>
+                <p className="text-[11.5px] text-faint leading-relaxed">{row.notes}</p>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop Table */}
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full min-w-[680px] text-left border-collapse text-[13px]">
               <thead>
                 <tr className="border-b border-white/10 font-mono text-[10.5px] uppercase tracking-wider text-faint">

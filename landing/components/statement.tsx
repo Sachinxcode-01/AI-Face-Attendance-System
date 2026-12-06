@@ -18,7 +18,7 @@ export function Statement() {
   return (
     <section
       id="statement"
-      className="relative overflow-hidden border-t border-[var(--hairline)] py-28 sm:py-36 lg:py-[168px]"
+      className="relative overflow-hidden border-t border-[var(--hairline)] py-16 sm:py-28 lg:py-[168px]"
     >
       {/* Ambient background glow orb */}
       <div
@@ -30,7 +30,7 @@ export function Statement() {
         }}
       />
 
-      <div className="relative mx-auto w-full max-w-[var(--container)] px-6 lg:px-8">
+      <div className="relative mx-auto w-full max-w-[var(--container)] px-4 sm:px-6 lg:px-8">
         <div className="max-w-[840px]">
           {LINES.map((line, index) => (
             <Reveal
@@ -41,7 +41,7 @@ export function Statement() {
               distance={20}
             >
               <p
-                className={`text-balance font-display text-[26px] sm:text-[38px] lg:text-[46px] leading-[1.15] tracking-[-0.025em] mb-2 sm:mb-3 ${
+                className={`text-balance font-display text-[24px] sm:text-[38px] lg:text-[46px] leading-[1.15] tracking-[-0.025em] mb-2 sm:mb-3 ${
                   line.tone
                 } ${line.isAccent ? "drop-shadow-[0_0_25px_rgba(143,139,255,0.25)]" : ""}`}
               >

@@ -71,7 +71,7 @@ export function SpotlightCard({
           : undefined
       }
       transition={{ type: "spring", stiffness: 350, damping: 25 }}
-      className={`group relative overflow-hidden rounded-[22px] border border-[var(--hairline)] bg-surface p-6 sm:p-7 transition-all duration-300 hover:border-[var(--hairline-strong)] hover:shadow-[0_8px_30px_rgb(0,0,0,0.5)] ${className}`}
+      className={`group relative overflow-hidden rounded-[22px] border border-[var(--hairline)] bg-surface p-5 sm:p-6 md:p-7 transition-all duration-300 hover:border-[var(--hairline-strong)] hover:shadow-[0_8px_30px_rgb(0,0,0,0.5)] ${className}`}
       style={{
         transformStyle: "preserve-3d",
       }}

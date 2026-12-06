@@ -60,7 +60,7 @@ const SECTIONS = [
 export default function TermsPage() {
   return (
         <main className="relative min-h-screen pb-28 pt-24 sm:pt-32">
-          <div className="relative mx-auto w-full max-w-[46rem] px-6">
+          <div className="relative mx-auto w-full max-w-[46rem] px-4 sm:px-6 break-words">
             <div className="mb-8">
               <Link
                 href="/"
@@ -97,7 +97,7 @@ export default function TermsPage() {
               ))}
             </div>
 
-                <div className="mt-16 pt-8 border-t border-[var(--hairline)] flex items-center justify-between font-mono text-[11px] text-faint">
+                <div className="mt-16 pt-8 border-t border-[var(--hairline)] flex flex-wrap items-center justify-between gap-3 font-mono text-[11px] text-faint">
                   <Link href="/" className="hover:text-hi transition-colors">
                     ← Front door
                   </Link>

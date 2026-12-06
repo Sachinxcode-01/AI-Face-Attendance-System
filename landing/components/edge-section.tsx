@@ -91,25 +91,25 @@ export function EdgeSection() {
   return (
     <section
       id="edge"
-      className="relative scroll-mt-24 overflow-hidden border-t border-[var(--hairline)] bg-bg1 py-28 sm:py-36 lg:py-[168px]"
+      className="relative scroll-mt-24 overflow-hidden border-t border-[var(--hairline)] bg-bg1 py-16 sm:py-28 lg:py-[168px]"
     >
-      <div className="relative mx-auto w-full max-w-[var(--container)] px-6 lg:px-8">
-        <div className="grid items-start gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20">
+      <div className="relative mx-auto w-full max-w-[var(--container)] px-4 sm:px-6 lg:px-8">
+        <div className="grid items-start gap-10 sm:gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20">
           <div>
             <Reveal direction="left">
               <p className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.22em] text-accent">
                 <span className="h-px w-6 bg-accent/60" aria-hidden />
                 Deployment &amp; Hardware Topology
               </p>
-              <h2 className="mt-3 text-balance font-display text-[32px] font-medium leading-[1.04] tracking-[-0.028em] text-hi sm:text-[46px] lg:text-[58px]">
+              <h2 className="mt-3 text-balance font-display text-[28px] font-medium leading-[1.08] tracking-[-0.028em] text-hi sm:text-[44px] sm:leading-[1.04] lg:text-[56px]">
                 Run in the cloud, on campus LAN, or hybrid.
               </h2>
-              <p className="mt-5 max-w-[560px] text-pretty text-[16px] sm:text-[19px] leading-[30.4px] tracking-[-0.015em] text-mid">
+              <p className="mt-4 sm:mt-5 max-w-[560px] text-pretty text-[15px] sm:text-[18.5px] leading-[24px] sm:leading-[30px] tracking-[-0.015em] text-mid">
                 Offline mobile queuing keeps check-in capture resilient during short Wi-Fi drops, while campus-hosted Docker/local deployments allow full API and face recognition inside your institution&apos;s LAN.
               </p>
             </Reveal>
 
-            <div className="mt-10 grid grid-cols-2 gap-4">
+            <div className="mt-8 sm:mt-10 grid grid-cols-1 sm:grid-cols-2 gap-4">
               {DEVICES.map((d, idx) => {
                 const Icon = d.icon;
                 return (
@@ -138,7 +138,7 @@ export function EdgeSection() {
 
           <div className="space-y-3.5">
             <Reveal direction="down" delay={0.1}>
-              <div className="flex items-center justify-between pb-2 font-mono text-[11px] uppercase tracking-wider text-faint">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2 font-mono text-[10.5px] sm:text-[11px] uppercase tracking-wider text-faint">
                 <span className="flex items-center gap-2 text-spotify">
                   <span className="relative flex h-2 w-2">
                     <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-spotify opacity-80" />

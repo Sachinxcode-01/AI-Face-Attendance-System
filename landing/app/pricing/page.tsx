@@ -76,8 +76,8 @@ export default function PricingPage() {
     <div className="min-h-screen bg-bg0 text-mid selection:bg-accent/30 selection:text-white">
       <SiteHeader onOpenDemo={() => setDemoOpen(true)} onOpenPilot={() => setPilotOpen(true)} />
 
-      <main className="relative pb-28 pt-28 sm:pt-36">
-        <div className="mx-auto w-full max-w-[var(--container)] px-6 lg:px-8">
+      <main className="relative overflow-hidden pb-28 pt-24 sm:pt-36">
+        <div className="mx-auto w-full max-w-[var(--container)] px-4 sm:px-6 lg:px-8">
           <div className="mb-8">
             <Link
               href="/"
@@ -93,7 +93,7 @@ export default function PricingPage() {
               <Sparkles className="h-3.5 w-3.5" />
               Open Source &amp; Institutional Licensing
             </div>
-            <h1 className="mt-4 font-display text-4xl sm:text-5xl lg:text-6xl font-medium tracking-tight text-hi">
+            <h1 className="mt-4 font-display text-[2.15rem] leading-[1.08] sm:text-5xl lg:text-6xl font-medium tracking-tight text-hi">
               Clear Separation: MIT Open Source vs. Managed Services
             </h1>
             <p className="mt-6 text-[16px] sm:text-[17px] leading-relaxed text-mid">
@@ -211,7 +211,7 @@ export default function PricingPage() {
                 </p>
               </div>
 
-              <div className="md:hidden flex items-center gap-1.5 overflow-x-auto pb-1 text-[12px] font-mono">
+              <div className="md:hidden flex flex-wrap items-center gap-1.5 pb-1 text-[12px] font-mono">
                 <span className="text-faint text-[11px] mr-1">View:</span>
                 {[
                   { id: "all", label: "All" },
@@ -224,7 +224,7 @@ export default function PricingPage() {
                     key={tab.id}
                     type="button"
                     onClick={() => setMobileFilter(tab.id as PlanFilter)}
-                    className={`px-2.5 py-1 rounded-full whitespace-nowrap transition-colors ${
+                    className={`px-3 py-1.5 rounded-full whitespace-nowrap transition-colors ${
                       mobileFilter === tab.id
                         ? "bg-white text-black font-semibold"
                         : "border border-white/10 bg-white/[0.04] text-mid hover:text-hi"
@@ -236,15 +236,68 @@ export default function PricingPage() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between text-[11.5px] font-mono text-faint mb-2.5 px-1 md:hidden">
-              <span className="flex items-center gap-1 text-accent">
-                <MoveRight className="h-3.5 w-3.5 animate-pulse" />
-                Swipe horizontally to compare tiers
-              </span>
-              <span>4 options</span>
+            {/* Mobile Card Comparison View */}
+            <div className="space-y-6 md:hidden">
+              {COMPARISON_CATEGORIES.map((cat, cIdx) => (
+                <div key={`m-cat-${cIdx}`} className="rounded-[20px] border border-white/10 bg-surface/90 overflow-hidden">
+                  <div className="px-4 py-3 bg-white/[0.03] border-b border-white/[0.08] font-mono text-[10.5px] uppercase tracking-wider text-accent font-semibold">
+                    {cat.category}
+                  </div>
+                  <div className="divide-y divide-white/[0.06]">
+                    {cat.features.map((feat, fIdx) => {
+                      const tiers = [
+                        { id: "opensource", label: "Open Source", value: feat.opensource, highlight: false },
+                        { id: "starter", label: "Starter", value: feat.starter, highlight: false },
+                        { id: "pro", label: "Professional", value: feat.pro, highlight: true },
+                        { id: "enterprise", label: "Enterprise", value: feat.enterprise, highlight: false },
+                      ].filter((t) => mobileFilter === "all" || mobileFilter === t.id);
+
+                      return (
+                        <div key={`m-feat-${cIdx}-${fIdx}`} className="p-4 space-y-2.5">
+                          <p className="text-[13.5px] font-medium text-hi leading-snug">{feat.name}</p>
+                          <div className={`grid gap-2 ${tiers.length === 1 ? "grid-cols-1" : "grid-cols-2"}`}>
+                            {tiers.map((tier) => (
+                              <div
+                                key={tier.id}
+                                className={`rounded-xl px-3 py-2 border text-[11.5px] ${
+                                  tier.highlight
+                                    ? "border-accent/30 bg-accent/[0.06]"
+                                    : "border-white/[0.06] bg-white/[0.02]"
+                                }`}
+                              >
+                                <span className={`block font-mono text-[9.5px] uppercase tracking-wider ${tier.highlight ? "text-accent" : "text-faint"}`}>
+                                  {tier.label}
+                                </span>
+                                <span className="mt-0.5 flex items-center gap-1.5 text-mid font-medium">
+                                  {typeof tier.value === "boolean" ? (
+                                    tier.value ? (
+                                      <>
+                                        <Check className="h-3.5 w-3.5 text-spotify shrink-0" />
+                                        <span className="text-hi">Included</span>
+                                      </>
+                                    ) : (
+                                      <>
+                                        <Minus className="h-3.5 w-3.5 text-faint shrink-0" />
+                                        <span className="text-faint">Not included</span>
+                                      </>
+                                    )
+                                  ) : (
+                                    <span className={tier.highlight ? "text-hi" : "text-mid"}>{tier.value}</span>
+                                  )}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
             </div>
 
-            <div className="relative overflow-x-auto rounded-[22px] border border-white/10 bg-surface/90 backdrop-blur-xl shadow-2xl">
+            {/* Desktop Table */}
+            <div className="hidden md:block relative overflow-x-auto rounded-[22px] border border-white/10 bg-surface/90 backdrop-blur-xl shadow-2xl">
               <table className="w-full min-w-[880px] text-left border-collapse text-[13px]">
                 <thead>
                   <tr className="border-b border-white/10 bg-white/[0.03]">
@@ -385,7 +438,7 @@ export default function PricingPage() {
               </table>
             </div>
 
-            <div className="mt-8 p-6 rounded-[20px] border border-white/10 bg-surface/70 backdrop-blur-md flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="mt-8 p-5 sm:p-6 rounded-[20px] border border-white/10 bg-surface/70 backdrop-blur-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <h3 className="font-display text-[15px] font-semibold text-hi">
                   Need campus infrastructure sizing or custom institutional terms?
@@ -398,7 +451,7 @@ export default function PricingPage() {
               <button
                 type="button"
                 onClick={() => setDemoOpen(true)}
-                className="btn-pill-accent h-10 px-5 text-[13px] font-semibold whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer shadow-[0_0_16px_rgba(143,139,255,0.3)]"
+                className="btn-pill-accent w-full sm:w-auto h-10 px-5 text-[13px] font-semibold whitespace-nowrap shrink-0 flex items-center justify-center gap-1.5 cursor-pointer shadow-[0_0_16px_rgba(143,139,255,0.3)]"
               >
                 <span>Schedule Consultation</span>
                 <ArrowRight className="h-4 w-4" />

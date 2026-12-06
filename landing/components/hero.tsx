@@ -45,9 +45,9 @@ return (
     initial={{ opacity: 0, scale: 0.94 }}
     animate={{ opacity: 1, scale: 1 }}
     transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-    className="inline-flex items-center gap-2.5 rounded-full border border-[var(--hairline)] bg-[rgba(16,16,22,0.8)] backdrop-blur-md px-3.5 py-1.5 shadow-[0_1px_0_0_rgba(255,255,255,0.06)_inset,0_8px_20px_rgba(0,0,0,0.4)]"
+    className="inline-flex max-w-full items-center gap-2 sm:gap-2.5 rounded-full border border-[var(--hairline)] bg-[rgba(16,16,22,0.8)] backdrop-blur-md px-3 sm:px-3.5 py-1.5 shadow-[0_1px_0_0_rgba(255,255,255,0.06)_inset,0_8px_20px_rgba(0,0,0,0.4)]"
   >
-    <span className="flex h-3.5 items-end gap-[2.5px]" aria-hidden>
+    <span className="flex h-3.5 shrink-0 items-end gap-[2.5px]" aria-hidden>
       {[0, 1, 2, 3].map((bar) => (
         <span
           key={bar}
@@ -59,7 +59,7 @@ return (
         />
       ))}
     </span>
-    <span className="font-mono text-[11px] tabular-nums tracking-wide text-mid">
+    <span className="font-mono text-[10.5px] sm:text-[11px] tabular-nums tracking-wide text-mid truncate">
       <span className="text-hi font-medium">{count.toLocaleString("en-US")}</span> simulated demo scans
     </span>
     <span className="hidden h-3 w-px bg-white/15 sm:block" aria-hidden />
@@ -108,7 +108,7 @@ interface HeroProps {
     }, [reduceMotion]);
 
         return (
-        <section id="top" className="relative overflow-hidden pb-20 pt-28 sm:pt-36 lg:pb-28">
+        <section id="top" className="relative overflow-hidden pb-16 pt-24 sm:pt-32 lg:pt-36 lg:pb-28">
           {/* Ambient background glows */}
           <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
             <div className="absolute inset-0 bg-grid opacity-[0.2]" />
@@ -127,20 +127,20 @@ interface HeroProps {
             />
           </div>
 
-              <div className="relative mx-auto grid w-full max-w-[var(--wide)] items-start gap-12 px-6 lg:grid-cols-[1.08fr_0.92fr] lg:gap-14 lg:px-8">
-                <motion.div variants={container} initial={reduceMotion ? "show" : "hidden"} animate="show">
-                  <div className="flex flex-wrap items-center gap-3">
+              <div className="relative mx-auto grid w-full max-w-[var(--wide)] items-start gap-10 px-4 sm:px-6 lg:grid-cols-[1.08fr_0.92fr] lg:gap-14 lg:px-8">
+                <motion.div variants={container} initial={reduceMotion ? "show" : "hidden"} animate="show" className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
                     <LiveCount />
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 font-mono text-[10.5px] uppercase tracking-wider text-emerald-300">
-                      <Shield className="h-3 w-3 text-emerald-400" />
-                      MIT Open Source · Privacy-First Design
+                    <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 font-mono text-[10px] sm:text-[10.5px] uppercase tracking-wider text-emerald-300">
+                      <Shield className="h-3 w-3 shrink-0 text-emerald-400" />
+                      <span className="truncate">MIT Open Source · Privacy-First Design</span>
                     </span>
                   </div>
 
                       {/* Hero Heading with kinetic reveal */}
                       <h1
                         ref={headlineRef}
-                        className="mt-6 font-display text-[2.75rem] font-medium leading-[1.02] tracking-[-0.035em] text-hi sm:text-[3.75rem] lg:text-[4.75rem] xl:text-[84px] xl:leading-[86px] xl:tracking-[-3px]"
+                        className="mt-5 sm:mt-6 font-display text-[2.2rem] font-medium leading-[1.06] tracking-[-0.03em] text-hi sm:text-[3.75rem] sm:leading-[1.02] lg:text-[4.75rem] xl:text-[84px] xl:leading-[86px] xl:tracking-[-3px]"
                       >
                         <span className="block overflow-hidden pb-[0.1em] -mb-[0.1em]">
                           <span
@@ -170,14 +170,14 @@ interface HeroProps {
                       </motion.p>
 
                         {/* Primary & Secondary Action CTAs */}
-                        <motion.div variants={item} className="mt-8 flex flex-wrap items-center gap-3.5">
+                        <motion.div variants={item} className="mt-7 sm:mt-8 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 sm:gap-3.5">
                           {onOpenDemo ? (
                             <motion.button
                               whileHover={{ scale: 1.03 }}
                               whileTap={{ scale: 0.98 }}
                               type="button"
                               onClick={onOpenDemo}
-                              className="btn-pill-accent h-[48px] px-6 text-[14px] font-semibold flex items-center gap-2 shadow-[0_0_28px_rgba(143,139,255,0.4)]"
+                              className="btn-pill-accent w-full sm:w-auto h-[46px] sm:h-[48px] px-6 text-[14px] font-semibold flex items-center justify-center gap-2 shadow-[0_0_28px_rgba(143,139,255,0.4)]"
                             >
                               <Sparkles className="h-4 w-4" />
                               Book Campus Demo
@@ -190,7 +190,7 @@ interface HeroProps {
                               whileTap={{ scale: 0.98 }}
                               type="button"
                               onClick={onOpenPilot}
-                              className="btn-pill-glass h-[48px] px-6 text-[14px] font-medium flex items-center gap-2 border border-white/15 bg-white/[0.06] hover:bg-white/[0.12] text-hi"
+                              className="btn-pill-glass w-full sm:w-auto h-[46px] sm:h-[48px] px-6 text-[14px] font-medium flex items-center justify-center gap-2 border border-white/15 bg-white/[0.06] hover:bg-white/[0.12] text-hi"
                             >
                               <Activity className="h-4 w-4 text-spotify" />
                               Start Pilot Program
@@ -201,7 +201,7 @@ interface HeroProps {
                           whileHover={{ scale: 1.03 }}
                           whileTap={{ scale: 0.98 }}
                           href="#product-tour"
-                          className="btn-pill-outline h-[48px] px-5 text-[13.5px] font-medium flex items-center gap-1.5"
+                          className="btn-pill-outline w-full sm:w-auto h-[46px] sm:h-[48px] px-5 text-[13.5px] font-medium flex items-center justify-center gap-1.5"
                         >
                           Interactive Tour
                           <ArrowRight className="h-3.5 w-3.5" />
@@ -227,21 +227,21 @@ interface HeroProps {
                         {/* Metrics with subtle hover lift */}
           <motion.dl
                         variants={item}
-                        className="mt-12 flex flex-wrap items-center gap-x-10 gap-y-4 border-t border-[var(--hairline)] pt-6"
+                        className="mt-10 sm:mt-12 grid grid-cols-2 gap-x-5 gap-y-5 sm:flex sm:flex-wrap sm:items-center sm:gap-x-10 sm:gap-y-4 border-t border-[var(--hairline)] pt-6"
                       >
                         {METRICS.map((metric) => (
               <motion.div
                 whileHover={{ y: -2 }}
                 key={metric.label}
-                className="transition-colors"
+                className="transition-colors min-w-0"
               >
-                <dt className="font-mono text-[10px] uppercase tracking-[0.16em] text-faint">
+                <dt className="font-mono text-[10px] uppercase tracking-[0.14em] sm:tracking-[0.16em] text-faint">
                   {metric.label}
                 </dt>
-                <dd className="mt-1 font-display text-2xl font-semibold tracking-tight text-hi flex items-baseline gap-1.5">
+                <dd className="mt-1 font-display text-xl sm:text-2xl font-semibold tracking-tight text-hi flex items-baseline gap-1.5">
                   <span>{metric.value}</span>
                 </dd>
-                <dd className="text-[11px] font-mono text-mid/80">{metric.sub}</dd>
+                <dd className="text-[10.5px] sm:text-[11px] font-mono text-mid/80 leading-snug">{metric.sub}</dd>
               </motion.div>
             ))}
                     </motion.dl>
@@ -271,7 +271,7 @@ interface HeroProps {
   >
     <div
       aria-hidden
-      className="absolute inset-0 -inset-x-6 -inset-y-6 rounded-[36px] pointer-events-none opacity-85 card-glow-bg"
+      className="absolute inset-0 sm:-inset-x-6 sm:-inset-y-6 rounded-[36px] pointer-events-none opacity-85 card-glow-bg"
     />
 
     <div className="relative">

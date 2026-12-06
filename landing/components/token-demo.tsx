@@ -47,9 +47,9 @@ export function TokenDemo() {
   return (
     <section
       id="token-demo"
-      className="relative scroll-mt-24 overflow-hidden border-t border-[var(--hairline)] bg-bg1 py-28 sm:py-36 lg:py-[168px]"
+      className="relative scroll-mt-24 overflow-hidden border-t border-[var(--hairline)] bg-bg1 py-16 sm:py-28 lg:py-[168px]"
     >
-      <div className="relative mx-auto grid w-full max-w-[var(--container)] items-center gap-14 px-6 lg:grid-cols-[1.05fr_0.95fr] lg:gap-20 lg:px-8">
+      <div className="relative mx-auto grid w-full max-w-[var(--container)] items-center gap-10 sm:gap-14 px-4 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:gap-20 lg:px-8">
         <Reveal direction="left" duration={0.75}>
           <p className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.22em] text-accent">
             <span className="h-px w-6 bg-accent/60" aria-hidden />
@@ -78,15 +78,15 @@ export function TokenDemo() {
           <div className="relative mx-auto w-full max-w-[440px]">
             <div
               aria-hidden
-              className="absolute inset-0 -inset-x-6 -inset-y-6 rounded-[36px] pointer-events-none opacity-80 card-glow-bg animate-glow-breathe"
+              className="absolute inset-0 sm:-inset-x-6 sm:-inset-y-6 rounded-[36px] pointer-events-none opacity-80 card-glow-bg animate-glow-breathe"
             />
 
             <SpotlightCard
               spotlightColor="rgba(111, 216, 255, 0.2)"
               enableTilt
-              className="p-6 sm:p-7 shadow-2xl"
+              className="p-5 sm:p-7 shadow-2xl"
             >
-              <div className="flex items-center justify-between border-b border-[var(--hairline)] pb-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] pb-4">
                 <span className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.16em] text-mid">
                   <span className="relative flex h-2 w-2">
                     <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-spotify opacity-75" />
@@ -167,7 +167,7 @@ export function TokenDemo() {
                 </div>
               </div>
 
-              <div className="mt-6 flex items-center justify-between rounded-full border border-white/5 bg-white/[0.02] px-4 py-2 font-mono text-[10px] text-faint">
+              <div className="mt-6 flex flex-wrap items-center justify-center sm:justify-between gap-2 rounded-2xl sm:rounded-full border border-white/5 bg-white/[0.02] px-4 py-2 font-mono text-[10px] text-faint">
                 <span>Next cycle in: {seconds}s</span>
                 <span className="text-[#9fe0b6] flex items-center gap-1">
                   <ShieldCheck className="h-3 w-3 text-spotify" />

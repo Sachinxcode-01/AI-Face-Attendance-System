@@ -158,9 +158,9 @@ type Stakeholder = "teachers" | "administrators" | "parents" | "students";
 return (
   <section
     id="social-proof"
-    className="relative scroll-mt-24 border-t border-[var(--hairline)] py-24 sm:py-32 lg:py-36"
+    className="relative scroll-mt-24 overflow-hidden border-t border-[var(--hairline)] py-16 sm:py-24 lg:py-36"
   >
-    <div className="relative mx-auto w-full max-w-[var(--container)] px-6 lg:px-8">
+    <div className="relative mx-auto w-full max-w-[var(--container)] px-4 sm:px-6 lg:px-8">
       <SectionHeading
         eyebrow="Illustrative Use Cases"
         title="Designed Around Five Campus Stakeholders"
@@ -168,8 +168,8 @@ return (
       />
 
       {/* Stakeholder Selector Tabs */}
-      <div className="mt-12 flex justify-center">
-        <div className="inline-flex flex-wrap items-center justify-center gap-1.5 p-1.5 rounded-full border border-white/10 bg-surface/80 backdrop-blur-md">
+      <div className="mt-10 sm:mt-12 flex justify-center">
+        <div className="grid grid-cols-2 sm:inline-flex items-center justify-center gap-1.5 p-1.5 rounded-2xl sm:rounded-full border border-white/10 bg-surface/80 backdrop-blur-md w-full sm:w-auto">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -178,13 +178,13 @@ return (
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-medium transition-all cursor-pointer ${isActive
+                className={`inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-xl sm:rounded-full px-3 sm:px-4 py-2 text-[12px] sm:text-[13px] font-medium transition-all cursor-pointer ${isActive
                     ? "bg-white text-black shadow-md font-semibold"
                     : "text-mid hover:text-hi hover:bg-white/[0.04]"
                   }`}
               >
-                <Icon className={`h-4 w-4 ${isActive ? "text-black" : "text-accent"}`} />
-                <span>{tab.label}</span>
+                <Icon className={`h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 ${isActive ? "text-black" : "text-accent"}`} />
+                <span className="truncate">{tab.label}</span>
               </button>
             );
           })}
@@ -210,7 +210,7 @@ return (
                     className="flex flex-col justify-between p-6 sm:p-7"
                   >
                     <div>
-                      <div className="flex items-center justify-between text-faint mb-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-faint mb-4">
                         <span className="font-mono text-[10px] uppercase tracking-wider text-accent bg-accent/10 border border-accent/25 px-2.5 py-0.5 rounded-full">
                           Demo Scenario
                         </span>
@@ -240,8 +240,8 @@ return (
       </div>
 
       {/* Illustrative Deployment Scenarios */}
-      <div className="mt-24">
-        <div className="text-center max-w-xl mx-auto mb-12">
+      <div className="mt-16 sm:mt-24">
+        <div className="text-center max-w-xl mx-auto mb-8 sm:mb-12">
           <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-spotify">
             Demonstration Scenarios
           </p>
@@ -253,9 +253,9 @@ return (
         <div className="grid gap-6 lg:grid-cols-3">
           {CASE_STUDIES.map((study, idx) => (
             <Reveal key={study.college} delay={idx * 0.1} direction="up">
-              <div className="card-bytune rounded-[22px] p-6 sm:p-7 h-full flex flex-col justify-between border border-white/10 bg-surface/90 shadow-xl">
+              <div className="card-bytune rounded-[22px] p-5 sm:p-7 h-full flex flex-col justify-between border border-white/10 bg-surface/90 shadow-xl">
                 <div>
-                  <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/[0.08]">
                     <span className="font-mono text-[10.5px] uppercase tracking-wider text-accent font-semibold">
                       {study.badge}
                     </span>

@@ -39,9 +39,9 @@ export function Release() {
   return (
     <section
       id="release"
-      className="relative scroll-mt-24 border-t border-[var(--hairline)] py-28 sm:py-36 lg:py-[168px]"
+      className="relative scroll-mt-24 overflow-x-clip border-t border-[var(--hairline)] py-16 sm:py-28 lg:py-[168px]"
     >
-      <div className="mx-auto w-full max-w-[var(--container)] px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-[var(--container)] px-4 sm:px-6 lg:px-8">
         <div className="grid items-start gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20">
           <div className="lg:sticky lg:top-28">
             <SectionHeading
@@ -72,7 +72,7 @@ export function Release() {
                   <SpotlightCard
                     spotlightColor={note.accent}
                     enableTilt
-                    className="flex gap-5 p-6 sm:p-7"
+                    className="flex gap-4 sm:gap-5 p-5 sm:p-7"
                   >
                     <motion.span
                       whileHover={{ scale: 1.1, rotate: 6 }}
@@ -103,7 +103,7 @@ export function Release() {
 
             {/* Verified Specification Summary Card */}
             <Reveal delay={0.25} direction="up" distance={20}>
-              <div className="relative overflow-hidden rounded-[22px] border border-[var(--hairline-strong)] bg-bg0 p-6 sm:p-7 shadow-2xl backdrop-blur-xl">
+              <div className="relative overflow-hidden rounded-[22px] border border-[var(--hairline-strong)] bg-bg0 p-5 sm:p-7 shadow-2xl backdrop-blur-xl">
                 <div aria-hidden className="absolute inset-0 bg-grid opacity-20 pointer-events-none" />
 
                 <div className="relative">

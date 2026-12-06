@@ -41,7 +41,7 @@ const SCREENS: Screen[] = [
 function KioskScreen() {
   return (
     <div className="flex h-full flex-col bg-bg1">
-      <div className="flex items-center justify-between border-b border-[var(--hairline)] px-5 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] px-3.5 sm:px-5 py-3">
         <span className="flex items-center gap-2 font-mono text-[9.5px] uppercase tracking-[0.16em] text-faint">
           <span className="relative flex h-2 w-2">
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-spotify opacity-75" />
@@ -78,7 +78,7 @@ function KioskScreen() {
         </motion.div>
       </div>
 
-      <div className="flex items-center justify-between border-t border-[var(--hairline)] bg-[rgba(16,16,22,0.7)] px-5 py-3 font-mono text-[10.5px] text-mid">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hairline)] bg-[rgba(16,16,22,0.7)] px-3.5 sm:px-5 py-3 font-mono text-[10px] sm:text-[10.5px] text-mid">
         <span className="flex items-center gap-2">
           <ScanFace className="h-3.5 w-3.5 text-spotify" />
           Sample Student · CS-301
@@ -103,7 +103,7 @@ function RosterScreen() {
 
   return (
     <div className="flex h-full flex-col bg-bg1">
-      <div className="flex items-center justify-between border-b border-[var(--hairline)] px-5 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] px-3.5 sm:px-5 py-3">
         <span className="flex items-center gap-2 font-mono text-[9.5px] uppercase tracking-[0.16em] text-faint">
           <Users className="h-3.5 w-3.5 text-accent" />
           CS-301 · Sample Roster
@@ -113,20 +113,20 @@ function RosterScreen() {
         </span>
       </div>
 
-      <div className="flex-1 divide-y divide-[var(--hairline)] overflow-y-auto px-5 py-2">
+      <div className="flex-1 divide-y divide-[var(--hairline)] overflow-y-auto px-3.5 sm:px-5 py-2">
         {students.map((s, idx) => (
           <motion.div
             key={s.roll}
             initial={{ opacity: 0, x: -8 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: idx * 0.06 }}
-            className="flex items-center justify-between py-2.5 text-xs hover:bg-white/[0.02] px-1 rounded transition-colors"
+            className="flex items-center justify-between gap-2 py-2.5 text-xs hover:bg-white/[0.02] px-1 rounded transition-colors"
           >
-            <div>
-              <p className="font-medium text-hi">{s.name}</p>
+            <div className="min-w-0">
+              <p className="font-medium text-hi truncate">{s.name}</p>
               <p className="font-mono text-[10px] text-faint">{s.roll}</p>
             </div>
-            <div className="text-right">
+            <div className="text-right shrink-0">
               <span
                 className={`font-mono text-[11px] font-semibold flex items-center justify-end gap-1 ${
                   s.status !== "Absent" ? "text-spotify" : "text-amber"
@@ -153,7 +153,7 @@ function RosterScreen() {
 function ParentScreen() {
   return (
     <div className="flex h-full flex-col bg-bg1">
-      <div className="flex items-center justify-between border-b border-[var(--hairline)] px-5 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] px-3.5 sm:px-5 py-3">
         <span className="flex items-center gap-2 font-mono text-[9.5px] uppercase tracking-[0.16em] text-faint">
           <BellRing className="h-3.5 w-3.5 text-accent" />
           Simulated Parent Alert
@@ -206,9 +206,9 @@ export function Showcase() {
   return (
     <section
       id="showcase"
-      className="relative scroll-mt-24 border-t border-[var(--hairline)] py-28 sm:py-36 lg:py-[168px]"
+      className="relative scroll-mt-24 overflow-hidden border-t border-[var(--hairline)] py-16 sm:py-28 lg:py-[168px]"
     >
-      <div className="mx-auto w-full max-w-[var(--container)] px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-[var(--container)] px-4 sm:px-6 lg:px-8">
         <SectionHeading
           eyebrow="Interactive Screen Preview"
           title="The whole campus, one screen at a time."
@@ -250,7 +250,7 @@ export function Showcase() {
                 exit={reduceMotion ? undefined : { opacity: 0, y: -12 }}
                 transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
               >
-                <h3 className="mt-8 font-display text-[26px] sm:text-[32px] font-medium leading-tight tracking-[-0.025em] text-hi">
+                <h3 className="mt-6 sm:mt-8 font-display text-[24px] sm:text-[32px] font-medium leading-tight tracking-[-0.025em] text-hi">
                   {screen.title}
                 </h3>
                 <p className="mt-4 max-w-[560px] text-pretty text-[15px] sm:text-[16px] leading-[26px] text-mid">
@@ -267,12 +267,12 @@ export function Showcase() {
             <div className="relative mx-auto w-full max-w-[450px]">
               <div
                 aria-hidden
-                className="absolute inset-0 -inset-x-6 -inset-y-6 rounded-[36px] pointer-events-none opacity-80 card-glow-bg animate-glow-breathe"
+                className="absolute inset-0 sm:-inset-x-6 sm:-inset-y-6 rounded-[36px] pointer-events-none opacity-80 card-glow-bg animate-glow-breathe"
               />
 
               <div className="relative card-bytune p-3 shadow-2xl backdrop-blur-xl">
                 <div className="overflow-hidden rounded-[16px] border border-[rgba(255,255,255,0.08)] bg-bg0">
-                  <div className="relative aspect-[4/4.3]">
+                  <div className="relative min-h-[340px] sm:min-h-0 aspect-[4/4.5] sm:aspect-[4/4.3]">
                     <AnimatePresence mode="wait">
                       <motion.div
                         key={screen.key}

@@ -21,13 +21,13 @@ interface SiteFooterProps {
 
             export function SiteFooter({onOpenDemo, onOpenPilot}: SiteFooterProps) {
   return (
-            <footer className="relative border-t border-[var(--hairline)] bg-bg0 pt-16 pb-32 sm:pt-20 sm:pb-36 lg:pb-16">
-              <div className="mx-auto w-full max-w-[var(--container)] px-6 lg:px-8">
+            <footer className="relative overflow-hidden border-t border-[var(--hairline)] bg-bg0 pt-14 pb-32 sm:pt-20 sm:pb-36 lg:pb-16">
+              <div className="mx-auto w-full max-w-[var(--container)] px-4 sm:px-6 lg:px-8">
                 {/* Top CTA Banner */}
                 <Reveal direction="up" duration={0.8}>
                   <SpotlightCard
                     spotlightColor="rgba(143, 139, 255, 0.25)"
-                    className="relative mb-16 overflow-hidden p-7 sm:p-10 lg:p-14 shadow-2xl backdrop-blur-xl"
+                    className="relative mb-12 sm:mb-16 overflow-hidden p-5 sm:p-10 lg:p-14 shadow-2xl backdrop-blur-xl"
                   >
                     <div
                       aria-hidden="true"
@@ -50,7 +50,7 @@ interface SiteFooterProps {
                               </span>
                             </div>
 
-                            <h2 className="text-balance font-display text-3xl font-medium leading-[1.08] tracking-[-0.028em] text-hi sm:text-[40px] lg:text-[48px]">
+                            <h2 className="text-balance font-display text-[26px] font-medium leading-[1.1] tracking-[-0.028em] text-hi sm:text-[40px] lg:text-[48px]">
                               Evaluate SmartFace on your campus.
                             </h2>
 
@@ -129,7 +129,7 @@ interface SiteFooterProps {
                 </Reveal>
 
                         {/* Main Footer Grid */}
-                        <div className="grid gap-12 sm:grid-cols-2 lg:grid-cols-5 lg:gap-8">
+                        <div className="grid gap-8 sm:gap-10 sm:grid-cols-2 lg:grid-cols-5 lg:gap-8">
                           {/* Brand & Description */}
                           <div className="sm:col-span-2 lg:col-span-2 space-y-4">
                             <Link href="/#top" className="inline-flex items-center gap-2.5 group">
@@ -150,7 +150,7 @@ interface SiteFooterProps {
                           Touchless face verification with InsightFace ArcFace (buffalo_l), 20-second rotating HMAC-SHA256 QR tokens, and role-based web and Flutter mobile portals.
                         </p>
 
-                        <div className="inline-flex items-center gap-2 rounded-full border border-white/[0.08] bg-surface px-3 py-1 font-mono text-[10px] text-mid">
+                        <div className="inline-flex max-w-full flex-wrap items-center gap-2 rounded-full border border-white/[0.08] bg-surface px-3 py-1 font-mono text-[10px] text-mid">
                           <span className="h-1.5 w-1.5 rounded-full bg-spotify" />
                           <span>SmartFace {PRODUCT_SPECS.version}</span>
                           <span className="text-faint">·</span>
@@ -304,7 +304,7 @@ interface SiteFooterProps {
           </div>
 
           {/* Data Governance Notice */}
-          <div className="mt-6 rounded-[14px] border border-white/[0.05] bg-white/[0.015] p-3.5 sm:p-4 text-[11.5px] leading-relaxed text-faint font-mono">
+          <div className="mt-6 rounded-[14px] border border-white/[0.05] bg-white/[0.015] p-3.5 sm:p-4 text-[11.5px] leading-relaxed text-faint font-mono break-words">
             <p>
               <strong className="text-mid font-semibold">Data Governance Notice:</strong> Live API verification processes uploads in volatile memory and stores 512-dimensional embeddings in MongoDB `biometric_profiles`. Optional local dataset training (`data/dataset/`) and intruder snapshots (`data/Intruders/`) store images when enabled by the deploying campus. Users can withdraw consent and delete stored templates via `DELETE /auth/biometric`.
             </p>

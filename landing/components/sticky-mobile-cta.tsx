@@ -34,7 +34,7 @@ interface StickyMobileCtaProps {
           <button
             type="button"
             onClick={onOpenDemo}
-            className="flex-1 btn-pill-accent h-[42px] text-[13.5px] font-semibold"
+            className="flex-1 btn-pill-accent h-[42px] px-3 text-[12.5px] sm:text-[13.5px] font-semibold"
           >
             Book Demo
           </button>
@@ -43,7 +43,7 @@ interface StickyMobileCtaProps {
             <button
               type="button"
               onClick={onOpenPilot}
-              className="flex-1 btn-pill-glass h-[42px] text-[13.5px] font-medium border border-white/15 bg-white/[0.05] text-hi"
+              className="flex-1 btn-pill-glass h-[42px] px-3 text-[12.5px] sm:text-[13.5px] font-medium border border-white/15 bg-white/[0.05] text-hi"
             >
               Apply for Pilot
             </button>
@@ -52,7 +52,7 @@ interface StickyMobileCtaProps {
               href={PORTAL_URL}
               target="_blank"
               rel="noreferrer"
-              className="flex-1 btn-pill-glass h-[42px] text-[13.5px]"
+              className="flex-1 btn-pill-glass h-[42px] px-3 text-[12.5px] sm:text-[13.5px]"
             >
               Launch Portal
               <ArrowUpRight className="h-3.5 w-3.5 text-accent" />

@@ -60,9 +60,9 @@ export function ProductTour() {
   return (
     <section
       id="product-tour"
-      className="relative scroll-mt-24 border-t border-[var(--hairline)] py-24 sm:py-32 lg:py-36 bg-[radial-gradient(ellipse_60%_50%_at_50%_100%,rgba(111,216,255,0.08),transparent)]"
+      className="relative scroll-mt-24 overflow-hidden border-t border-[var(--hairline)] py-16 sm:py-24 lg:py-36 bg-[radial-gradient(ellipse_60%_50%_at_50%_100%,rgba(111,216,255,0.08),transparent)]"
     >
-      <div className="relative mx-auto w-full max-w-[var(--container)] px-6 lg:px-8">
+      <div className="relative mx-auto w-full max-w-[var(--container)] px-4 sm:px-6 lg:px-8">
         <SectionHeading
           eyebrow="Interactive Product Tour · Sample Data"
           title="Explore All Five Role Workflows — No Login Required"
@@ -70,8 +70,8 @@ export function ProductTour() {
         />
 
         {/* Tab Controls */}
-        <div className="mt-12 flex flex-col items-center gap-4">
-          <div className="flex flex-wrap items-center justify-center gap-2 p-1.5 rounded-full border border-white/10 bg-surface/90 backdrop-blur-md">
+        <div className="mt-10 sm:mt-12 flex flex-col items-center gap-3 sm:gap-4">
+          <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 p-1.5 rounded-2xl sm:rounded-full border border-white/10 bg-surface/90 backdrop-blur-md w-full sm:w-auto">
             <span className="hidden sm:inline-block px-3 font-mono text-[10.5px] uppercase tracking-wider text-faint">
               Stakeholders:
             </span>
@@ -83,7 +83,7 @@ export function ProductTour() {
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id as TourTab)}
-                  className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-medium transition-all cursor-pointer ${isActive
+                  className={`inline-flex items-center gap-1.5 sm:gap-2 rounded-full px-3 sm:px-4 py-1.5 sm:py-2 text-[12px] sm:text-[13px] font-medium transition-all cursor-pointer ${isActive
                     ? "bg-white text-black shadow-md font-semibold"
                     : "text-mid hover:text-hi hover:bg-white/[0.04]"
                     }`}
@@ -95,7 +95,7 @@ export function ProductTour() {
             })}
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-2 p-1.5 rounded-full border border-white/10 bg-white/[0.02]">
+          <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 p-1.5 rounded-2xl sm:rounded-full border border-white/10 bg-white/[0.02] w-full sm:w-auto">
             <span className="hidden sm:inline-block px-3 font-mono text-[10.5px] uppercase tracking-wider text-faint">
               Technology &amp; AI:
             </span>
@@ -107,7 +107,7 @@ export function ProductTour() {
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id as TourTab)}
-                  className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-[12.5px] font-medium transition-all cursor-pointer ${isActive
+                  className={`inline-flex items-center gap-1.5 sm:gap-2 rounded-full px-3 sm:px-4 py-1.5 text-[12px] sm:text-[12.5px] font-medium transition-all cursor-pointer ${isActive
                     ? "border border-accent2/40 bg-accent2/15 text-accent2 shadow-[0_0_15px_rgba(111,216,255,0.2)] font-semibold"
                     : "text-mid hover:text-hi"
                     }`}
@@ -121,7 +121,7 @@ export function ProductTour() {
         </div>
 
         {/* Tour Display Screen */}
-        <div className="mt-10">
+        <div className="mt-8 sm:mt-10">
           <AnimatePresence mode="wait">
             <motion.div
               key={activeTab}
@@ -129,7 +129,7 @@ export function ProductTour() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -16 }}
               transition={{ duration: 0.28 }}
-              className="card-bytune rounded-[24px] border border-white/10 bg-[#0e0e14]/95 p-6 sm:p-10 shadow-2xl backdrop-blur-2xl"
+              className="card-bytune rounded-[24px] border border-white/10 bg-[#0e0e14]/95 p-4 sm:p-8 lg:p-10 shadow-2xl backdrop-blur-2xl"
             >
               {/* 1. STUDENT */}
               {activeTab === "student" && (
@@ -163,8 +163,8 @@ export function ProductTour() {
                       <span className="font-mono text-[10.5px] uppercase tracking-wider text-faint block">
                         Sample Aggregate Attendance
                       </span>
-                      <div className="flex items-baseline gap-2">
-                        <span className="font-display text-5xl font-semibold text-spotify">88.6%</span>
+                      <div className="flex flex-wrap items-baseline gap-2">
+                        <span className="font-display text-4xl sm:text-5xl font-semibold text-spotify">88.6%</span>
                         <span className="text-xs font-mono text-mid">Eligible (Policy: 75%)</span>
                       </div>
                       <div className="h-2 w-full rounded-full bg-white/10 overflow-hidden">
@@ -192,14 +192,14 @@ export function ProductTour() {
                       ].map((row, idx) => (
                         <div
                           key={idx}
-                          className="flex items-center justify-between p-3 rounded-xl border border-white/[0.06] bg-black/30 text-[13px]"
+                          className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl border border-white/[0.06] bg-black/30 text-[13px]"
                         >
-                          <div className="flex items-center gap-3">
-                            <span className="font-mono text-[11px] text-faint">{row.time}</span>
+                          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                            <span className="font-mono text-[11px] text-faint shrink-0">{row.time}</span>
                             <span className="font-medium text-hi">{row.subject}</span>
                           </div>
                           <span
-                          className = {`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${row.type === "pending"
+                          className = {`self-start sm:self-auto shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${row.type === "pending"
                             ? "bg-white/5 text-mid"
                             : "bg-emerald-500/10 border border-emerald-500/20 text-emerald-300"
                           }`}
@@ -257,24 +257,24 @@ export function ProductTour() {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-center gap-2 font-mono text-[12px] text-mid">
-                  <Clock className="h-3.5 w-3.5 text-spotify" />
+                <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 font-mono text-[11.5px] sm:text-[12px] text-mid">
+                  <Clock className="h-3.5 w-3.5 text-spotify shrink-0" />
                   <span>Rotates every <span className="text-hi font-bold text-spotify">{qrCounter}s</span></span>
                   <span className="text-faint">(+5s skew tolerance)</span>
                 </div>
               </div>
 
-              <div className="lg:col-span-7 p-6 rounded-2xl border border-white/10 bg-white/[0.02] space-y-5">
-                <div className="flex items-center justify-between">
+              <div className="lg:col-span-7 p-4 sm:p-6 rounded-2xl border border-white/10 bg-white/[0.02] space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
-                    <h4 className="font-display text-lg font-medium text-hi">
+                    <h4 className="font-display text-base sm:text-lg font-medium text-hi">
                       CS-401 Algorithms · Lecture Hall 3B (Sample)
                     </h4>
                     <p className="font-mono text-[11px] text-faint">Sample Faculty Roster · 60 Students</p>
                   </div>
-                  <div className="text-right">
+                  <div className="sm:text-right shrink-0">
                     <span className="font-display text-2xl font-bold text-spotify">54 / 60</span>
-                    <span className="block font-mono text-[10px] text-faint uppercase">Present (90%)</span>
+                    <span className="ml-2 sm:ml-0 sm:block font-mono text-[10px] text-faint uppercase">Present (90%)</span>
                   </div>
                 </div>
 
@@ -285,12 +285,12 @@ export function ProductTour() {
                     { name: "Student Sample C", roll: "22CS003", time: "09:03:01 AM", status: "Face (0.79 cosine)" },
                     { name: "Student Sample D", roll: "22CS004", time: "09:03:22 AM", status: "Manual Override" },
                   ].map((student, sIdx) => (
-                    <div key={sIdx} className="flex items-center justify-between p-2.5 rounded-lg border border-white/[0.04] bg-white/[0.01] text-[12.5px]">
-                      <div className="flex items-center gap-3">
-                        <span className="font-mono text-[10px] text-faint">{student.roll}</span>
-                        <span className="text-hi font-medium">{student.name}</span>
+                    <div key={sIdx} className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2 p-2.5 rounded-lg border border-white/[0.04] bg-white/[0.01] text-[12.5px]">
+                      <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                        <span className="font-mono text-[10px] text-faint shrink-0">{student.roll}</span>
+                        <span className="text-hi font-medium truncate">{student.name}</span>
                       </div>
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
                         <span className="font-mono text-[10.5px] text-faint">{student.time}</span>
                         <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
                           {student.status}
@@ -436,22 +436,22 @@ export function ProductTour() {
                 </span>
 
                 <div className="space-y-2.5 text-[13px]">
-                  <div className="p-3 rounded-lg border border-white/[0.06] bg-white/[0.01] flex items-center justify-between">
-                    <div>
+                  <div className="p-3 rounded-lg border border-white/[0.06] bg-white/[0.01] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div className="min-w-0">
                       <span className="font-medium text-hi block">Medical Leave (Sample)</span>
-                      <span className="text-xs text-faint font-mono">Submitted via /parent/child/absence-notice</span>
+                      <span className="text-xs text-faint font-mono break-all">Submitted via /parent/child/absence-notice</span>
                     </div>
-                    <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
+                    <span className="self-start sm:self-auto shrink-0 font-mono text-[10px] px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
                       Approved
                     </span>
                   </div>
 
-                  <div className="p-3 rounded-lg border border-white/[0.06] bg-white/[0.01] flex items-center justify-between">
-                    <div>
+                  <div className="p-3 rounded-lg border border-white/[0.06] bg-white/[0.01] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div className="min-w-0">
                       <span className="font-medium text-hi block">Correction Dispute (Sample)</span>
                       <span className="text-xs text-faint font-mono">Submitted for faculty review</span>
                     </div>
-                    <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-white/10 text-mid border border-white/15">
+                    <span className="self-start sm:self-auto shrink-0 font-mono text-[10px] px-2 py-0.5 rounded bg-white/10 text-mid border border-white/15">
                       Under Review
                     </span>
                   </div>
@@ -519,7 +519,7 @@ export function ProductTour() {
               </p>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-5">
+            <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
               {[
                 { step: "01", title: "Capture & Upload", meta: "≤ 5 MB JPEG/PNG/WebP", desc: "Browser, mobile, or kiosk captures a frame and sends it over TLS to Express." },
                 { step: "02", title: "Validation & Guard", meta: "Magic bytes + Rate limit", desc: "Express checks active session, duplicate lock, and forwards image bytes to FastAPI." },
@@ -528,7 +528,7 @@ export function ProductTour() {
                 { step: "05", title: "Commit & Purge", meta: "Audit + RAM clear", desc: "Attendance & audit log written to MongoDB; raw upload buffer cleared in memory." },
               ].map((step, sIdx) => (
                 <div key={sIdx} className="p-4 rounded-xl border border-white/10 bg-white/[0.02] space-y-2">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
                     <span className="font-mono text-xs text-accent font-bold">Step {step.step}</span>
                     <span className="font-mono text-[10px] text-spotify bg-spotify/10 px-2 py-0.5 rounded">{step.meta}</span>
                   </div>

@@ -47,9 +47,9 @@ export function RoleGateway() {
   return (
     <section
       id="portals"
-      className="relative scroll-mt-24 border-t border-[var(--hairline)] py-28 sm:py-36 lg:py-[168px]"
+      className="relative scroll-mt-24 overflow-hidden border-t border-[var(--hairline)] py-16 sm:py-28 lg:py-[168px]"
     >
-        <div className="mx-auto w-full max-w-[var(--wide)] px-6 lg:px-8">
+        <div className="mx-auto w-full max-w-[var(--wide)] px-4 sm:px-6 lg:px-8">
           <SectionHeading
             eyebrow="Portal Access"
             title="One campus. Five role-based portals."
@@ -65,7 +65,7 @@ export function RoleGateway() {
                     <SpotlightCard
                       spotlightColor={accent.spotlight}
                       enableTilt
-                      className="flex h-full flex-col justify-between p-6"
+                      className="flex h-full flex-col justify-between p-5 sm:p-6"
                     >
                       <div>
                         <div className="flex items-start justify-between">

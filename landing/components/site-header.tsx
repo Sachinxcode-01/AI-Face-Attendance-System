@@ -5,6 +5,7 @@ import { AnimatePresence, motion, useScroll, useSpring } from "framer-motion";
 import {
   Activity,
   ChevronDown,
+  Github,
   Menu,
   ScanFace,
   Sparkles,
@@ -13,7 +14,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { NAV_LINKS, ROLES } from "@/lib/content";
-import { PORTAL_URL } from "@/lib/constants";
+import { COMPANY_CONTACT, PORTAL_URL } from "@/lib/constants";
 import { GitHubButton } from "./github-button";
 
 interface SiteHeaderProps {
@@ -186,13 +187,15 @@ export function SiteHeader({ onOpenDemo, onOpenPilot }: SiteHeaderProps) {
           initial={{ y: -20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-          className="pointer-events-auto relative flex items-center justify-between w-full max-w-[1260px] h-[52px] sm:h-[56px] px-3 sm:px-4 md:px-5 rounded-full border border-[rgba(255,255,255,0.08)] bg-[rgba(14,14,18,0.85)] backdrop-blur-[16px] shadow-[0_1px_0_0_rgba(255,255,255,0.06)_inset,0_16px_36px_-12px_rgba(0,0,0,0.6)] overflow-hidden"
+          className="pointer-events-auto relative flex items-center justify-between w-full max-w-[1260px] h-[52px] sm:h-[56px] px-3 sm:px-4 md:px-5 rounded-full border border-[rgba(255,255,255,0.08)] bg-[rgba(14,14,18,0.85)] backdrop-blur-[16px] shadow-[0_1px_0_0_rgba(255,255,255,0.06)_inset,0_16px_36px_-12px_rgba(0,0,0,0.6)]"
         >
           {/* Scroll Progress Bar at the bottom of the capsule */}
-          <motion.div
-            style={{ scaleX }}
-            className="absolute bottom-0 inset-x-0 h-[2px] origin-left bg-gradient-to-r from-accent via-accent2 to-spotify pointer-events-none z-30"
-          />
+          <div className="absolute inset-0 rounded-full overflow-hidden pointer-events-none">
+            <motion.div
+              style={{ scaleX }}
+              className="absolute bottom-0 inset-x-0 h-[2px] origin-left bg-gradient-to-r from-accent via-accent2 to-spotify pointer-events-none z-30"
+            />
+          </div>
 
           {/* Brand */}
           <a
@@ -381,18 +384,18 @@ export function SiteHeader({ onOpenDemo, onOpenPilot }: SiteHeaderProps) {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -8, scale: 0.98 }}
               transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-              className="fixed inset-x-3.5 top-[64px] sm:top-[70px] z-50 mx-auto max-w-[400px] rounded-[22px] border border-[var(--hairline-strong)] bg-[#0e0e14]/95 p-4 sm:p-5 shadow-[0_24px_50px_rgba(0,0,0,0.85)] backdrop-blur-2xl lg:hidden pointer-events-auto outline-none"
+              className="fixed inset-x-3.5 top-[64px] sm:top-[70px] z-50 mx-auto max-w-[420px] max-h-[calc(100dvh-5.25rem)] overflow-y-auto rounded-[22px] border border-[var(--hairline-strong)] bg-[#0e0e14]/95 p-4 sm:p-5 shadow-[0_24px_50px_rgba(0,0,0,0.85)] backdrop-blur-2xl lg:hidden pointer-events-auto outline-none"
             >
               {/* Header with Title and Visible Dismiss Button */}
-              <div className="flex items-center justify-between pb-2 mb-1 border-b border-[var(--hairline)]">
-                <span className="font-mono text-[10px] uppercase tracking-wider text-faint">Menu</span>
+              <div className="flex items-center justify-between pb-2.5 mb-2 border-b border-[var(--hairline)]">
+                <span className="font-mono text-[10px] uppercase tracking-wider text-faint">Navigation</span>
                 <button
                   type="button"
                   onClick={() => setMobileOpen(false)}
                   aria-label="Close menu"
-                  className="grid h-7 w-7 place-items-center rounded-full border border-white/10 bg-white/[0.04] text-mid transition hover:bg-white/[0.08] hover:text-hi"
+                  className="grid h-8 w-8 place-items-center rounded-full border border-white/10 bg-white/[0.04] text-mid transition hover:bg-white/[0.08] hover:text-hi"
                 >
-                  <X className="h-3.5 w-3.5" />
+                  <X className="h-4 w-4" />
                 </button>
               </div>
 
@@ -403,13 +406,39 @@ export function SiteHeader({ onOpenDemo, onOpenPilot }: SiteHeaderProps) {
                     key={link.href}
                     href={link.href}
                     onClick={() => setMobileOpen(false)}
-                    className="flex items-center justify-between rounded-xl px-3.5 py-2.5 text-[15px] font-medium text-hi transition hover:bg-white/[0.06] hover:text-white active:bg-white/[0.08]"
+                    className="flex items-center justify-between rounded-xl px-3.5 py-2.5 text-[14.5px] font-medium text-hi transition hover:bg-white/[0.06] hover:text-white active:bg-white/[0.08]"
                   >
                     <span>{link.label}</span>
                     <ArrowRight className="h-3.5 w-3.5 text-faint" />
                   </a>
                 ))}
               </nav>
+
+              {/* Unified Role Portals */}
+              <div className="mt-3.5 border-t border-[var(--hairline)] pt-3">
+                <p className="px-2 pb-2 font-mono text-[10px] uppercase tracking-[0.18em] text-faint">
+                  Role Portals
+                </p>
+                <div className="grid grid-cols-1 gap-1">
+                  {ROLES.map((role) => {
+                    const Icon = role.icon;
+                    return (
+                      <a
+                        key={role.key}
+                        href={role.href}
+                        target="_blank"
+                        rel="noreferrer"
+                        onClick={() => setMobileOpen(false)}
+                        className="flex items-center gap-3 rounded-xl px-3 py-2 text-[13.5px] text-mid transition hover:bg-white/[0.06] hover:text-hi"
+                      >
+                        <Icon className="h-4 w-4 shrink-0 text-accent" strokeWidth={1.8} />
+                        <span className="flex-1 font-medium text-hi">{role.title}</span>
+                        <span className="font-mono text-[10px] text-faint">{role.path}</span>
+                      </a>
+                    );
+                  })}
+                </div>
+              </div>
 
               {/* Action Buttons */}
               <div className="mt-3.5 border-t border-[var(--hairline)] pt-3.5 space-y-2.5">
@@ -418,7 +447,7 @@ export function SiteHeader({ onOpenDemo, onOpenPilot }: SiteHeaderProps) {
                   target="_blank"
                   rel="noreferrer"
                   onClick={() => setMobileOpen(false)}
-                  className="btn-pill-white w-full h-[40px] text-[13.5px] font-semibold flex items-center justify-center gap-2"
+                  className="btn-pill-white w-full h-[42px] text-[13.5px] font-semibold flex items-center justify-center gap-2"
                 >
                   Launch Portal
                   <ArrowRight className="h-4 w-4" />
@@ -431,26 +460,40 @@ export function SiteHeader({ onOpenDemo, onOpenPilot }: SiteHeaderProps) {
                       setMobileOpen(false);
                       onOpenDemo();
                     }}
-                    className="btn-pill-accent w-full h-[40px] text-[13.5px] font-semibold flex items-center justify-center gap-2"
+                    className="btn-pill-accent w-full h-[42px] text-[13.5px] font-semibold flex items-center justify-center gap-2"
                   >
                     <Sparkles className="h-4 w-4" />
                     Book Campus Demo
                   </button>
                 ) : null}
 
-                {onOpenPilot ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMobileOpen(false);
-                      onOpenPilot();
-                    }}
-                    className="btn-pill-glass w-full h-[40px] text-[13.5px] font-medium flex items-center justify-center gap-2 border border-white/15 bg-white/[0.04] text-hi"
+                <div className="grid grid-cols-2 gap-2">
+                  {onOpenPilot ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileOpen(false);
+                        onOpenPilot();
+                      }}
+                      className="btn-pill-glass h-[40px] px-3 text-[12.5px] font-medium flex items-center justify-center gap-1.5 border border-white/15 bg-white/[0.04] text-hi"
+                    >
+                      <Activity className="h-3.5 w-3.5 text-spotify shrink-0" />
+                      <span>Apply Pilot</span>
+                    </button>
+                  ) : null}
+                  <a
+                    href={COMPANY_CONTACT.github}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={() => setMobileOpen(false)}
+                    className={`btn-pill-glass h-[40px] px-3 text-[12.5px] font-medium flex items-center justify-center gap-1.5 border border-white/15 bg-white/[0.04] text-hi ${
+                      !onOpenPilot ? "col-span-2" : ""
+                    }`}
                   >
-                    <Activity className="h-4 w-4 text-spotify" />
-                    Apply for Pilot
-                  </button>
-                ) : null}
+                    <Github className="h-3.5 w-3.5 shrink-0" />
+                    <span>GitHub</span>
+                  </a>
+                </div>
               </div>
             </motion.div>
           </>

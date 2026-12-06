@@ -36,9 +36,9 @@ export function RoiCalculator({ onOpenDemo, onOpenPilot }: RoiCalculatorProps) {
   return (
     <section
       id="roi-calculator"
-      className="relative scroll-mt-24 border-t border-[var(--hairline)] py-24 sm:py-32 lg:py-36 bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,rgba(143,139,255,0.12),transparent)]"
+      className="relative scroll-mt-24 overflow-hidden border-t border-[var(--hairline)] py-16 sm:py-24 lg:py-36 bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,rgba(143,139,255,0.12),transparent)]"
     >
-      <div className="relative mx-auto w-full max-w-[var(--container)] px-6 lg:px-8">
+      <div className="relative mx-auto w-full max-w-[var(--container)] px-4 sm:px-6 lg:px-8">
         <SectionHeading
           eyebrow="Illustrative Campus Estimator"
           title="Estimate Campus Time Recovery &amp; ROI"
@@ -48,7 +48,7 @@ export function RoiCalculator({ onOpenDemo, onOpenPilot }: RoiCalculatorProps) {
         <div className="mt-14 grid gap-8 lg:grid-cols-12 items-start">
           {/* Inputs Column (5 cols) */}
           <Reveal className="lg:col-span-5" direction="up" delay={0.05}>
-              <div className="card-bytune rounded-[22px] p-6 sm:p-8 space-y-6 border border-white/10 bg-[rgba(16,16,22,0.85)] backdrop-blur-xl shadow-xl">
+              <div className="card-bytune rounded-[22px] p-5 sm:p-8 space-y-6 border border-white/10 bg-[rgba(16,16,22,0.85)] backdrop-blur-xl shadow-xl">
                 <div className="flex items-center gap-2.5 pb-2 border-b border-white/[0.08]">
                   <Calculator className="h-5 w-5 text-accent" />
                   <h3 className="font-display text-[17px] font-medium text-hi">
@@ -135,7 +135,7 @@ export function RoiCalculator({ onOpenDemo, onOpenPilot }: RoiCalculatorProps) {
                           </p>
 
                           <div className="grid grid-cols-2 gap-3 text-[12px]">
-                            <label className="space-y-1">
+                            <label className="flex flex-col justify-between space-y-1">
                               <span className="font-mono text-[10px] text-mid block">Teaching Days / Yr</span>
                               <input
                                 type="number"
@@ -143,10 +143,10 @@ export function RoiCalculator({ onOpenDemo, onOpenPilot }: RoiCalculatorProps) {
                                 max={365}
                                 value={inputs.teachingDaysPerYear}
                                 onChange={(e) => updateField("teachingDaysPerYear", Number(e.target.value))}
-                                className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-1.5 font-mono text-hi focus:border-accent focus:outline-none"
+                                className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-1.5 text-base sm:text-[13px] font-mono text-hi focus:border-accent focus:outline-none"
                               />
                             </label>
-                            <label className="space-y-1">
+                            <label className="flex flex-col justify-between space-y-1">
                               <span className="font-mono text-[10px] text-mid block">Baseline Proxy Rate (%)</span>
                               <input
                                 type="number"
@@ -155,10 +155,10 @@ export function RoiCalculator({ onOpenDemo, onOpenPilot }: RoiCalculatorProps) {
                                 step={0.5}
                                 value={inputs.baselineProxyRatePct}
                                 onChange={(e) => updateField("baselineProxyRatePct", Number(e.target.value))}
-                                className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-1.5 font-mono text-hi focus:border-accent focus:outline-none"
+                                className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-1.5 text-base sm:text-[13px] font-mono text-hi focus:border-accent focus:outline-none"
                               />
                             </label>
-                            <label className="space-y-1">
+                            <label className="flex flex-col justify-between space-y-1">
                               <span className="font-mono text-[10px] text-mid block">Manual Roll Call (min)</span>
                               <input
                                 type="number"
@@ -167,10 +167,10 @@ export function RoiCalculator({ onOpenDemo, onOpenPilot }: RoiCalculatorProps) {
                                 step={0.5}
                                 value={inputs.manualMinutesPerClass}
                                 onChange={(e) => updateField("manualMinutesPerClass", Number(e.target.value))}
-                                className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-1.5 font-mono text-hi focus:border-accent focus:outline-none"
+                                className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-1.5 text-base sm:text-[13px] font-mono text-hi focus:border-accent focus:outline-none"
                               />
                             </label>
-                            <label className="space-y-1">
+                            <label className="flex flex-col justify-between space-y-1">
                               <span className="font-mono text-[10px] text-mid block">SmartFace Flow (min)</span>
                               <input
                                 type="number"
@@ -179,10 +179,10 @@ export function RoiCalculator({ onOpenDemo, onOpenPilot }: RoiCalculatorProps) {
                                 step={0.5}
                                 value={inputs.smartFaceMinutesPerClass}
                                 onChange={(e) => updateField("smartFaceMinutesPerClass", Number(e.target.value))}
-                                className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-1.5 font-mono text-hi focus:border-accent focus:outline-none"
+                                className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-1.5 text-base sm:text-[13px] font-mono text-hi focus:border-accent focus:outline-none"
                               />
                             </label>
-                            <label className="space-y-1">
+                            <label className="flex flex-col justify-between space-y-1">
                               <span className="font-mono text-[10px] text-mid block">Faculty Hour Value (₹)</span>
                               <input
                                 type="number"
@@ -190,10 +190,10 @@ export function RoiCalculator({ onOpenDemo, onOpenPilot }: RoiCalculatorProps) {
                                 step={50}
                                 value={inputs.facultyHourlyCostInr}
                                 onChange={(e) => updateField("facultyHourlyCostInr", Number(e.target.value))}
-                                className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-1.5 font-mono text-hi focus:border-accent focus:outline-none"
+                                className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-1.5 text-base sm:text-[13px] font-mono text-hi focus:border-accent focus:outline-none"
                               />
                             </label>
-                            <label className="space-y-1">
+                            <label className="flex flex-col justify-between space-y-1">
                               <span className="font-mono text-[10px] text-mid block">Admin Savings / Yr (₹)</span>
                               <input
                                 type="number"
@@ -201,10 +201,10 @@ export function RoiCalculator({ onOpenDemo, onOpenPilot }: RoiCalculatorProps) {
                                 step={5000}
                                 value={inputs.annualAdminProcessingCostInr}
                                 onChange={(e) => updateField("annualAdminProcessingCostInr", Number(e.target.value))}
-                                className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-1.5 font-mono text-hi focus:border-accent focus:outline-none"
+                                className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-1.5 text-base sm:text-[13px] font-mono text-hi focus:border-accent focus:outline-none"
                               />
                             </label>
-                            <label className="space-y-1">
+                            <label className="flex flex-col justify-between space-y-1">
                               <span className="font-mono text-[10px] text-mid block">Hardware Cost (₹)</span>
                               <input
                                 type="number"
@@ -212,10 +212,10 @@ export function RoiCalculator({ onOpenDemo, onOpenPilot }: RoiCalculatorProps) {
                                 step={10000}
                                 value={inputs.hardwareCostInr}
                                 onChange={(e) => updateField("hardwareCostInr", Number(e.target.value))}
-                                className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-1.5 font-mono text-hi focus:border-accent focus:outline-none"
+                                className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-1.5 text-base sm:text-[13px] font-mono text-hi focus:border-accent focus:outline-none"
                               />
                             </label>
-                            <label className="space-y-1">
+                            <label className="flex flex-col justify-between space-y-1">
                               <span className="font-mono text-[10px] text-mid block">Installation Cost (₹)</span>
                               <input
                                 type="number"
@@ -223,10 +223,10 @@ export function RoiCalculator({ onOpenDemo, onOpenPilot }: RoiCalculatorProps) {
                                 step={5000}
                                 value={inputs.installationCostInr}
                                 onChange={(e) => updateField("installationCostInr", Number(e.target.value))}
-                                className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-1.5 font-mono text-hi focus:border-accent focus:outline-none"
+                                className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-1.5 text-base sm:text-[13px] font-mono text-hi focus:border-accent focus:outline-none"
                               />
                             </label>
-                            <label className="space-y-1">
+                            <label className="flex flex-col justify-between space-y-1">
                               <span className="font-mono text-[10px] text-mid block">Subscription / Yr (₹)</span>
                               <input
                                 type="number"
@@ -234,10 +234,10 @@ export function RoiCalculator({ onOpenDemo, onOpenPilot }: RoiCalculatorProps) {
                                 step={10000}
                                 value={inputs.subscriptionCostInr}
                                 onChange={(e) => updateField("subscriptionCostInr", Number(e.target.value))}
-                                className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-1.5 font-mono text-hi focus:border-accent focus:outline-none"
+                                className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-1.5 text-base sm:text-[13px] font-mono text-hi focus:border-accent focus:outline-none"
                               />
                             </label>
-                            <label className="space-y-1">
+                            <label className="flex flex-col justify-between space-y-1">
                               <span className="font-mono text-[10px] text-mid block">Maintenance / Yr (₹)</span>
                               <input
                                 type="number"
@@ -245,7 +245,7 @@ export function RoiCalculator({ onOpenDemo, onOpenPilot }: RoiCalculatorProps) {
                                 step={5000}
                                 value={inputs.maintenanceCostInr}
                                 onChange={(e) => updateField("maintenanceCostInr", Number(e.target.value))}
-                                className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-1.5 font-mono text-hi focus:border-accent focus:outline-none"
+                                className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-1.5 text-base sm:text-[13px] font-mono text-hi focus:border-accent focus:outline-none"
                               />
                             </label>
                           </div>
@@ -337,22 +337,22 @@ export function RoiCalculator({ onOpenDemo, onOpenPilot }: RoiCalculatorProps) {
                             </div>
 
                             {/* Action Banner inside Calculator */}
-                            <div className="card-bytune rounded-[22px] p-6 border border-white/10 bg-gradient-to-r from-accent/15 via-black/40 to-spotify/15 flex flex-col sm:flex-row items-center justify-between gap-4">
+                            <div className="card-bytune rounded-[22px] p-5 sm:p-6 border border-white/10 bg-gradient-to-r from-accent/15 via-black/40 to-spotify/15 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                               <div>
                                 <h4 className="font-display text-base font-semibold text-hi">
                                   Validate these estimates with a controlled department pilot
                                 </h4>
-                                <p className="text-[13px] text-mid">
+                                <p className="text-[13px] text-mid mt-1">
                                   Ongoing annual operating cost after Year 1: {formatInr(result.annualOperatingCostInr)}/yr (subscription + maintenance).
                                 </p>
                               </div>
 
-                              <div className="flex items-center gap-3 shrink-0">
+                              <div className="flex flex-col sm:flex-row w-full sm:w-auto items-stretch sm:items-center gap-2.5 sm:gap-3 shrink-0">
                                 {onOpenDemo && (
                                   <button
                                     type="button"
                                     onClick={onOpenDemo}
-                                    className="btn-pill-accent h-10 px-5 text-[13px] font-semibold flex items-center gap-1.5 cursor-pointer shadow-[0_0_18px_rgba(143,139,255,0.3)]"
+                                    className="btn-pill-accent w-full sm:w-auto h-10 px-5 text-[13px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer shadow-[0_0_18px_rgba(143,139,255,0.3)]"
                                   >
                                     <Sparkles className="h-3.5 w-3.5" />
                                     Book Demo
@@ -362,7 +362,7 @@ export function RoiCalculator({ onOpenDemo, onOpenPilot }: RoiCalculatorProps) {
                                   <button
                                     type="button"
                                     onClick={onOpenPilot}
-                                    className="btn-pill-glass h-10 px-4 text-[13px] font-medium border border-white/15 bg-white/[0.05] hover:bg-white/[0.1] text-hi cursor-pointer"
+                                    className="btn-pill-glass w-full sm:w-auto h-10 px-4 text-[13px] font-medium flex items-center justify-center border border-white/15 bg-white/[0.05] hover:bg-white/[0.1] text-hi cursor-pointer"
                                   >
                                     Apply for Pilot
                                   </button>
