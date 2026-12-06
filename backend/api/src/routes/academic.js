@@ -388,6 +388,26 @@ router.post('/timetable', authenticate, requireRole(['admin', 'teacher', 'super_
       if (!tenant.isSuperAdmin && !isSameTenant(tenant, teacherDoc)) {
         return res.status(403).json({ detail: 'Forbidden: Cannot assign faculty from another institution.' });
       }
+      if (tenant.collegeId) {
+        const FacultyAvailability = require('../models/FacultyAvailability');
+        const { parseTimeSlotRange, timeRangesOverlap } = require('../modules/faculty/faculty.helpers');
+        const avail = await FacultyAvailability.findOne({ college_id: tenant.collegeId, faculty_user_id: teacherDoc._id }).lean();
+        if (avail) {
+          const dayPrefix = String(cleanDay).slice(0, 3).toLowerCase();
+          if ((avail.working_days || []).length > 0 && !avail.working_days.some((d) => String(d).slice(0, 3).toLowerCase() === dayPrefix)) {
+            return res.status(409).json({ detail: `Faculty ${cleanTeacher} is unavailable on ${cleanDay} per configured availability schedule.` });
+          }
+          const slotR = parseTimeSlotRange(cleanTime);
+          for (const unav of avail.unavailable_slots || []) {
+            if (String(unav.day).slice(0, 3).toLowerCase() === dayPrefix) {
+              const uR = parseTimeSlotRange(`${unav.start_time}-${unav.end_time}`);
+              if (timeRangesOverlap(slotR.startMinutes, slotR.endMinutes, uR.startMinutes, uR.endMinutes)) {
+                return res.status(409).json({ detail: `Requested time ${cleanTime} conflicts with faculty unavailable window (${unav.start_time}-${unav.end_time}).` });
+              }
+            }
+          }
+        }
+      }
     }
 
     if (cleanRoom && tenant.collegeId) {

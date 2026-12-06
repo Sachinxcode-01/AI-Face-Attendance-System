@@ -196,6 +196,51 @@ function registerAcademicTools(registry) {
       };
     },
   });
+
+  registry.register({
+    name: 'get_faculty_workload_summary',
+    description: 'Read authorised faculty teaching assignments, scheduled workload hours, and active substitutions (read-only).',
+    allowedRoles: ['teacher', 'hod', 'principal', 'management', 'admin'],
+    schema: z.object({
+      facultyEmail: z.string().email().optional(),
+    }),
+    async execute(args, authCtx) {
+      if (mongoose.connection.readyState !== 1) return { available: false };
+      const User = require('../../../models/User');
+      const FacultyTeachingAssignment = require('../../../models/FacultyTeachingAssignment');
+      const FacultySubstitution = require('../../../models/FacultySubstitution');
+      const { calculateFacultyWorkload } = require('../../faculty/faculty.workload');
+
+      const role = String(authCtx.userRole || 'teacher').toLowerCase();
+      let targetEmail = authCtx.userEmail.toLowerCase();
+      if (['hod', 'principal', 'management', 'admin'].includes(role) && args.facultyEmail) {
+        targetEmail = args.facultyEmail.toLowerCase();
+      }
+
+      const fac = await User.findOne({ email: targetEmail, role: { $in: ['teacher', 'hod'] } }, '_id email full_name college_id department').lean();
+      if (!fac) return { available: false, reason: 'Faculty member not found.' };
+
+      const caller = await User.findOne({ email: authCtx.userEmail.toLowerCase() }, 'college_id').lean();
+      if (caller?.college_id && fac.college_id && String(caller.college_id) !== String(fac.college_id)) {
+        return { available: false, reason: 'Cross-institution access denied.' };
+      }
+
+      const tenant = { collegeId: fac.college_id || caller?.college_id };
+      const [assigns, subs, wlRes] = await Promise.all([
+        FacultyTeachingAssignment.find({ faculty_user_id: fac._id, status: 'active' }, 'subject_name section_name responsibility weekly_hours').lean(),
+        FacultySubstitution.find({ substitute_faculty_id: fac._id, status: { $in: ['approved', 'scheduled', 'active'] } }, 'subject_name substitute_date start_time end_time').lean(),
+        calculateFacultyWorkload(tenant, fac._id.toString()).catch(() => null),
+      ]);
+
+      return {
+        available: true,
+        faculty: { email: fac.email, full_name: fac.full_name, department: fac.department || null },
+        active_assignments: assigns,
+        active_substitutions: subs,
+        workload: wlRes?.status === 200 ? wlRes.body.workload : null,
+      };
+    },
+  });
 }
 
 module.exports = { registerAcademicTools };

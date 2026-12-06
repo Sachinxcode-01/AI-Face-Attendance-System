@@ -284,6 +284,53 @@ for (const eventName of enrolmentLifecycleEvents) {
     }).catch(() => { });
   });
 }
+
+  const facultyLifecycleEvents = [
+    DOMAIN_EVENTS.FACULTY_DEPARTMENT_ASSIGNED,
+    DOMAIN_EVENTS.FACULTY_DEPARTMENT_TRANSFERRED,
+    DOMAIN_EVENTS.FACULTY_SUBJECT_ELIGIBILITY_UPDATED,
+    DOMAIN_EVENTS.FACULTY_ASSIGNMENT_CREATED,
+    DOMAIN_EVENTS.FACULTY_ASSIGNMENT_UPDATED,
+    DOMAIN_EVENTS.FACULTY_ASSIGNMENT_ACTIVATED,
+    DOMAIN_EVENTS.FACULTY_ASSIGNMENT_REVOKED,
+    DOMAIN_EVENTS.FACULTY_ASSIGNMENT_COMPLETED,
+    DOMAIN_EVENTS.FACULTY_ASSIGNMENT_ARCHIVED,
+    DOMAIN_EVENTS.FACULTY_COORDINATOR_ASSIGNED,
+    DOMAIN_EVENTS.FACULTY_HOD_ASSIGNED,
+    DOMAIN_EVENTS.FACULTY_AVAILABILITY_UPDATED,
+    DOMAIN_EVENTS.FACULTY_WORKLOAD_POLICY_UPDATED,
+    DOMAIN_EVENTS.FACULTY_SUBSTITUTE_ASSIGNED,
+    DOMAIN_EVENTS.FACULTY_SUBSTITUTE_CANCELLED,
+    DOMAIN_EVENTS.FACULTY_SUBSTITUTE_COMPLETED,
+    DOMAIN_EVENTS.FACULTY_TEMPORARY_ACTIVATED,
+    DOMAIN_EVENTS.FACULTY_REPLACEMENT_COMPLETED,
+  ];
+  for (const eventName of facultyLifecycleEvents) {
+    eventBus.on(eventName, (evt) => {
+      const p = evt.payload || {};
+      cache.invalidate('t:');
+      invalidateUserScope(p.targetEmails);
+      for (const email of p.targetEmails || []) {
+        notificationService.sendPersonalMessage(email, {
+          type: eventName,
+          eventId: p.eventId,
+          collegeId: p.collegeId,
+          resourceType: p.resourceType,
+          resourceId: p.resourceId,
+          summary: p.summary,
+          timestamp: evt.timestamp,
+        }).catch(() => { });
+      }
+      notificationService.broadcastLiveLogs({
+        type: eventName,
+        eventId: p.eventId,
+        collegeId: p.collegeId,
+        resourceType: p.resourceType,
+        resourceId: p.resourceId,
+        timestamp: evt.timestamp,
+      }).catch(() => { });
+    });
+  }
 }
 
 module.exports = {

@@ -730,6 +730,9 @@ router.post('/students/promote', authenticate, requireRole(['admin', 'super_admi
 // Mount Student Enrolment & Academic Progression v1 sub-router
 router.use('/enrolment', require('../api/v1/admin/enrolment'));
 
+// Mount Faculty Assignment & Workload v1 sub-router
+router.use('/faculty', require('../api/v1/admin/faculty'));
+
 // Mount extended Admin Operations sub-router
 const adminOperationsRouter = require('./adminOperations');
 router.use('/', adminOperationsRouter);

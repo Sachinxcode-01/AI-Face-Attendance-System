@@ -13,6 +13,7 @@ const { authenticate, requireRole } = require('../middleware/auth');
 const { trackJob } = require('../utils/jobTracker');
 const { issueAttendanceQrToken, isSessionAcceptingQr } = require('../utils/attendanceQr');
 const { transitionSessionState, computeRemainingSeconds, getEffectiveSessionStatus } = require('../services/teacherService');
+const { evaluateFacultySessionAuthority } = require('../modules/faculty/faculty.authorization');
 const reportInternalError = require('../utils/httpError');
 const { resolveAdminTenant, isSameTenant } = require('../utils/tenantScope');
 
@@ -62,10 +63,18 @@ router.post('/start', authenticate, requireRole(['teacher', 'admin', 'super_admi
         email: { $regex: new RegExp(`^${teacherEmail.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') },
         role: { $in: ['teacher', 'hod', 'principal', 'admin', 'super_admin'] }
       },
-      'email role college_id college department academic_year'
+      'email role account_status college_id college department academic_year'
     ).lean();
     if (!teacherUser) {
       return res.status(404).json({ detail: 'Teacher account not found.' });
+    }
+    const authRes = await evaluateFacultySessionAuthority({
+      teacherUser,
+      subject,
+      section: typeof req.body.section === 'string' ? req.body.section.trim() : undefined,
+    });
+    if (!authRes.allowed) {
+      return res.status(authRes.status || 403).json({ detail: authRes.detail });
     }
 
     const requestedStatus = ['scheduled', 'ready', 'active'].includes(String(req.body.status || '').toLowerCase())

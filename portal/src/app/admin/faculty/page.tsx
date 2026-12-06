@@ -9,11 +9,13 @@ import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
 import { AdminTable, AdminColumn } from '@/features/admin/shared/AdminTable';
 import { DependencyModal } from '@/features/admin/shared/DependencyModal';
+import { FacultyConsole, FacultyTab } from '@/features/admin/faculty/components/faculty-console';
 import { api } from '@/lib/api';
 import { UserPlus, Link2, Unlink, Pencil, BookOpen, Mail, Archive, RotateCcw, Trash2, ShieldCheck } from 'lucide-react';
 
 export default function AdminFacultyParentsPage() {
-  const [tab, setTab] = useState<'faculty' | 'parents'>('faculty');
+  const [tab, setTab] = useState<FacultyTab>('faculty');
+  const [historyFacultyId, setHistoryFacultyId] = useState<string | null>(null);
   const [faculty, setFaculty] = useState<any[]>([]);
   const [facTotal, setFacTotal] = useState(0);
   const [facPage, setFacPage] = useState(1);
@@ -267,6 +269,9 @@ export default function AdminFacultyParentsPage() {
       align: 'right',
       render: (f) => (
         <div className="inline-flex flex-wrap justify-end gap-1">
+          <button onClick={() => setHistoryFacultyId(f.id)} className="rounded bg-white/5 px-2 py-1 text-gray-200 hover:bg-white/10" title="360 Workload & Assignment History">
+            <ShieldCheck className="h-3.5 w-3.5 inline" />
+          </button>
           <button onClick={() => openAssignModal(f)} className="rounded bg-white/5 px-2 py-1 text-indigo-300 hover:bg-white/10" title="Assign Subjects & Workload">
             <BookOpen className="h-3.5 w-3.5 inline" />
           </button>
@@ -364,127 +369,133 @@ export default function AdminFacultyParentsPage() {
         </div>
       )}
 
-      <div className="mb-6 flex flex-wrap gap-2">
-        <Button variant={tab === 'faculty' ? 'primary' : 'secondary'} onClick={() => setTab('faculty')}>Faculty ({facTotal})</Button>
-        <Button variant={tab === 'parents' ? 'primary' : 'secondary'} onClick={() => setTab('parents')}>Parents &amp; Guardians ({parents.length})</Button>
-      </div>
+      <FacultyConsole
+        activeTab={tab}
+        onTabChange={setTab}
+        facCount={facTotal}
+        parCount={parents.length}
+        onNotice={(m) => { setNotice(m); setError(''); }}
+        onError={(m) => setError(m)}
+        inspectedFacultyId={historyFacultyId}
+        onInspectFaculty={setHistoryFacultyId}
+      >
+        {tab === 'faculty' ? (
+          <AdminTable
+            columns={facColumns}
+            rows={faculty}
+            rowKey={(f) => f.id}
+            loading={loading}
+            search={facSearch}
+            onSearch={setFacSearch}
+            searchPlaceholder="Search faculty by name or email..."
+            filters={[
+              {
+                key: 'status',
+                label: 'Status',
+                value: facStatus,
+                onChange: setFacStatus,
+                options: [
+                  { label: 'All Statuses', value: 'all' },
+                  { label: 'Active', value: 'active' },
+                  { label: 'Suspended', value: 'suspended' },
+                  { label: 'Archived', value: 'archived' },
+                ],
+              },
+            ]}
+            total={facTotal}
+            page={facPage}
+            limit={25}
+            onPageChange={setFacPage}
+          />
+        ) : (
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <Card>
+                <h3 className="font-display text-sm font-bold text-white mb-3">Link Verified Guardian to Student</h3>
+                <form onSubmit={handleLinkParent} className="space-y-2.5 text-xs">
+                  <input required type="email" placeholder="Parent Email" value={linkParentEmail} onChange={(e) => setLinkParentEmail(e.target.value)} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+                  <input required type="email" placeholder="Student Email" value={linkStudentEmail} onChange={(e) => setLinkStudentEmail(e.target.value)} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+                  <select value={linkRelType} onChange={(e) => setLinkRelType(e.target.value)} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white">
+                    <option value="legal_guardian">Legal Guardian</option>
+                    <option value="father">Father</option>
+                    <option value="mother">Mother</option>
+                    <option value="authorized_guardian">Authorized Guardian</option>
+                  </select>
+                  <Button type="submit"><Link2 className="h-4 w-4" /> Link Verified Account</Button>
+                </form>
+              </Card>
 
-      {tab === 'faculty' ? (
-        <AdminTable
-          columns={facColumns}
-          rows={faculty}
-          rowKey={(f) => f.id}
-          loading={loading}
-          search={facSearch}
-          onSearch={setFacSearch}
-          searchPlaceholder="Search faculty by name or email..."
-          filters={[
-            {
-              key: 'status',
-              label: 'Status',
-              value: facStatus,
-              onChange: setFacStatus,
-              options: [
-                { label: 'All Statuses', value: 'all' },
-                { label: 'Active', value: 'active' },
-                { label: 'Suspended', value: 'suspended' },
-                { label: 'Archived', value: 'archived' },
-              ],
-            },
-          ]}
-          total={facTotal}
-          page={facPage}
-          limit={25}
-          onPageChange={setFacPage}
-        />
-      ) : (
-        <div className="space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Card>
-              <h3 className="font-display text-sm font-bold text-white mb-3">Link Verified Guardian to Student</h3>
-              <form onSubmit={handleLinkParent} className="space-y-2.5 text-xs">
-                <input required type="email" placeholder="Parent Email" value={linkParentEmail} onChange={(e) => setLinkParentEmail(e.target.value)} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-                <input required type="email" placeholder="Student Email" value={linkStudentEmail} onChange={(e) => setLinkStudentEmail(e.target.value)} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-                <select value={linkRelType} onChange={(e) => setLinkRelType(e.target.value)} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white">
-                  <option value="legal_guardian">Legal Guardian</option>
-                  <option value="father">Father</option>
-                  <option value="mother">Mother</option>
-                  <option value="authorized_guardian">Authorized Guardian</option>
-                </select>
-                <Button type="submit"><Link2 className="h-4 w-4" /> Link Verified Account</Button>
-              </form>
-            </Card>
-
-            <Card>
-              <h3 className="font-display text-sm font-bold text-white mb-3">Issue Single-Use Guardian Invitation</h3>
-              <form onSubmit={handleInviteParent} className="space-y-2.5 text-xs">
-                <input required type="email" placeholder="Student Email" value={inviteStudentEmail} onChange={(e) => setInviteStudentEmail(e.target.value)} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-                <input type="email" placeholder="Intended Parent Email (optional)" value={inviteParentEmail} onChange={(e) => setInviteParentEmail(e.target.value)} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-                <Button type="submit" variant="secondary"><Mail className="h-4 w-4" /> Generate Invitation Code</Button>
-              </form>
-            </Card>
-          </div>
-
-          <Card>
-            <h3 className="font-display text-sm font-bold text-white mb-3">Guardian Relationships &amp; Verification Queue ({relationships.length})</h3>
-            <div className="space-y-2.5 text-xs">
-              {relationships.length === 0 ? (
-                <p className="text-faint">No explicit guardian relationship records yet.</p>
-              ) : relationships.map((r) => (
-                <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/5 bg-white/[0.02] p-3">
-                  <div>
-                    <p className="font-semibold text-white">{r.parent_email} → {r.student_email}</p>
-                    <p className="text-[11px] text-faint uppercase font-mono">{r.relationship_type} • {r.verification_method}</p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <Badge tone={r.status === 'active' ? 'success' : r.status === 'pending_approval' ? 'warning' : 'danger'}>{r.status}</Badge>
-                    {r.status !== 'active' && (
-                      <button onClick={() => handleRelAction(r.id, r.status === 'suspended' ? 'restore' : 'approve')} className="rounded bg-emerald-500/15 px-2 py-1 text-emerald-300">
-                        {r.status === 'suspended' ? 'Restore' : 'Approve'}
-                      </button>
-                    )}
-                    {r.status === 'active' && (
-                      <>
-                        <button onClick={() => { setPermRel(r); setPermFlags(r.permissions || {}); }} className="rounded bg-white/5 px-2 py-1 text-accent" title="Permissions">
-                          <ShieldCheck className="h-3.5 w-3.5 inline" />
-                        </button>
-                        <button onClick={() => handleRelAction(r.id, 'suspend')} className="rounded bg-amber-500/15 px-2 py-1 text-amber-300">Suspend</button>
-                      </>
-                    )}
-                    {r.status !== 'revoked' && (
-                      <button onClick={() => handleRelAction(r.id, 'revoke')} className="rounded bg-red-500/15 px-2 py-1 text-red-300">Revoke</button>
-                    )}
-                  </div>
-                </div>
-              ))}
+              <Card>
+                <h3 className="font-display text-sm font-bold text-white mb-3">Issue Single-Use Guardian Invitation</h3>
+                <form onSubmit={handleInviteParent} className="space-y-2.5 text-xs">
+                  <input required type="email" placeholder="Student Email" value={inviteStudentEmail} onChange={(e) => setInviteStudentEmail(e.target.value)} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+                  <input type="email" placeholder="Intended Parent Email (optional)" value={inviteParentEmail} onChange={(e) => setInviteParentEmail(e.target.value)} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+                  <Button type="submit" variant="secondary"><Mail className="h-4 w-4" /> Generate Invitation Code</Button>
+                </form>
+              </Card>
             </div>
-          </Card>
 
-          <Card>
-            <h3 className="font-display text-sm font-bold text-white mb-3">Registered Guardian Accounts ({parents.length})</h3>
-            <div className="space-y-3 text-xs">
-              {parents.map((p) => (
-                <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/5 bg-white/[0.02] p-3">
-                  <div>
-                    <p className="font-semibold text-white">{p.full_name} <span className="text-faint font-normal">({p.email})</span></p>
-                    <div className="mt-1 flex flex-wrap gap-2">
-                      {(p.children || []).map((c: string) => (
-                        <span key={c} className="inline-flex items-center gap-1 rounded-full bg-white/5 px-2.5 py-0.5 text-[11px] text-accent">
-                          {c}
-                          <button onClick={() => handleUnlink(p.email, c)} title="Revoke link" className="text-red-400 hover:text-red-300">
-                            <Unlink className="h-3 w-3" />
+            <Card>
+              <h3 className="font-display text-sm font-bold text-white mb-3">Guardian Relationships &amp; Verification Queue ({relationships.length})</h3>
+              <div className="space-y-2.5 text-xs">
+                {relationships.length === 0 ? (
+                  <p className="text-faint">No explicit guardian relationship records yet.</p>
+                ) : relationships.map((r) => (
+                  <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/5 bg-white/[0.02] p-3">
+                    <div>
+                      <p className="font-semibold text-white">{r.parent_email} → {r.student_email}</p>
+                      <p className="text-[11px] text-faint uppercase font-mono">{r.relationship_type} • {r.verification_method}</p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Badge tone={r.status === 'active' ? 'success' : r.status === 'pending_approval' ? 'warning' : 'danger'}>{r.status}</Badge>
+                      {r.status !== 'active' && (
+                        <button onClick={() => handleRelAction(r.id, r.status === 'suspended' ? 'restore' : 'approve')} className="rounded bg-emerald-500/15 px-2 py-1 text-emerald-300">
+                          {r.status === 'suspended' ? 'Restore' : 'Approve'}
+                        </button>
+                      )}
+                      {r.status === 'active' && (
+                        <>
+                          <button onClick={() => { setPermRel(r); setPermFlags(r.permissions || {}); }} className="rounded bg-white/5 px-2 py-1 text-accent" title="Permissions">
+                            <ShieldCheck className="h-3.5 w-3.5 inline" />
                           </button>
-                        </span>
-                      ))}
+                          <button onClick={() => handleRelAction(r.id, 'suspend')} className="rounded bg-amber-500/15 px-2 py-1 text-amber-300">Suspend</button>
+                        </>
+                      )}
+                      {r.status !== 'revoked' && (
+                        <button onClick={() => handleRelAction(r.id, 'revoke')} className="rounded bg-red-500/15 px-2 py-1 text-red-300">Revoke</button>
+                      )}
                     </div>
                   </div>
-                  <Badge tone={p.account_status === 'active' ? 'success' : 'danger'}>{p.account_status || 'active'}</Badge>
-                </div>
-              ))}
-            </div>
-          </Card>
-        </div>
-      )}
+                ))}
+              </div>
+            </Card>
+
+            <Card>
+              <h3 className="font-display text-sm font-bold text-white mb-3">Registered Guardian Accounts ({parents.length})</h3>
+              <div className="space-y-3 text-xs">
+                {parents.map((p) => (
+                  <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/5 bg-white/[0.02] p-3">
+                    <div>
+                      <p className="font-semibold text-white">{p.full_name} <span className="text-faint font-normal">({p.email})</span></p>
+                      <div className="mt-1 flex flex-wrap gap-2">
+                        {(p.children || []).map((c: string) => (
+                          <span key={c} className="inline-flex items-center gap-1 rounded-full bg-white/5 px-2.5 py-0.5 text-[11px] text-accent">
+                            {c}
+                            <button onClick={() => handleUnlink(p.email, c)} title="Revoke link" className="text-red-400 hover:text-red-300">
+                              <Unlink className="h-3 w-3" />
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                    <Badge tone={p.account_status === 'active' ? 'success' : 'danger'}>{p.account_status || 'active'}</Badge>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          </div>
+        )}
+      </FacultyConsole>
 
       {/* Register Faculty Modal */}
       <Modal open={showAddFaculty} onClose={() => setShowAddFaculty(false)} title="Register Faculty Member">

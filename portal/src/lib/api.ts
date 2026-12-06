@@ -1032,6 +1032,223 @@ export const api = {
       update: (data: Record<string, unknown>) =>
         apiFetch<any>('/management/settings', { method: 'PUT', body: JSON.stringify(data) }),
     },
+    enrolmentV1: {
+      dashboard: () => apiFetch<any>('/management/enrolment/dashboard'),
+      validation: () => apiFetch<any>('/management/enrolment/validation'),
+      studentHistory: (studentId: string) =>
+        apiFetch<any>(`/management/enrolment/students/${encodeURIComponent(studentId)}/history`),
+      studentSubjects: (studentId: string, enrolmentId?: string) => {
+        const qs = enrolmentId ? `?enrolment_id=${encodeURIComponent(enrolmentId)}` : '';
+        return apiFetch<any>(`/management/enrolment/students/${encodeURIComponent(studentId)}/subjects${qs}`);
+      },
+      offerings: (params: Record<string, string | number> = {}) => {
+        const qs = new URLSearchParams(Object.entries(params).reduce<Record<string, string>>((a, [k, v]) => {
+          if (v !== undefined && v !== null && v !== '' && v !== 'all') a[k] = String(v);
+          return a;
+        }, {})).toString();
+        return apiFetch<any>(`/management/enrolment/offerings${qs ? `?${qs}` : ''}`);
+      },
+      registerSubject: (studentId: string, data: Record<string, unknown>) =>
+        apiFetch<any>(`/management/enrolment/students/${encodeURIComponent(studentId)}/register-subject`, { method: 'POST', body: JSON.stringify(data) }),
+      endRegistration: (id: string, data: Record<string, unknown> = {}) =>
+        apiFetch<any>(`/management/enrolment/registrations/${encodeURIComponent(id)}/end`, { method: 'POST', body: JSON.stringify(data) }),
+      assignSection: (studentId: string, data: Record<string, unknown>) =>
+        apiFetch<any>(`/management/enrolment/students/${encodeURIComponent(studentId)}/assign-section`, { method: 'POST', body: JSON.stringify(data) }),
+      withdraw: (studentId: string, data: Record<string, unknown> = {}) =>
+        apiFetch<any>(`/management/enrolment/students/${encodeURIComponent(studentId)}/withdraw`, { method: 'POST', body: JSON.stringify(data) }),
+      academicBreak: (studentId: string, data: Record<string, unknown> = {}) =>
+        apiFetch<any>(`/management/enrolment/students/${encodeURIComponent(studentId)}/break`, { method: 'POST', body: JSON.stringify(data) }),
+      readmit: (studentId: string, data: Record<string, unknown> = {}) =>
+        apiFetch<any>(`/management/enrolment/students/${encodeURIComponent(studentId)}/readmit`, { method: 'POST', body: JSON.stringify(data) }),
+      importTemplate: () => apiDownload('/management/enrolment/import/template', 'enrolment_import_template.csv'),
+      importPreview: (rows: Record<string, unknown>[]) =>
+        apiFetch<any>('/management/enrolment/import/preview', { method: 'POST', body: JSON.stringify({ rows }) }),
+      importConfirm: (rows: Record<string, unknown>[]) =>
+        apiFetch<any>('/management/enrolment/import/confirm', { method: 'POST', body: JSON.stringify({ rows }) }),
+      admissions: {
+        list: (params: Record<string, string | number> = {}) => {
+          const qs = new URLSearchParams(Object.entries(params).reduce<Record<string, string>>((a, [k, v]) => {
+            if (v !== undefined && v !== null && v !== '' && (k === 'q' || v !== 'all')) a[k] = String(v);
+            return a;
+          }, {})).toString();
+          return apiFetch<any>(`/management/enrolment/admissions${qs ? `?${qs}` : ''}`);
+        },
+        create: (data: Record<string, unknown>) =>
+          apiFetch<any>('/management/enrolment/admissions', { method: 'POST', body: JSON.stringify(data) }),
+        action: (id: string, act: string, data: Record<string, unknown> = {}) =>
+          apiFetch<any>(`/management/enrolment/admissions/${encodeURIComponent(id)}/${encodeURIComponent(act)}`, { method: 'POST', body: JSON.stringify(data) }),
+        exportCsv: () => apiDownload('/management/enrolment/admissions/export', 'admissions.csv'),
+      },
+      enrolments: {
+        list: (params: Record<string, string | number> = {}) => {
+          const qs = new URLSearchParams(Object.entries(params).reduce<Record<string, string>>((a, [k, v]) => {
+            if (v !== undefined && v !== null && v !== '' && (k === 'q' || v !== 'all')) a[k] = String(v);
+            return a;
+          }, {})).toString();
+          return apiFetch<any>(`/management/enrolment/enrolments${qs ? `?${qs}` : ''}`);
+        },
+        create: (data: Record<string, unknown>) =>
+          apiFetch<any>('/management/enrolment/enrolments', { method: 'POST', body: JSON.stringify(data) }),
+        action: (id: string, act: string, data: Record<string, unknown> = {}) =>
+          apiFetch<any>(`/management/enrolment/enrolments/${encodeURIComponent(id)}/${encodeURIComponent(act)}`, { method: 'POST', body: JSON.stringify(data) }),
+        exportCsv: (status = '') => {
+          const qs = status && status !== 'all' ? `?status=${encodeURIComponent(status)}` : '';
+          return apiDownload(`/management/enrolment/enrolments/export${qs}`, 'academic_enrolments.csv');
+        },
+      },
+      identifiers: {
+        policy: () => apiFetch<any>('/management/enrolment/identifiers/policy'),
+        updatePolicy: (data: Record<string, unknown>) =>
+          apiFetch<any>('/management/enrolment/identifiers/policy', { method: 'PATCH', body: JSON.stringify(data) }),
+        history: (params: Record<string, string | number> = {}) => {
+          const qs = new URLSearchParams(Object.entries(params).reduce<Record<string, string>>((a, [k, v]) => {
+            if (v !== undefined && v !== null && v !== '' && v !== 'all') a[k] = String(v);
+            return a;
+          }, {})).toString();
+          return apiFetch<any>(`/management/enrolment/identifiers/history${qs ? `?${qs}` : ''}`);
+        },
+        preview: (data: Record<string, unknown>) =>
+          apiFetch<any>('/management/enrolment/identifiers/preview', { method: 'POST', body: JSON.stringify(data) }),
+        assign: (data: Record<string, unknown>) =>
+          apiFetch<any>('/management/enrolment/identifiers/assign', { method: 'POST', body: JSON.stringify(data) }),
+        bulkAllocate: (data: Record<string, unknown> = {}) =>
+          apiFetch<any>('/management/enrolment/identifiers/bulk-allocate', { method: 'POST', body: JSON.stringify(data) }),
+        exportCsv: () => apiDownload('/management/enrolment/identifiers/export', 'student_identifiers.csv'),
+      },
+      holds: {
+        list: (params: Record<string, string> = {}) => {
+          const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v && v !== 'all')).toString();
+          return apiFetch<any>(`/management/enrolment/holds${qs ? `?${qs}` : ''}`);
+        },
+        create: (data: Record<string, unknown>) =>
+          apiFetch<any>('/management/enrolment/holds', { method: 'POST', body: JSON.stringify(data) }),
+        action: (id: string, act: string, reasonOrData: string | Record<string, unknown> = '') =>
+          apiFetch<any>(`/management/enrolment/holds/${encodeURIComponent(id)}/${encodeURIComponent(act)}`, {
+            method: 'POST',
+            body: JSON.stringify(typeof reasonOrData === 'string' ? { reason: reasonOrData } : reasonOrData),
+          }),
+      },
+      completion: {
+        list: () => apiFetch<any>('/management/enrolment/completion'),
+        confirm: (data: Record<string, unknown>) =>
+          apiFetch<any>('/management/enrolment/completion/confirm', { method: 'POST', body: JSON.stringify(data) }),
+        exportCsv: () => apiDownload('/management/enrolment/completion/export', 'programme_completions.csv'),
+      },
+      transfers: {
+        list: (params: Record<string, string> = {}) => {
+          const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v && v !== 'all')).toString();
+          return apiFetch<any>(`/management/enrolment/transfers${qs ? `?${qs}` : ''}`);
+        },
+        preview: (data: Record<string, unknown>) =>
+          apiFetch<any>('/management/enrolment/transfers/preview', { method: 'POST', body: JSON.stringify(data) }),
+        confirm: (data: Record<string, unknown>) =>
+          apiFetch<any>('/management/enrolment/transfers/confirm', { method: 'POST', body: JSON.stringify(data) }),
+        action: (id: string, act: string, data: Record<string, unknown> = {}) =>
+          apiFetch<any>(`/management/enrolment/transfers/${encodeURIComponent(id)}/${encodeURIComponent(act)}`, { method: 'POST', body: JSON.stringify(data) }),
+      },
+      progression: {
+        list: (params: Record<string, string> = {}) => {
+          const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v && v !== 'all')).toString();
+          return apiFetch<any>(`/management/enrolment/progression${qs ? `?${qs}` : ''}`);
+        },
+        preview: (data: Record<string, unknown>) =>
+          apiFetch<any>('/management/enrolment/progression/preview', { method: 'POST', body: JSON.stringify(data) }),
+        confirm: (data: Record<string, unknown>) =>
+          apiFetch<any>('/management/enrolment/progression/confirm', { method: 'POST', body: JSON.stringify(data) }),
+        retry: (batchId: string) =>
+          apiFetch<any>(`/management/enrolment/progression/${encodeURIComponent(batchId)}/retry`, { method: 'POST' }),
+      },
+    },
+    facultyV1: {
+      dashboard: () => apiFetch<any>('/management/faculty/dashboard'),
+      conflicts: (params: Record<string, string> = {}) => {
+        const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v)).toString();
+        return apiFetch<any>(`/management/faculty/conflicts${qs ? `?${qs}` : ''}`);
+      },
+      recommendations: (data: Record<string, unknown>) =>
+        apiFetch<any>('/management/faculty/recommendations', { method: 'POST', body: JSON.stringify(data) }),
+      exportReport: (type: 'assignments' | 'workload' = 'assignments') =>
+        apiDownload(`/management/faculty/reports/export?type=${encodeURIComponent(type)}`, `faculty_${type}.csv`),
+      policies: {
+        list: () => apiFetch<any>('/management/faculty/policies'),
+        create: (data: Record<string, unknown>) =>
+          apiFetch<any>('/management/faculty/policies', { method: 'POST', body: JSON.stringify(data) }),
+        publish: (id: string) =>
+          apiFetch<any>(`/management/faculty/policies/${encodeURIComponent(id)}/publish`, { method: 'POST' }),
+      },
+      departments: {
+        list: (params: Record<string, string> = {}) => {
+          const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v && v !== 'all')).toString();
+          return apiFetch<any>(`/management/faculty/departments${qs ? `?${qs}` : ''}`);
+        },
+        assign: (facultyId: string, data: Record<string, unknown>) =>
+          apiFetch<any>(`/management/faculty/${encodeURIComponent(facultyId)}/departments`, { method: 'POST', body: JSON.stringify(data) }),
+        revoke: (id: string, reason = '') =>
+          apiFetch<any>(`/management/faculty/departments/${encodeURIComponent(id)}/revoke`, { method: 'POST', body: JSON.stringify({ reason }) }),
+      },
+      eligibility: {
+        list: (params: Record<string, string> = {}) => {
+          const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v && v !== 'all')).toString();
+          return apiFetch<any>(`/management/faculty/eligibility${qs ? `?${qs}` : ''}`);
+        },
+        grant: (facultyId: string, data: Record<string, unknown>) =>
+          apiFetch<any>(`/management/faculty/${encodeURIComponent(facultyId)}/eligibility`, { method: 'POST', body: JSON.stringify(data) }),
+        remove: (id: string) =>
+          apiFetch<any>(`/management/faculty/eligibility/${encodeURIComponent(id)}/remove`, { method: 'POST' }),
+      },
+      assignments: {
+        list: (params: Record<string, string | number> = {}) => {
+          const qs = new URLSearchParams(Object.entries(params).reduce<Record<string, string>>((a, [k, v]) => {
+            if (v !== undefined && v !== null && v !== '' && v !== 'all') a[k] = String(v);
+            return a;
+          }, {})).toString();
+          return apiFetch<any>(`/management/faculty/assignments${qs ? `?${qs}` : ''}`);
+        },
+        create: (facultyId: string, data: Record<string, unknown>) =>
+          apiFetch<any>(`/management/faculty/${encodeURIComponent(facultyId)}/assignments`, { method: 'POST', body: JSON.stringify(data) }),
+        bulkCreate: (items: Record<string, unknown>[]) =>
+          apiFetch<any>('/management/faculty/assignments/bulk', { method: 'POST', body: JSON.stringify({ items }) }),
+        dependencies: (id: string) =>
+          apiFetch<any>(`/management/faculty/assignments/${encodeURIComponent(id)}/dependencies`),
+        action: (id: string, act: string, data: Record<string, unknown> = {}) =>
+          apiFetch<any>(`/management/faculty/assignments/${encodeURIComponent(id)}/${encodeURIComponent(act)}`, { method: 'POST', body: JSON.stringify(data) }),
+        remove: (id: string) =>
+          apiFetch<any>(`/management/faculty/assignments/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+      },
+      substitutions: {
+        list: (params: Record<string, string> = {}) => {
+          const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v && v !== 'all')).toString();
+          return apiFetch<any>(`/management/faculty/substitutions${qs ? `?${qs}` : ''}`);
+        },
+        preview: (data: Record<string, unknown>) =>
+          apiFetch<any>('/management/faculty/substitutions/preview', { method: 'POST', body: JSON.stringify(data) }),
+        confirm: (data: Record<string, unknown>) =>
+          apiFetch<any>('/management/faculty/substitutions/confirm', { method: 'POST', body: JSON.stringify(data) }),
+        action: (id: string, act: string, data: Record<string, unknown> = {}) =>
+          apiFetch<any>(`/management/faculty/substitutions/${encodeURIComponent(id)}/${encodeURIComponent(act)}`, { method: 'POST', body: JSON.stringify(data) }),
+      },
+      transfers: {
+        list: () => apiFetch<any>('/management/faculty/transfers'),
+        preview: (data: Record<string, unknown>) =>
+          apiFetch<any>('/management/faculty/transfers/preview', { method: 'POST', body: JSON.stringify(data) }),
+        confirm: (data: Record<string, unknown>) =>
+          apiFetch<any>('/management/faculty/transfers/confirm', { method: 'POST', body: JSON.stringify(data) }),
+      },
+      workload: (facultyId: string) =>
+        apiFetch<any>(`/management/faculty/${encodeURIComponent(facultyId)}/workload`),
+      availability: {
+        get: (facultyId: string) => apiFetch<any>(`/management/faculty/${encodeURIComponent(facultyId)}/availability`),
+        save: (facultyId: string, data: Record<string, unknown>) =>
+          apiFetch<any>(`/management/faculty/${encodeURIComponent(facultyId)}/availability`, { method: 'PUT', body: JSON.stringify(data) }),
+      },
+      history: (facultyId: string) =>
+        apiFetch<any>(`/management/faculty/${encodeURIComponent(facultyId)}/history`),
+      importTemplate: () => apiDownload('/management/faculty/import/template', 'smartface_faculty_assignments_template.csv'),
+      importPreview: (rows: Record<string, unknown>[]) =>
+        apiFetch<any>('/management/faculty/import/preview', { method: 'POST', body: JSON.stringify({ rows }) }),
+      importConfirm: (rows: Record<string, unknown>[]) =>
+        apiFetch<any>('/management/faculty/import/confirm', { method: 'POST', body: JSON.stringify({ rows }) }),
+    },
     riskCritical: () => apiFetch<any>('/management/risk/critical'),
     healthScore: () => apiFetch<any>('/management/health-score'),
     principalSummary: () => apiFetch<any>('/management/principal/summary'),

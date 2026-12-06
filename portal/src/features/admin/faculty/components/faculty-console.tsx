@@ -1,0 +1,118 @@
+'use client';
+
+import React, { useState, useEffect, useCallback } from 'react';
+import { FacultyDashboardPanel } from './faculty-dashboard';
+import { AssignmentsPanel } from './assignments-panel';
+import { SubstitutesTransfersPanel } from './substitutes-transfers-panel';
+import { FacultyHistoryModal } from './faculty-history-modal';
+import { facultyApi } from '../api/faculty.api';
+
+export type FacultyTab =
+  | 'faculty'
+  | 'parents'
+  | 'workload_dashboard'
+  | 'assignments'
+  | 'substitutes';
+
+interface Props {
+  activeTab: FacultyTab;
+  onTabChange: (tab: FacultyTab) => void;
+  facCount: number;
+  parCount: number;
+  onNotice: (msg: string) => void;
+  onError: (msg: string) => void;
+  inspectedFacultyId: string | null;
+  onInspectFaculty: (id: string | null) => void;
+  children: React.ReactNode;
+}
+
+export function FacultyConsole({
+  activeTab,
+  onTabChange,
+  facCount,
+  parCount,
+  onNotice,
+  onError,
+  inspectedFacultyId,
+  onInspectFaculty,
+  children,
+}: Props) {
+  const [metrics, setMetrics] = useState<Record<string, any>>({});
+  const [conflicts, setConflicts] = useState<any[]>([]);
+  const [dashLoading, setDashLoading] = useState(false);
+
+  const loadDashboard = useCallback(async () => {
+    setDashLoading(true);
+    try {
+      const [dRes, cRes] = await Promise.all([
+        facultyApi.dashboard().catch(() => ({ metrics: {} })),
+        facultyApi.conflicts().catch(() => ({ conflicts: [] })),
+      ]);
+      setMetrics(dRes?.metrics || {});
+      setConflicts(cRes?.conflicts || []);
+    } finally {
+      setDashLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!['faculty', 'parents'].includes(activeTab)) loadDashboard();
+  }, [activeTab, loadDashboard]);
+
+  const TABS: Array<{ id: FacultyTab; label: string }> = [
+    { id: 'faculty', label: `Faculty (${facCount})` },
+    { id: 'parents', label: `Parents & Guardians (${parCount})` },
+    { id: 'workload_dashboard', label: 'Workload & Conflicts' },
+    { id: 'assignments', label: 'Assignments & Offerings' },
+    { id: 'substitutes', label: 'Substitutes, Dept & Policies' },
+  ];
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap gap-2">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => onTabChange(t.id)}
+            className={`rounded-xl px-3 py-1.5 text-xs font-medium transition ${
+              activeTab === t.id
+                ? 'bg-accent/20 text-accent border border-accent/40'
+                : 'bg-white/5 text-faint hover:bg-white/10 hover:text-white'
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {['faculty', 'parents'].includes(activeTab) && children}
+      {activeTab === 'workload_dashboard' && (
+        <FacultyDashboardPanel
+          metrics={metrics}
+          conflicts={conflicts}
+          loading={dashLoading}
+          onRefresh={loadDashboard}
+          onNavigateTab={(t) => onTabChange(t as FacultyTab)}
+        />
+      )}
+      {activeTab === 'assignments' && (
+        <AssignmentsPanel
+          onNotice={onNotice}
+          onError={onError}
+          onRefreshDashboard={loadDashboard}
+          onInspectFaculty={(fid) => onInspectFaculty(fid)}
+        />
+      )}
+      {activeTab === 'substitutes' && (
+        <SubstitutesTransfersPanel
+          onNotice={onNotice}
+          onError={onError}
+          onRefreshDashboard={loadDashboard}
+        />
+      )}
+
+      <FacultyHistoryModal facultyId={inspectedFacultyId} onClose={() => onInspectFaculty(null)} />
+    </div>
+  );
+}
