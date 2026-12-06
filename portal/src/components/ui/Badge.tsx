@@ -50,9 +50,13 @@ export function statusTone(status: string): Tone {
     case 'down':
     case 'failed':
     case 'suspended':
+    case 'revoked':
       return 'danger';
     case 'late':
     case 'pending':
+    case 'pending_verification':
+    case 'pending_approval':
+    case 'invited':
     case 'warning':
     case 'degraded':
     case 'investigating':
@@ -72,6 +76,8 @@ export function statusTone(status: string): Tone {
       return 'info';
     case 'draft':
     case 'closed':
+    case 'archived':
+    case 'inactive':
       return 'neutral';
     default:
       return 'neutral';

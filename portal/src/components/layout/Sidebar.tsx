@@ -72,6 +72,7 @@ const NAV: Record<string, NavItem[]> = {
   ],
   admin: [
     { label: 'Command Centre', href: '/admin', icon: LayoutDashboard },
+    { label: 'User Management', href: '/admin/users', icon: UsersRound },
     { label: 'Students', href: '/admin/students', icon: UsersRound },
     { label: 'Faculty & Parents', href: '/admin/faculty', icon: UserRoundCheck },
     { label: 'Academics', href: '/admin/academics', icon: CalendarDays },
@@ -87,6 +88,7 @@ const NAV: Record<string, NavItem[]> = {
   super_admin: [
     { label: 'Super Admin Console', href: '/admin/super-admin', icon: Settings2 },
     { label: 'Admin Sentinel', href: '/admin', icon: LayoutDashboard },
+    { label: 'User Management', href: '/admin/users', icon: UsersRound },
     { label: 'Students', href: '/admin/students', icon: UsersRound },
     { label: 'Faculty & Parents', href: '/admin/faculty', icon: UserRoundCheck },
     { label: 'Security Sentinel', href: '/admin/security', icon: ShieldAlert },

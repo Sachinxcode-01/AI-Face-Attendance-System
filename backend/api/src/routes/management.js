@@ -492,389 +492,93 @@ router.get('/risk/critical', authenticate, requireRole(['hod', 'principal', 'man
   }
 });
 
+const usersModule = require('../modules/users');
+
 // ─── GET /management/users ────────────────────────────────────────
 router.get('/users', authenticate, requireRole(['admin', 'super_admin', 'hod', 'management', 'principal']), async (req, res) => {
   try {
-    const page = Math.max(1, parseInt(req.query.page) || 1);
-    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
-    const skip = (page - 1) * limit;
-
     const tenant = await resolveAdminTenant(req);
-    const query = buildTenantUserFilter(tenant);
-    if (req.query.role) {
-      if (typeof req.query.role !== 'string') {
-        return res.status(400).json({ detail: 'Invalid role filter.' });
-      }
-      query.role = req.query.role.toLowerCase();
-    }
-    if (req.query.account_status && typeof req.query.account_status === 'string') {
-      query.account_status = req.query.account_status.toLowerCase();
-    }
+    const queryParams = { ...req.query };
     if (req.userRole?.toLowerCase() === 'hod') {
       const staff = await User.findOne({ email: req.userEmail }, 'department').lean();
-      if (!staff?.department) {
-        return res.status(403).json({ detail: 'HOD department is not configured.' });
-      }
-      query.department = staff.department;
-    } else if (req.query.department) {
-      query.department = req.query.department;
+      if (!staff?.department) return res.status(403).json({ detail: 'HOD department is not configured.' });
+      queryParams.department = staff.department;
     }
-
     if (req.query.college !== undefined && tenant.isSuperAdmin) {
-      if (typeof req.query.college !== 'string') {
-        return res.status(400).json({ detail: 'Invalid college filter.' });
-      }
-      query.college = req.query.college.trim();
+      if (typeof req.query.college !== 'string') return res.status(400).json({ detail: 'Invalid college filter.' });
     }
-
-    const searchParam = req.query.q !== undefined ? req.query.q : req.query.search;
-    if (searchParam !== undefined) {
-      if (typeof searchParam !== 'string') {
-        return res.status(400).json({ detail: 'Invalid search query.' });
-      }
-      const trimmedQ = searchParam.trim();
-      if (trimmedQ) {
-        const escapedQ = trimmedQ.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        const searchRegex = new RegExp(escapedQ, 'i');
-        query.$and = query.$and || [];
-        query.$and.push({
-          $or: [
-            { full_name: searchRegex },
-            { email: searchRegex },
-            { student_id: searchRegex },
-            { usn: searchRegex },
-            { roll_number: searchRegex }
-          ]
-        });
-      }
-    }
-
-    const total = await User.countDocuments(query);
-    const users = await User.find(query)
-      .select('email full_name role department semester section course academic_year college college_id student_id usn roll_number employee_id designation phone account_status biometric_registered assigned_subjects assigned_sections created_at')
-      .skip(skip)
-      .limit(limit)
-      .sort({ created_at: -1 })
-      .lean();
-
-    const formattedUsers = users.map((user) => ({
-      id: user._id.toString(),
-      email: user.email,
-      full_name: user.full_name,
-      role: user.role,
-      department: user.department || null,
-      semester: user.semester || null,
-      section: user.section || null,
-      course: user.course || null,
-      academic_year: user.academic_year || null,
-      college: user.college || null,
-      college_id: user.college_id || null,
-      student_id: user.student_id || user.usn || user.roll_number || null,
-      employee_id: user.employee_id || null,
-      designation: user.designation || null,
-      phone: user.phone || null,
-      account_status: user.account_status || 'active',
-      biometric_registered: Boolean(user.biometric_registered),
-      assigned_subjects: user.assigned_subjects || [],
-      assigned_sections: user.assigned_sections || [],
-      created_at: user.created_at,
-    }));
-
-    res.json({
-      success: true,
-      total,
-      page,
-      limit,
-      users: formattedUsers
-    });
+    const result = await usersModule.listUsers({ tenant, callerRole: req.userRole, queryParams });
+    res.json(result);
   } catch (error) {
     reportInternalError(res, error, 'Management');
   }
 });
 
-// ─── POST /management/users (Create Student / Faculty / Admin) ─────
+// ─── POST /management/users (Create Student / Faculty / Staff / Admin) ─
 router.post('/users', authenticate, requireRole(['admin', 'super_admin', 'principal', 'hod']), async (req, res) => {
   try {
-    const {
-      email,
-      full_name,
-      role,
-      department,
-      semester,
-      section,
-      college,
-      student_id,
-      usn,
-      roll_number,
-      designation,
-      phone,
-      password
-    } = req.body;
-
-    if (typeof email !== 'string' || !email.trim() ||
-      typeof full_name !== 'string' || !full_name.trim() ||
-      typeof role !== 'string' || !role.trim()) {
-      return res.status(400).json({ detail: "Missing or invalid required fields (email, full_name, role must be non-empty strings)." });
-    }
-
-    const targetRole = role.trim().toLowerCase();
-    if (req.userRole !== 'super_admin' && (targetRole === 'admin' || targetRole === 'super_admin')) {
-      return res.status(403).json({ detail: "Forbidden: Cannot assign administrative roles." });
-    }
-
-    if (req.userRole?.toLowerCase() === 'hod') {
-      const staff = await User.findOne({ email: req.userEmail }, 'department').lean();
-      if (!staff?.department) {
-        return res.status(403).json({ detail: 'HOD department is not configured.' });
-      }
-      if (!['student', 'teacher', 'faculty'].includes(targetRole)) {
-        return res.status(403).json({ detail: "Forbidden: HOD can only create student or teacher roles." });
-      }
-      if (department && typeof department === 'string' && department.trim().toLowerCase() !== staff.department.toLowerCase()) {
-        return res.status(403).json({ detail: "Forbidden: HOD cannot create users outside their department." });
-      }
-    }
-
-    const normalizedEmail = email.trim().toLowerCase();
-    const existing = await User.findOne({ email: normalizedEmail });
-    if (existing) {
-      return res.status(409).json({ detail: `User with email ${normalizedEmail} already exists.` });
-    }
-
-    const rawPassword = (typeof password === 'string' && password.trim()) ? password.trim() : `TempPass@${crypto.randomBytes(6).toString('hex')}`;
-    const hashedPassword = await authService.hashPassword(rawPassword);
-
     const tenant = await resolveAdminTenant(req);
-    const resolvedCollege = (!tenant.isSuperAdmin && tenant.collegeName)
-      ? tenant.collegeName
-      : (typeof college === 'string' ? college.trim() : (tenant.collegeName || ""));
-    const resolvedCollegeId = (!tenant.isSuperAdmin && tenant.collegeId)
-      ? tenant.collegeId
-      : (tenant.collegeId || undefined);
-
-    const newUser = new User({
-      email: normalizedEmail,
-      full_name: full_name.trim(),
-      role: targetRole,
-      password: hashedPassword,
-      department: typeof department === 'string' ? department.trim() : "",
-      semester: semester ? String(semester).trim() : "",
-      section: typeof section === 'string' ? section.trim() : "",
-      course: typeof req.body.course === 'string' ? req.body.course.trim() : "",
-      academic_year: typeof req.body.academic_year === 'string' ? req.body.academic_year.trim() : "",
-      college: resolvedCollege,
-      college_id: resolvedCollegeId,
-      student_id: typeof student_id === 'string' ? student_id.trim() : (typeof usn === 'string' ? usn.trim() : (typeof roll_number === 'string' ? roll_number.trim() : "")),
-      usn: typeof usn === 'string' ? usn.trim() : (typeof student_id === 'string' ? student_id.trim() : ""),
-      roll_number: typeof roll_number === 'string' ? roll_number.trim() : "",
-      employee_id: typeof req.body.employee_id === 'string' ? req.body.employee_id.trim() : "",
-      designation: typeof designation === 'string' ? designation.trim() : "",
-      phone: typeof phone === 'string' ? phone.trim() : "",
-      account_status: 'active',
-      setup_completed: Boolean(password)
+    const outcome = await usersModule.createUser({
+      body: req.body,
+      tenant,
+      actorEmail: req.userEmail,
+      callerRole: req.userRole,
+      ip: req.ip,
     });
-
-    try {
-      await newUser.save();
-    } catch (saveErr) {
-      if (saveErr.code === 11000) {
-        return res.status(409).json({ detail: `User with email ${normalizedEmail} already exists.` });
-      }
-      throw saveErr;
-    }
-
-    await auditService.log('USER_CREATED', req.userEmail, req.userRole, {
-      target_email: normalizedEmail,
-      target_role: targetRole,
-      college_id: resolvedCollegeId || null,
-    }, req.ip, { module: 'ADMIN', entityId: newUser._id.toString(), collegeId: resolvedCollegeId || null });
-
-    const userObj = newUser.toObject();
-    delete userObj.password;
-    userObj.id = userObj._id.toString();
-    delete userObj._id;
-
-    res.status(201).json({
-      success: true,
-      message: "User created successfully.",
-      user: userObj
-    });
+    res.status(outcome.status).json(outcome.body);
   } catch (error) {
     reportInternalError(res, error, 'Management');
   }
 });
 
-// ─── PUT /management/users/:id (Update Student / Faculty / Admin) ───
+// ─── PUT /management/users/:id (Update Profile / Assignment) ───────
 router.put('/users/:id', authenticate, requireRole(['admin', 'super_admin', 'principal', 'hod']), async (req, res) => {
   try {
-    const { id } = req.params;
-    if (!mongoose.Types.ObjectId.isValid(id)) {
-      return res.status(400).json({ detail: "Invalid user ID." });
-    }
-
     const tenant = await resolveAdminTenant(req);
-    const targetUser = await User.findById(id);
-    if (!targetUser) {
-      return res.status(404).json({ detail: "User not found." });
-    }
-    if (!isSameTenant(tenant, targetUser)) {
-      return res.status(403).json({ detail: "Forbidden: Cross-institution user modification denied." });
-    }
-
-    const callerRank = ROLE_HIERARCHY[req.userRole?.toLowerCase()] || 0;
-    const targetRank = ROLE_HIERARCHY[targetUser.role?.toLowerCase()] || 0;
-    if (req.userRole !== 'super_admin' && callerRank <= targetRank) {
-      return res.status(403).json({ detail: "Forbidden: Cannot modify a user with equal or higher role." });
-    }
-
-    if (req.userRole?.toLowerCase() === 'hod') {
-      const staff = await User.findOne({ email: req.userEmail }, 'department').lean();
-      if (!staff?.department || targetUser.department?.toLowerCase() !== staff.department.toLowerCase()) {
-        return res.status(403).json({ detail: "Forbidden: HOD cannot modify users outside their department." });
-      }
-      if (req.body.department && typeof req.body.department === 'string' && req.body.department.trim().toLowerCase() !== staff.department.toLowerCase()) {
-        return res.status(403).json({ detail: "Forbidden: HOD cannot reassign user to another department." });
-      }
-    }
-
-    const updates = {};
-    if (req.body.role !== undefined) {
-      if (typeof req.body.role !== 'string' || !req.body.role.trim()) {
-        return res.status(400).json({ detail: "Invalid role." });
-      }
-      const newRole = req.body.role.trim().toLowerCase();
-      const newRoleRank = ROLE_HIERARCHY[newRole] || 0;
-      if (req.userRole !== 'super_admin' && (callerRank <= newRoleRank || ['admin', 'super_admin'].includes(newRole))) {
-        return res.status(403).json({ detail: "Forbidden: Cannot assign equal or higher role." });
-      }
-      updates.role = newRole;
-    }
-
-    const allowedStringFields = [
-      'full_name', 'department', 'course', 'section', 'academic_year',
-      'student_id', 'usn', 'roll_number', 'employee_id', 'designation', 'phone', 'campus'
-    ];
-    if (req.userRole === 'super_admin') allowedStringFields.push('college');
-
-    for (const field of allowedStringFields) {
-      if (req.body[field] !== undefined) {
-        if (typeof req.body[field] !== 'string') {
-          return res.status(400).json({ detail: `${field} must be a string.` });
-        }
-        updates[field] = req.body[field].trim();
-      }
-    }
-
-    if (req.body.semester !== undefined) {
-      updates.semester = String(req.body.semester).trim();
-    }
-    if (Array.isArray(req.body.assigned_subjects)) {
-      updates.assigned_subjects = req.body.assigned_subjects.map((s) => String(s).trim()).filter(Boolean);
-    }
-    if (Array.isArray(req.body.assigned_sections)) {
-      updates.assigned_sections = req.body.assigned_sections.map((s) => String(s).trim()).filter(Boolean);
-    }
-
-    if (req.body.password !== undefined) {
-      if (typeof req.body.password !== 'string' || req.body.password.length < 6) {
-        return res.status(400).json({ detail: "Password must be a string of at least 6 characters." });
-      }
-      updates.password = await authService.hashPassword(req.body.password);
-      await UserSession.deleteMany({ userId: targetUser.email });
-    }
-
-    const expectedVersion = req.body.if_version !== undefined ? Number(req.body.if_version) : null;
-    if (expectedVersion !== null && Number.isFinite(expectedVersion) && (targetUser.version || 1) !== expectedVersion) {
-      return res.status(409).json({
-        detail: 'Record was modified by another administrator. Refresh and retry.',
-        current_version: targetUser.version || 1,
-      });
-    }
-
-    const updated = await User.findByIdAndUpdate(
-      id,
-      { $set: updates, $inc: { version: 1 } },
-      { new: true }
-    ).select('-password').lean();
-    updated.id = updated._id.toString();
-    delete updated._id;
-
-    await auditService.log('USER_UPDATED', req.userEmail, req.userRole, {
-      target_email: targetUser.email,
-      updated_fields: Object.keys(updates).filter((k) => k !== 'password'),
-      college_id: tenant.collegeId || targetUser.college_id || null,
-    }, req.ip, { module: 'ADMIN', entityId: id, collegeId: tenant.collegeId || targetUser.college_id || null });
-
-    const academicChanged = ['department', 'course', 'semester', 'section', 'academic_year'].some((f) => updates[f] !== undefined && updates[f] !== targetUser[f]);
-    if (academicChanged && targetUser.role === 'student') {
-      emitAdminDomainEvent('student.transferred', {
-        collegeId: tenant.collegeId || targetUser.college_id,
-        actorEmail: req.userEmail,
-        resourceType: 'student',
-        resourceId: id,
-        summary: { department: updated.department, course: updated.course, semester: updated.semester, section: updated.section },
-        targetEmails: [targetUser.email],
-      });
-    }
-    if (['teacher', 'hod'].includes(targetUser.role) && (updates.department !== undefined || updates.assigned_subjects !== undefined || updates.assigned_sections !== undefined)) {
-      emitAdminDomainEvent('teacher.assignment_changed', {
-        collegeId: tenant.collegeId || targetUser.college_id,
-        actorEmail: req.userEmail,
-        resourceType: 'teacher',
-        resourceId: id,
-        summary: { department: updated.department, assigned_subjects: updated.assigned_subjects, assigned_sections: updated.assigned_sections },
-        targetEmails: [targetUser.email],
-      });
-    }
-
-    res.json({
-      success: true,
-      message: "User updated successfully.",
-      user: updated
+    const outcome = await usersModule.updateUserProfile({
+      id: req.params.id,
+      body: req.body,
+      tenant,
+      actorEmail: req.userEmail,
+      callerRole: req.userRole,
+      strictProfileSeparation: false,
+      ip: req.ip,
     });
+    res.status(outcome.status).json(outcome.body);
   } catch (error) {
     reportInternalError(res, error, 'Management');
   }
 });
 
-// ─── DELETE /management/users/:id (Remove Student / Faculty / Admin) ─
+// ─── DELETE /management/users/:id (Dependency-Gated Safe Deletion) ─
 router.delete('/users/:id', authenticate, requireRole(['admin', 'super_admin', 'principal']), async (req, res) => {
   try {
     const { id } = req.params;
-    if (!mongoose.Types.ObjectId.isValid(id)) {
-      return res.status(400).json({ detail: "Invalid user ID." });
-    }
+    if (!mongoose.Types.ObjectId.isValid(id)) return res.status(400).json({ detail: 'Invalid user ID.' });
 
     const tenant = await resolveAdminTenant(req);
     const userToDelete = await User.findById(id).lean();
-    if (!userToDelete) {
-      return res.status(404).json({ detail: "User not found." });
-    }
+    if (!userToDelete) return res.status(404).json({ detail: 'User not found.' });
     if (!isSameTenant(tenant, userToDelete)) {
-      return res.status(403).json({ detail: "Forbidden: Cross-institution user deletion denied." });
+      return res.status(403).json({ detail: 'Forbidden: Cross-institution user deletion denied.' });
     }
-
     if (userToDelete.email.toLowerCase() === (req.userEmail || '').toLowerCase()) {
-      return res.status(400).json({ detail: "Self-deletion is not permitted." });
+      return res.status(400).json({ detail: 'Self-deletion is not permitted.' });
     }
+    const hier = usersModule.assertHierarchyAllowed(req.userRole, userToDelete.role, true);
+    if (!hier.ok) return res.status(403).json({ detail: 'Forbidden: Cannot delete a user with equal or higher role.' });
 
-    const callerRank = ROLE_HIERARCHY[req.userRole?.toLowerCase()] || 0;
-    const targetRank = ROLE_HIERARCHY[userToDelete.role?.toLowerCase()] || 0;
-    if (req.userRole !== 'super_admin' && callerRank <= targetRank) {
-      return res.status(403).json({ detail: "Forbidden: Cannot delete a user with equal or higher role." });
-    }
-
-    const deps = await evaluateDependencies('user', id, tenant);
+    const deps = await usersModule.inspectUserDependencies(id, tenant);
     if (deps.found && !deps.safeToDelete) {
       return res.status(409).json({
-        detail: `Cannot permanently delete ${userToDelete.email}: historical records exist (${deps.blockingReasons.join(', ')}). Archive this account instead.`,
+        detail: `Cannot permanently delete ${userToDelete.email}: protected dependencies exist (${deps.blockingReasons.join(', ')}). Archive this account instead.`,
         dependencies: deps.summary,
         blockingReasons: deps.blockingReasons,
       });
     }
 
     await User.findByIdAndDelete(id);
-    await UserSession.deleteMany({ userId: userToDelete.email });
+    await UserSession.deleteMany({ userId: userToDelete.email.toLowerCase() });
     await auditService.log('USER_DELETED', req.userEmail, req.userRole, {
       target_email: userToDelete.email,
       target_role: userToDelete.role,
@@ -884,7 +588,7 @@ router.delete('/users/:id', authenticate, requireRole(['admin', 'super_admin', '
     res.json({
       success: true,
       message: `User ${userToDelete.email} removed successfully.`,
-      deleted_id: id
+      deleted_id: id,
     });
   } catch (error) {
     reportInternalError(res, error, 'Management');
@@ -936,115 +640,23 @@ router.delete('/users/:id/biometrics', authenticate, requireRole(['admin', 'supe
   }
 });
 
-// ─── POST /management/users/bulk (Bulk Roster Import for College) ──
+// ─── POST /management/users/bulk (Bulk Roster Import via Shared Import Service) ─
 router.post('/users/bulk', authenticate, requireRole(['admin', 'super_admin', 'principal']), async (req, res) => {
   try {
-    const { users, default_college, default_role } = req.body;
-    if (!Array.isArray(users) || users.length === 0) {
-      return res.status(400).json({ detail: "users array is required and must not be empty." });
-    }
-    if (users.length > 1000) {
-      return res.status(400).json({ detail: "Batch limit exceeded (maximum 1000 records per upload)." });
-    }
-
+    const { users, csv_text, column_map, default_role, send_invites } = req.body || {};
     const tenant = await resolveAdminTenant(req);
-    const incomingEmails = users
-      .filter(u => u && typeof u.email === 'string')
-      .map(u => u.email.trim().toLowerCase())
-      .filter(Boolean);
-    const existingUsers = await User.find({ email: { $in: incomingEmails } }, 'email').lean();
-    const existingEmailSet = new Set(existingUsers.map(u => u.email));
-
-    const recordsToInsert = [];
-    const skipped = [];
-
-    for (const u of users) {
-      if (!u || typeof u.email !== 'string' || !u.email.trim() || typeof u.full_name !== 'string' || !u.full_name.trim()) {
-        skipped.push({ email: u?.email || 'unknown', reason: 'Missing or invalid email or full_name' });
-        continue;
-      }
-      const email = u.email.trim().toLowerCase();
-      const userRole = (typeof u.role === 'string' && u.role.trim() ? u.role.trim() : (typeof default_role === 'string' && default_role.trim() ? default_role.trim() : 'student')).toLowerCase();
-
-      if (req.userRole !== 'super_admin' && (userRole === 'admin' || userRole === 'super_admin')) {
-        skipped.push({ email, reason: 'Forbidden to create administrative role' });
-        continue;
-      }
-      if (!tenant.isSuperAdmin && u.college && tenant.collegeName && String(u.college).trim().toLowerCase() !== tenant.collegeName.toLowerCase()) {
-        skipped.push({ email, reason: 'Cross-institution import blocked' });
-        continue;
-      }
-      if (existingEmailSet.has(email)) {
-        skipped.push({ email, reason: 'User already exists' });
-        continue;
-      }
-
-      const individualPass = `Welcome@${crypto.randomBytes(6).toString('hex')}`;
-      const passHash = await authService.hashPassword(individualPass);
-      const resolvedCollege = (!tenant.isSuperAdmin && tenant.collegeName)
-        ? tenant.collegeName
-        : (typeof u.college === 'string' ? u.college.trim() : (typeof default_college === 'string' ? default_college.trim() : (tenant.collegeName || '')));
-      const resolvedCollegeId = (!tenant.isSuperAdmin && tenant.collegeId)
-        ? tenant.collegeId
-        : (tenant.collegeId || undefined);
-
-      recordsToInsert.push({
-        email,
-        full_name: u.full_name.trim(),
-        role: userRole,
-        password: passHash,
-        college: resolvedCollege,
-        college_id: resolvedCollegeId,
-        department: typeof u.department === 'string' ? u.department.trim() : '',
-        course: typeof u.course === 'string' ? u.course.trim() : '',
-        semester: u.semester ? String(u.semester).trim() : '',
-        section: typeof u.section === 'string' ? u.section.trim() : '',
-        student_id: typeof u.student_id === 'string' ? u.student_id.trim() : (typeof u.usn === 'string' ? u.usn.trim() : ''),
-        usn: typeof u.usn === 'string' ? u.usn.trim() : (typeof u.student_id === 'string' ? u.student_id.trim() : ''),
-        roll_number: typeof u.roll_number === 'string' ? u.roll_number.trim() : '',
-        employee_id: typeof u.employee_id === 'string' ? u.employee_id.trim() : '',
-        designation: typeof u.designation === 'string' ? u.designation.trim() : '',
-        phone: typeof u.phone === 'string' ? u.phone.trim() : '',
-        account_status: 'active',
-        setup_completed: false
-      });
-      existingEmailSet.add(email);
-    }
-
-    let insertedCount = 0;
-    if (recordsToInsert.length > 0) {
-      try {
-        const inserted = await User.insertMany(recordsToInsert, { ordered: false });
-        insertedCount = inserted.length;
-      } catch (insertErr) {
-        if (insertErr.writeErrors && Array.isArray(insertErr.writeErrors)) {
-          insertedCount = insertErr.insertedDocs ? insertErr.insertedDocs.length : (recordsToInsert.length - insertErr.writeErrors.length);
-          for (const we of insertErr.writeErrors) {
-            skipped.push({
-              email: we.err?.op?.email || 'duplicate',
-              reason: we.err?.errmsg || 'Duplicate key or write error'
-            });
-          }
-        } else {
-          throw insertErr;
-        }
-      }
-    }
-
-    res.status(201).json({
-      success: true,
-      total_received: users.length,
-      inserted_count: insertedCount,
-      skipped_count: skipped.length,
-      skipped,
-      message: `Bulk import completed: ${insertedCount} inserted, ${skipped.length} skipped.`
+    const outcome = await usersModule.confirmImport({
+      users,
+      csvText: csv_text,
+      columnMap: column_map,
+      defaultRole: default_role || 'student',
+      issueInvites: Boolean(send_invites),
+      tenant,
+      actorEmail: req.userEmail,
+      callerRole: req.userRole,
+      ip: req.ip,
     });
-    await auditService.log('USERS_BULK_IMPORTED', req.userEmail, req.userRole, {
-      total_received: users.length,
-      inserted_count: insertedCount,
-      skipped_count: skipped.length,
-      college_id: tenant.collegeId || null,
-    }, req.ip, { module: 'ADMIN', collegeId: tenant.collegeId || null });
+    res.status(outcome.status).json(outcome.body);
   } catch (error) {
     reportInternalError(res, error, 'Management');
   }

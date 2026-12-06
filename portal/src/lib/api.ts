@@ -730,6 +730,40 @@ export const api = {
       apiFetch<any>(`/management/teachers/${encodeURIComponent(id)}/assign`, { method: 'POST', body: JSON.stringify(data) }),
     teacherWorkload: (id: string) =>
       apiFetch<any>(`/management/teachers/${encodeURIComponent(id)}/workload`),
+    userDetail: (id: string) =>
+      apiFetch<any>(`/management/users/${encodeURIComponent(id)}`),
+    patchUserProfile: (id: string, data: Record<string, unknown>) =>
+      apiFetch<any>(`/management/users/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(data) }),
+    suspendUser: (id: string, reason?: string) =>
+      apiFetch<any>(`/management/users/${encodeURIComponent(id)}/suspend`, { method: 'POST', body: JSON.stringify({ reason }) }),
+    reactivateUser: (id: string, reason?: string, academic_override?: Record<string, string>) =>
+      apiFetch<any>(`/management/users/${encodeURIComponent(id)}/reactivate`, { method: 'POST', body: JSON.stringify({ reason, academic_override }) }),
+    recoveryRequest: (id: string) =>
+      apiFetch<any>(`/management/users/${encodeURIComponent(id)}/recovery-request`, { method: 'POST' }),
+    userSessions: (id: string) =>
+      apiFetch<any>(`/management/users/${encodeURIComponent(id)}/sessions`),
+    revokeUserSession: (id: string, session_id?: string, reason?: string) =>
+      apiFetch<any>(`/management/users/${encodeURIComponent(id)}/revoke-session`, { method: 'POST', body: JSON.stringify({ session_id, reason }) }),
+    assignUserRole: (id: string, data: Record<string, unknown>) =>
+      apiFetch<any>(`/management/users/${encodeURIComponent(id)}/assign-role`, { method: 'POST', body: JSON.stringify(data) }),
+    revokeUserRole: (id: string, data: Record<string, unknown>) =>
+      apiFetch<any>(`/management/users/${encodeURIComponent(id)}/revoke-role`, { method: 'POST', body: JSON.stringify(data) }),
+    bulkUpdateUsers: (data: Record<string, unknown>) =>
+      apiFetch<any>('/management/users/bulk-update', { method: 'POST', body: JSON.stringify(data) }),
+    bulkArchiveUsers: (user_ids: string[], reason?: string) =>
+      apiFetch<any>('/management/users/bulk-archive', { method: 'POST', body: JSON.stringify({ user_ids, reason }) }),
+    bulkRestoreUsers: (user_ids: string[], reason?: string) =>
+      apiFetch<any>('/management/users/bulk-restore', { method: 'POST', body: JSON.stringify({ user_ids, reason }) }),
+    importPreview: (data: { users?: any[]; csv_text?: string; column_map?: Record<string, string>; default_role?: string }) =>
+      apiFetch<any>('/management/users/import/preview', { method: 'POST', body: JSON.stringify(data) }),
+    importConfirm: (data: { users?: any[]; csv_text?: string; column_map?: Record<string, string>; default_role?: string; send_invites?: boolean }) =>
+      apiFetch<any>('/management/users/import/confirm', { method: 'POST', body: JSON.stringify(data) }),
+    downloadImportTemplate: (type = 'student') =>
+      apiDownload(`/management/users/import/template?type=${encodeURIComponent(type)}`, `${type}_import_template.csv`),
+    exportUsers: (params: Record<string, string> = {}, format: 'csv' | 'excel' = 'csv') => {
+      const qs = new URLSearchParams({ ...params, format }).toString();
+      return apiDownload(`/management/users/export?${qs}`, `users_export.${format === 'excel' ? 'xls' : 'csv'}`);
+    },
     bulkPreview: (users: any[], default_role = 'student') =>
       apiFetch<any>('/management/users/bulk/preview', {
         method: 'POST',

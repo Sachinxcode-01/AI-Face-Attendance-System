@@ -94,7 +94,7 @@ function formatAuthResponse(user, accessToken, refreshToken, message = 'Success'
   };
 }
 
-async function registerSession(userId, accessToken, req, rememberMe = false, authMethod = 'password') {
+async function registerSession(userId, accessToken, req, rememberMe = false, authMethod = 'password', collegeId = null) {
   const userAgent = req.headers['user-agent'] || 'Unknown Device';
   const ip = req.ip || req.headers['x-forwarded-for'] || '127.0.0.1';
 
@@ -105,8 +105,17 @@ async function registerSession(userId, accessToken, req, rememberMe = false, aut
   const days = rememberMe ? 30 : 7;
   const expiry = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
 
+  let resolvedCollegeId = collegeId || req?.user?.college_id || null;
+  if (!resolvedCollegeId) {
+    try {
+      const u = await User.findOne({ email: String(userId).toLowerCase() }, 'college_id').lean();
+      resolvedCollegeId = u?.college_id || null;
+    } catch { /* fallback if test mocks User.findOne */ }
+  }
+
   await UserSession.create({
     userId,
+    college_id: resolvedCollegeId || undefined,
     device: userAgent,
     ip,
     location: 'Local Network',

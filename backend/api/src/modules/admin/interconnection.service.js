@@ -141,6 +141,33 @@ function initAdminInterconnectionListeners() {
       }).catch(() => { });
     }
   });
+
+  const userLifecycleEvents = [
+    DOMAIN_EVENTS.USER_CREATED,
+    DOMAIN_EVENTS.USER_UPDATED,
+    DOMAIN_EVENTS.MEMBERSHIP_SUSPENDED,
+    DOMAIN_EVENTS.MEMBERSHIP_REACTIVATED,
+    DOMAIN_EVENTS.MEMBERSHIP_ARCHIVED,
+    DOMAIN_EVENTS.MEMBERSHIP_RESTORED,
+    DOMAIN_EVENTS.USER_ROLE_ASSIGNED,
+    DOMAIN_EVENTS.USER_ROLE_REVOKED,
+    DOMAIN_EVENTS.GUARDIAN_RELATIONSHIP_CHANGED,
+  ];
+  for (const eventName of userLifecycleEvents) {
+    eventBus.on(eventName, (evt) => {
+      const p = evt.payload || {};
+      invalidateUserScope(p.targetEmails);
+      for (const email of p.targetEmails || []) {
+        notificationService.sendPersonalMessage(email, {
+          type: eventName,
+          eventId: p.eventId,
+          collegeId: p.collegeId,
+          resourceId: p.resourceId,
+          timestamp: evt.timestamp,
+        }).catch(() => { });
+      }
+    });
+  }
 }
 
 module.exports = {

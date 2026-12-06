@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 
 const UserSessionSchema = new mongoose.Schema({
   userId: { type: String, required: true, index: true },
+  college_id: { type: String, index: true },
   device: { type: String, required: true },
   ip: { type: String, required: true },
   location: { type: String, default: "Unknown Location" },

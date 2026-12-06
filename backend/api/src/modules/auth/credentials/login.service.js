@@ -136,7 +136,7 @@ async function signInWithPassword({ email, password, rememberMe = false, request
 
   const [knownDevice, refreshToken] = await Promise.all([
     UserSession.exists({ userId: cleanEmail, device: userAgent }).catch(() => true),
-    sessionService.registerSession(cleanEmail, token, req, remember, 'password'),
+    sessionService.registerSession(cleanEmail, token, req, remember, 'password', user.college_id || null),
   ]);
 
   if (!knownDevice) {

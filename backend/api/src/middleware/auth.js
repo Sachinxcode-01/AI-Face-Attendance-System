@@ -61,6 +61,7 @@ const authenticate = async (req, res, next) => {
         try {
           session = await UserSession.create({
             userId: emailVal.toLowerCase(),
+            college_id: dbUser?.college_id || undefined,
             device: req.headers['user-agent'] || "Test Runner Agent",
             ip: req.ip || (req.headers['x-forwarded-for'] || '127.0.0.1'),
             tokenHash,
@@ -88,8 +89,8 @@ const authenticate = async (req, res, next) => {
       }
       if (dbUser.role !== 'super_admin' && dbUser.college_id && Array.isArray(dbUser.institutions)) {
         const membership = dbUser.institutions.find((inst) => inst.college_id === dbUser.college_id);
-        if (membership && membership.status === 'revoked') {
-          return res.status(403).json({ detail: 'Institutional membership has been revoked.' });
+        if (membership && membership.status && membership.status !== 'active') {
+          return res.status(403).json({ detail: `Institutional membership is currently ${membership.status}.` });
         }
       }
     } else if (process.env.NODE_ENV !== 'test') {

@@ -288,10 +288,12 @@ async function run() {
     } finally {
       await User.deleteMany({ email: { $in: [adminAEmail, adminBEmail, teacherAEmail, studentAEmail, studentBEmail, parentAEmail] } });
       await UserSession.deleteMany({ userId: { $in: [adminAEmail, adminBEmail, teacherAEmail, studentAEmail, parentAEmail] } });
+      const testDeptIds = await Department.find({ college_id: { $in: [collegeA._id, collegeB._id] } }).distinct('_id');
+      const testCourseIds = await Course.find({ $or: [{ department_id: { $in: testDeptIds } }, { code: /^BTCSE/ }] }).distinct('_id');
+      await Section.deleteMany({ course_id: { $in: testCourseIds } });
+      await Course.deleteMany({ _id: { $in: testCourseIds } });
       await Department.deleteMany({ college_id: { $in: [collegeA._id, collegeB._id] } });
-      await Course.deleteMany({ college_id: { $in: [collegeA._id.toString(), collegeB._id.toString()] } });
       await Subject.deleteMany({ college_id: { $in: [collegeA._id, collegeB._id] } });
-      await Section.deleteMany({ college_id: { $in: [collegeA._id.toString(), collegeB._id.toString()] } });
       await AcademicYear.deleteMany({ college_id: { $in: [collegeA._id, collegeB._id] } });
       await Holiday.deleteMany({ college_id: { $in: [collegeA._id.toString(), collegeB._id.toString()] } });
       await Timetable.deleteMany({ college_id: { $in: [collegeA._id.toString(), collegeB._id.toString()] } });

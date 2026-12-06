@@ -37,7 +37,8 @@ const ADMIN_ROLES = ['admin', 'super_admin', 'principal', 'management', 'hod'];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function csvCell(val) {
-  const s = val === null || val === undefined ? '' : String(val);
+  let s = val === null || val === undefined ? '' : String(val);
+  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
   return '"' + s.replace(/"/g, '""') + '"';
 }
 
@@ -297,43 +298,26 @@ router.patch('/calibration', authenticate, requireRole(['admin', 'super_admin', 
   }
 });
 
+const usersModule = require('../modules/users');
+
 // ─── 2. User Lifecycle, Bulk Preview, Export & Promotion ──────────
 router.patch('/users/:id/status', authenticate, requireRole(['admin', 'super_admin', 'principal']), async (req, res) => {
   try {
-    const { id } = req.params;
     const status = String(req.body.status || '').toLowerCase();
-    if (!mongoose.Types.ObjectId.isValid(id)) return res.status(400).json({ detail: 'Invalid user ID.' });
-    if (!['active', 'suspended', 'archived', 'pending'].includes(status)) {
+    if (!['active', 'suspended', 'archived', 'pending', 'inactive', 'revoked'].includes(status)) {
       return res.status(400).json({ detail: 'Invalid account status.' });
     }
-
     const tenant = await resolveAdminTenant(req);
-    const target = await User.findById(id);
-    if (!target) return res.status(404).json({ detail: 'User not found.' });
-    if (!isSameTenant(tenant, target)) {
-      return res.status(403).json({ detail: 'Forbidden: Cross-institution access denied.' });
-    }
-    if (target.email.toLowerCase() === String(req.userEmail || '').toLowerCase()) {
-      return res.status(400).json({ detail: 'Cannot change your own account status.' });
-    }
-
-    const prevStatus = target.account_status || 'active';
-    target.account_status = status;
-    await target.save();
-
-    if (status === 'suspended' || status === 'archived') {
-      await UserSession.deleteMany({ userId: target.email.toLowerCase() });
-    }
-
-    await auditService.log('USER_STATUS_CHANGED', req.userEmail, req.userRole, {
-      target_email: target.email,
-      previous_status: prevStatus,
-      new_status: status,
+    const outcome = await usersModule.transitionMembershipStatus({
+      id: req.params.id,
+      targetStatus: status,
       reason: req.body.reason || '',
-      college_id: tenant.collegeId,
-    }, req.ip, { module: 'ADMIN', entityId: id, collegeId: tenant.collegeId });
-
-    res.json({ success: true, id, account_status: status });
+      tenant,
+      actorEmail: req.userEmail,
+      callerRole: req.userRole,
+      ip: req.ip,
+    });
+    res.status(outcome.status).json(outcome.body);
   } catch (error) {
     reportInternalError(res, error, 'AdminOps:UserStatus');
   }
@@ -341,73 +325,17 @@ router.patch('/users/:id/status', authenticate, requireRole(['admin', 'super_adm
 
 router.post('/users/bulk/preview', authenticate, requireRole(['admin', 'super_admin', 'principal']), async (req, res) => {
   try {
-    const { users, default_role } = req.body;
-    if (!Array.isArray(users) || users.length === 0) {
-      return res.status(400).json({ detail: 'users array is required.' });
-    }
-    if (users.length > 1000) {
-      return res.status(400).json({ detail: 'Batch limit exceeded (max 1000).' });
-    }
+    const { users, csv_text, column_map, default_role } = req.body || {};
     const tenant = await resolveAdminTenant(req);
-    const incomingEmails = users.map((u) => String(u?.email || '').trim().toLowerCase()).filter(Boolean);
-    const incomingIds = users.map((u) => String(u?.student_id || u?.usn || '').trim()).filter(Boolean);
-
-    const [existingByEmail, existingBySid] = await Promise.all([
-      User.find({ email: { $in: incomingEmails } }, 'email').lean(),
-      incomingIds.length ? User.find({ $or: [{ student_id: { $in: incomingIds } }, { usn: { $in: incomingIds } }] }, 'student_id usn').lean() : [],
-    ]);
-    const existingEmailSet = new Set(existingByEmail.map((u) => u.email.toLowerCase()));
-    const existingSidSet = new Set(existingBySid.flatMap((u) => [u.student_id, u.usn].filter(Boolean)));
-    const seenEmails = new Set();
-    const seenSids = new Set();
-
-    const valid = [];
-    const errors = [];
-
-    users.forEach((u, idx) => {
-      const rowNum = idx + 1;
-      const email = String(u?.email || '').trim().toLowerCase();
-      const fullName = String(u?.full_name || '').trim();
-      const sid = String(u?.student_id || u?.usn || '').trim();
-      const targetRole = String(u?.role || default_role || 'student').trim().toLowerCase();
-
-      if (!email || !EMAIL_RE.test(email)) {
-        errors.push({ row: rowNum, email, reason: 'Invalid or missing email address' });
-        return;
-      }
-      if (!fullName) {
-        errors.push({ row: rowNum, email, reason: 'Missing full_name' });
-        return;
-      }
-      if (!tenant.isSuperAdmin && ['admin', 'super_admin'].includes(targetRole)) {
-        errors.push({ row: rowNum, email, reason: 'Forbidden to import administrative role' });
-        return;
-      }
-      if (!tenant.isSuperAdmin && u?.college && tenant.collegeName && String(u.college).trim().toLowerCase() !== tenant.collegeName.toLowerCase()) {
-        errors.push({ row: rowNum, email, reason: 'Cross-institution import blocked' });
-        return;
-      }
-      if (existingEmailSet.has(email) || seenEmails.has(email)) {
-        errors.push({ row: rowNum, email, reason: 'Duplicate email' });
-        return;
-      }
-      if (sid && (existingSidSet.has(sid) || seenSids.has(sid))) {
-        errors.push({ row: rowNum, email, reason: `Duplicate registration ID (${sid})` });
-        return;
-      }
-      seenEmails.add(email);
-      if (sid) seenSids.add(sid);
-      valid.push({ row: rowNum, email, full_name: fullName, role: targetRole, student_id: sid || null, department: u?.department || '' });
+    const outcome = await usersModule.previewImport({
+      users,
+      csvText: csv_text,
+      columnMap: column_map,
+      defaultRole: default_role || 'student',
+      tenant,
+      callerRole: req.userRole,
     });
-
-    res.json({
-      success: true,
-      total: users.length,
-      valid_count: valid.length,
-      error_count: errors.length,
-      valid_preview: valid.slice(0, 25),
-      errors,
-    });
+    res.status(outcome.status).json(outcome.body);
   } catch (error) {
     reportInternalError(res, error, 'AdminOps:BulkPreview');
   }

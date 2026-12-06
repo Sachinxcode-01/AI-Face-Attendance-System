@@ -6,7 +6,7 @@ const UserSchema = new mongoose.Schema({
   role: {
     type: String,
     required: true,
-    enum: ['student', 'teacher', 'parent', 'admin', 'super_admin', 'hod', 'principal', 'management'],
+    enum: ['student', 'teacher', 'parent', 'admin', 'super_admin', 'hod', 'principal', 'management', 'staff'],
     index: true
   },
   email_verified: { type: Boolean, default: false },
@@ -69,7 +69,7 @@ const UserSchema = new mongoose.Schema({
   address: { type: String },
   account_status: {
     type: String,
-    enum: ['active', 'suspended', 'archived', 'pending'],
+    enum: ['active', 'suspended', 'archived', 'pending', 'invited', 'inactive', 'revoked'],
     default: 'active',
     index: true
   },
@@ -104,7 +104,21 @@ const UserSchema = new mongoose.Schema({
     college_name: { type: String },
     role: { type: String },
     department: { type: String },
-    status: { type: String, enum: ['active', 'revoked', 'pending'], default: 'active' }
+    course: { type: String },
+    section: { type: String },
+    semester: { type: String },
+    campus: { type: String },
+    status: {
+      type: String,
+      enum: ['invited', 'pending_verification', 'pending_approval', 'active', 'suspended', 'inactive', 'archived', 'revoked'],
+      default: 'active'
+    },
+    suspended_reason: { type: String },
+    archived_at: { type: Date },
+    archived_by: { type: String },
+    joined_at: { type: Date, default: Date.now },
+    updated_at: { type: Date },
+    updated_by: { type: String }
   }],
   password_changed_at: { type: Date },
   last_login_at: { type: Date },
@@ -113,7 +127,11 @@ const UserSchema = new mongoose.Schema({
 
 UserSchema.index({ email: 1, role: 1 });
 UserSchema.index({ college_id: 1, role: 1, account_status: 1 });
+UserSchema.index({ college_id: 1, department: 1, account_status: 1 });
+UserSchema.index({ college_id: 1, student_id: 1 });
+UserSchema.index({ college_id: 1, employee_id: 1 });
 UserSchema.index({ college: 1, role: 1 });
+UserSchema.index({ created_at: -1 });
 UserSchema.index({ 'oauth_providers.provider': 1, 'oauth_providers.provider_user_id': 1 });
 
 module.exports = mongoose.model('User', UserSchema, 'users');

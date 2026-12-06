@@ -12,6 +12,7 @@ const AUTHORIZED_ROLES = new Set([
   'hod',
   'principal',
   'management',
+  'staff',
 ]);
 
 async function validateAccountEligibility(user) {
@@ -34,11 +35,11 @@ async function validateInstitutionMembership(user) {
   const institutions = Array.isArray(user.institutions) ? user.institutions : [];
   if (user.college_id && institutions.length > 0) {
     const primaryMembership = institutions.find((inst) => inst.college_id === user.college_id);
-    if (primaryMembership && primaryMembership.status === 'revoked') {
+    if (primaryMembership && primaryMembership.status && primaryMembership.status !== 'active') {
       return {
         ok: false,
         status: 403,
-        detail: 'Your institutional membership has been revoked. Contact your administrator.',
+        detail: `Your institutional membership is currently ${primaryMembership.status}. Contact your administrator.`,
       };
     }
   }

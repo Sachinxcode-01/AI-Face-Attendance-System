@@ -27,10 +27,333 @@ const guardianService = require('../../../services/guardianService');
 const { getStudentAttendanceSummary } = require('../../../services/studentAttendanceService');
 const { evaluateDependencies } = require('../../../modules/admin/dependency.service');
 const { emitAdminDomainEvent, DOMAIN_EVENTS } = require('../../../modules/admin/interconnection.service');
+const usersModule = require('../../../modules/users');
 const reportInternalError = require('../../../utils/httpError');
 
 const ADMIN_ROLES = ['admin', 'super_admin', 'principal', 'management', 'hod'];
 const WRITE_ROLES = ['admin', 'super_admin', 'principal'];
+
+// ─── Enterprise User Centre Endpoints (Literals BEFORE :id routes!) ───
+router.get('/users/import/template', authenticate, requireRole(ADMIN_ROLES), (req, res) => {
+  const tpl = usersModule.getImportTemplate(req.query.type || 'student');
+  res.setHeader('Content-disposition', `attachment; filename=${tpl.filename}`);
+  res.set('Content-Type', 'text/csv; charset=utf-8');
+  res.send(tpl.content);
+});
+
+router.post('/users/import/preview', authenticate, requireRole(WRITE_ROLES), async (req, res) => {
+  try {
+    const { users, csv_text, column_map, default_role } = req.body || {};
+    const tenant = await resolveAdminTenant(req);
+    const outcome = await usersModule.previewImport({
+      users,
+      csvText: csv_text,
+      columnMap: column_map,
+      defaultRole: default_role || 'student',
+      tenant,
+      callerRole: req.userRole,
+    });
+    res.status(outcome.status).json(outcome.body);
+  } catch (err) {
+    reportInternalError(res, err, 'AdminUsers:ImportPreview');
+  }
+});
+
+router.post('/users/import/confirm', authenticate, requireRole(WRITE_ROLES), async (req, res) => {
+  try {
+    const { users, csv_text, column_map, default_role, send_invites } = req.body || {};
+    const tenant = await resolveAdminTenant(req);
+    const outcome = await usersModule.confirmImport({
+      users,
+      csvText: csv_text,
+      columnMap: column_map,
+      defaultRole: default_role || 'student',
+      issueInvites: Boolean(send_invites),
+      tenant,
+      actorEmail: req.userEmail,
+      callerRole: req.userRole,
+      ip: req.ip,
+    });
+    res.status(outcome.status).json(outcome.body);
+  } catch (err) {
+    reportInternalError(res, err, 'AdminUsers:ImportConfirm');
+  }
+});
+
+router.get('/users/export', authenticate, requireRole(WRITE_ROLES), async (req, res) => {
+  try {
+    const tenant = await resolveAdminTenant(req);
+    const out = await usersModule.exportUsers({
+      tenant,
+      actorEmail: req.userEmail,
+      actorRole: req.userRole,
+      filters: req.query,
+      format: req.query.format || 'csv',
+      ip: req.ip,
+    });
+    res.setHeader('Content-disposition', `attachment; filename=${out.filename}`);
+    res.set('Content-Type', out.mime);
+    res.send(out.content);
+  } catch (err) {
+    reportInternalError(res, err, 'AdminUsers:ExportGet');
+  }
+});
+
+router.post('/users/export', authenticate, requireRole(WRITE_ROLES), async (req, res) => {
+  try {
+    const { filters = {}, user_ids = null, format = 'csv' } = req.body || {};
+    const tenant = await resolveAdminTenant(req);
+    const out = await usersModule.exportUsers({
+      tenant,
+      actorEmail: req.userEmail,
+      actorRole: req.userRole,
+      filters,
+      userIds: user_ids,
+      format,
+      ip: req.ip,
+    });
+    res.setHeader('Content-disposition', `attachment; filename=${out.filename}`);
+    res.set('Content-Type', out.mime);
+    res.send(out.content);
+  } catch (err) {
+    reportInternalError(res, err, 'AdminUsers:ExportPost');
+  }
+});
+
+router.post('/users/bulk-update', authenticate, requireRole(WRITE_ROLES), async (req, res) => {
+  try {
+    const { user_ids, department, course, section, semester, academic_year, campus } = req.body || {};
+    if (!Array.isArray(user_ids) || user_ids.length === 0) {
+      return res.status(400).json({ detail: 'user_ids array is required.' });
+    }
+    const validIds = user_ids.filter((x) => mongoose.Types.ObjectId.isValid(x));
+    const tenant = await resolveAdminTenant(req);
+    const filter = buildTenantUserFilter(tenant, {
+      _id: { $in: validIds },
+      ...(req.userRole !== 'super_admin' ? { role: { $ne: 'super_admin' } } : {}),
+    });
+    const setFields = {};
+    if (typeof department === 'string' && department.trim()) setFields.department = department.trim();
+    if (typeof course === 'string' && course.trim()) setFields.course = course.trim();
+    if (typeof section === 'string' && section.trim()) setFields.section = section.trim();
+    if (semester !== undefined && String(semester).trim()) setFields.semester = String(semester).trim();
+    if (typeof academic_year === 'string' && academic_year.trim()) setFields.academic_year = academic_year.trim();
+    if (typeof campus === 'string' && campus.trim()) setFields.campus = campus.trim();
+    if (Object.keys(setFields).length === 0) {
+      return res.status(400).json({ detail: 'No valid update fields specified.' });
+    }
+    const result = await User.updateMany(filter, { $set: setFields, $inc: { version: 1 } });
+    await auditService.log('USERS_BULK_UPDATED', req.userEmail, req.userRole, {
+      modified_count: result.modifiedCount,
+      updates: setFields,
+      college_id: tenant.collegeId,
+    }, req.ip, { module: 'ADMIN', collegeId: tenant.collegeId });
+    res.json({ success: true, modified_count: result.modifiedCount });
+  } catch (err) {
+    reportInternalError(res, err, 'AdminUsers:BulkUpdate');
+  }
+});
+
+router.post('/users/bulk-archive', authenticate, requireRole(WRITE_ROLES), async (req, res) => {
+  try {
+    const { user_ids, reason } = req.body || {};
+    if (!Array.isArray(user_ids) || user_ids.length === 0) {
+      return res.status(400).json({ detail: 'user_ids array is required.' });
+    }
+    const tenant = await resolveAdminTenant(req);
+    const outcomes = [];
+    for (const id of user_ids) {
+      const r = await usersModule.transitionMembershipStatus({
+        id, targetStatus: 'archived', reason: reason || 'Bulk archival', tenant, actorEmail: req.userEmail, callerRole: req.userRole, ip: req.ip,
+      });
+      outcomes.push({ id, ok: r.status === 200, status: r.status, detail: r.body?.detail });
+    }
+    const modifiedCount = outcomes.filter((o) => o.ok).length;
+    res.json({ success: modifiedCount === outcomes.length, partial_success: modifiedCount > 0 && modifiedCount < outcomes.length, modified_count: modifiedCount, outcomes });
+  } catch (err) {
+    reportInternalError(res, err, 'AdminUsers:BulkArchive');
+  }
+});
+
+router.post('/users/bulk-restore', authenticate, requireRole(WRITE_ROLES), async (req, res) => {
+  try {
+    const { user_ids, reason } = req.body || {};
+    if (!Array.isArray(user_ids) || user_ids.length === 0) {
+      return res.status(400).json({ detail: 'user_ids array is required.' });
+    }
+    const tenant = await resolveAdminTenant(req);
+    const outcomes = [];
+    for (const id of user_ids) {
+      const r = await usersModule.transitionMembershipStatus({
+        id, targetStatus: 'active', reason: reason || 'Bulk restoration', tenant, actorEmail: req.userEmail, callerRole: req.userRole, ip: req.ip,
+      });
+      outcomes.push({ id, ok: r.status === 200, status: r.status, detail: r.body?.detail });
+    }
+    const modifiedCount = outcomes.filter((o) => o.ok).length;
+    res.json({ success: modifiedCount === outcomes.length, partial_success: modifiedCount > 0 && modifiedCount < outcomes.length, modified_count: modifiedCount, outcomes });
+  } catch (err) {
+    reportInternalError(res, err, 'AdminUsers:BulkRestore');
+  }
+});
+
+// ─── GET /users/:id, PATCH /users/:id, GET /users/:id/dependencies ────
+router.get('/users/:id', authenticate, requireRole(ADMIN_ROLES), async (req, res) => {
+  try {
+    const tenant = await resolveAdminTenant(req);
+    const outcome = await usersModule.getUserDetail({ id: req.params.id, tenant, callerRole: req.userRole });
+    res.status(outcome.status).json(outcome.body);
+  } catch (err) {
+    reportInternalError(res, err, 'AdminUsers:GetOne');
+  }
+});
+
+router.patch('/users/:id', authenticate, requireRole(['admin', 'super_admin', 'principal', 'hod']), async (req, res) => {
+  try {
+    const tenant = await resolveAdminTenant(req);
+    const outcome = await usersModule.updateUserProfile({
+      id: req.params.id,
+      body: req.body,
+      tenant,
+      actorEmail: req.userEmail,
+      callerRole: req.userRole,
+      strictProfileSeparation: true,
+      ip: req.ip,
+    });
+    res.status(outcome.status).json(outcome.body);
+  } catch (err) {
+    reportInternalError(res, err, 'AdminUsers:PatchProfile');
+  }
+});
+
+router.get('/users/:id/dependencies', authenticate, requireRole(ADMIN_ROLES), async (req, res) => {
+  try {
+    const tenant = await resolveAdminTenant(req);
+    const deps = await usersModule.inspectUserDependencies(req.params.id, tenant);
+    if (deps.invalidId) return res.status(400).json({ detail: 'Invalid user ID.' });
+    if (!deps.found) return res.status(404).json({ detail: 'User not found.' });
+    if (deps.forbidden) return res.status(403).json({ detail: 'Forbidden: Cross-institution access denied.' });
+    res.json({ success: true, ...deps });
+  } catch (err) {
+    reportInternalError(res, err, 'AdminUsers:UserDependencies');
+  }
+});
+
+router.post('/users/:id/recovery-request', authenticate, requireRole(WRITE_ROLES), async (req, res) => {
+  try {
+    const tenant = await resolveAdminTenant(req);
+    const outcome = await usersModule.initiatePasswordRecovery({
+      id: req.params.id,
+      tenant,
+      actorEmail: req.userEmail,
+      callerRole: req.userRole,
+      ip: req.ip,
+    });
+    res.status(outcome.status).json(outcome.body);
+  } catch (err) {
+    reportInternalError(res, err, 'AdminUsers:Recovery');
+  }
+});
+
+router.post('/users/:id/suspend', authenticate, requireRole(WRITE_ROLES), async (req, res) => {
+  try {
+    const tenant = await resolveAdminTenant(req);
+    const outcome = await usersModule.transitionMembershipStatus({
+      id: req.params.id,
+      targetStatus: 'suspended',
+      reason: req.body?.reason || 'Suspended by administrator',
+      tenant,
+      actorEmail: req.userEmail,
+      callerRole: req.userRole,
+      ip: req.ip,
+    });
+    res.status(outcome.status).json(outcome.body);
+  } catch (err) {
+    reportInternalError(res, err, 'AdminUsers:Suspend');
+  }
+});
+
+router.post('/users/:id/reactivate', authenticate, requireRole(WRITE_ROLES), async (req, res) => {
+  try {
+    const tenant = await resolveAdminTenant(req);
+    const outcome = await usersModule.transitionMembershipStatus({
+      id: req.params.id,
+      targetStatus: 'active',
+      reason: req.body?.reason || 'Reactivated by administrator',
+      academicOverride: req.body?.academic_override || null,
+      tenant,
+      actorEmail: req.userEmail,
+      callerRole: req.userRole,
+      ip: req.ip,
+    });
+    res.status(outcome.status).json(outcome.body);
+  } catch (err) {
+    reportInternalError(res, err, 'AdminUsers:Reactivate');
+  }
+});
+
+router.get('/users/:id/sessions', authenticate, requireRole(ADMIN_ROLES), async (req, res) => {
+  try {
+    const tenant = await resolveAdminTenant(req);
+    const outcome = await usersModule.listUserSessions({ id: req.params.id, tenant });
+    res.status(outcome.status).json(outcome.body);
+  } catch (err) {
+    reportInternalError(res, err, 'AdminUsers:ListSessions');
+  }
+});
+
+router.post('/users/:id/revoke-session', authenticate, requireRole(WRITE_ROLES), async (req, res) => {
+  try {
+    const tenant = await resolveAdminTenant(req);
+    const outcome = await usersModule.revokeUserSessions({
+      id: req.params.id,
+      sessionId: req.body?.session_id || null,
+      reason: req.body?.reason || 'Revoked by administrator',
+      tenant,
+      actorEmail: req.userEmail,
+      callerRole: req.userRole,
+      ip: req.ip,
+    });
+    res.status(outcome.status).json(outcome.body);
+  } catch (err) {
+    reportInternalError(res, err, 'AdminUsers:RevokeSession');
+  }
+});
+
+router.post('/users/:id/assign-role', authenticate, requireRole(WRITE_ROLES), async (req, res) => {
+  try {
+    const tenant = await resolveAdminTenant(req);
+    const outcome = await usersModule.assignOrRevokeRole({
+      id: req.params.id,
+      mode: 'assign',
+      body: req.body,
+      tenant,
+      actorEmail: req.userEmail,
+      callerRole: req.userRole,
+      ip: req.ip,
+    });
+    res.status(outcome.status).json(outcome.body);
+  } catch (err) {
+    reportInternalError(res, err, 'AdminUsers:AssignRole');
+  }
+});
+
+router.post('/users/:id/revoke-role', authenticate, requireRole(WRITE_ROLES), async (req, res) => {
+  try {
+    const tenant = await resolveAdminTenant(req);
+    const outcome = await usersModule.assignOrRevokeRole({
+      id: req.params.id,
+      mode: 'revoke',
+      body: req.body,
+      tenant,
+      actorEmail: req.userEmail,
+      callerRole: req.userRole,
+      ip: req.ip,
+    });
+    res.status(outcome.status).json(outcome.body);
+  } catch (err) {
+    reportInternalError(res, err, 'AdminUsers:RevokeRole');
+  }
+});
 
 // ─── GET /dependencies/:type/:id ──────────────────────────────────────
 router.get('/dependencies/:type/:id', authenticate, requireRole(ADMIN_ROLES), async (req, res) => {
@@ -111,43 +434,22 @@ async function handleUserInvite(req, res) {
 
 router.post('/users/:id/invite', authenticate, requireRole(WRITE_ROLES), handleUserInvite);
 router.post('/users/:id/resend-invite', authenticate, requireRole(WRITE_ROLES), handleUserInvite);
+router.post('/users/:id/resend-invitation', authenticate, requireRole(WRITE_ROLES), handleUserInvite);
 
 // ─── POST /users/:id/archive & /users/:id/restore ─────────────────────
 router.post('/users/:id/archive', authenticate, requireRole(WRITE_ROLES), async (req, res) => {
   try {
-    const { id } = req.params;
-    if (!mongoose.Types.ObjectId.isValid(id)) return res.status(400).json({ detail: 'Invalid user ID.' });
     const tenant = await resolveAdminTenant(req);
-    const target = await User.findById(id);
-    if (!target) return res.status(404).json({ detail: 'User not found.' });
-    if (!isSameTenant(tenant, target)) return res.status(403).json({ detail: 'Forbidden: Cross-institution access denied.' });
-    if (target.email.toLowerCase() === String(req.userEmail || '').toLowerCase()) {
-      return res.status(400).json({ detail: 'Cannot archive your own account.' });
-    }
-    const callerRank = ROLE_HIERARCHY[req.userRole?.toLowerCase()] || 0;
-    const targetRank = ROLE_HIERARCHY[target.role?.toLowerCase()] || 0;
-    if (req.userRole !== 'super_admin' && callerRank <= targetRank) {
-      return res.status(403).json({ detail: 'Forbidden: Cannot archive equal or higher role.' });
-    }
-    const deps = await evaluateDependencies('user', id, tenant);
-    if (!deps.safeToArchive) {
-      return res.status(409).json({ detail: 'Close active sessions before archiving this user.', dependencies: deps.summary });
-    }
-
-    target.account_status = 'archived';
-    target.archived_at = new Date();
-    target.archived_by = req.userEmail;
-    target.version = (target.version || 1) + 1;
-    await target.save();
-    await UserSession.deleteMany({ userId: target.email.toLowerCase() });
-
-    await auditService.log('USER_ARCHIVED', req.userEmail, req.userRole, {
-      target_email: target.email,
+    const outcome = await usersModule.transitionMembershipStatus({
+      id: req.params.id,
+      targetStatus: 'archived',
       reason: req.body?.reason || 'Archived by administrator',
-      college_id: tenant.collegeId,
-    }, req.ip, { module: 'ADMIN', entityId: id, collegeId: tenant.collegeId });
-
-    res.json({ success: true, id, account_status: 'archived' });
+      tenant,
+      actorEmail: req.userEmail,
+      callerRole: req.userRole,
+      ip: req.ip,
+    });
+    res.status(outcome.status).json(outcome.body);
   } catch (err) {
     reportInternalError(res, err, 'AdminUsers:Archive');
   }
@@ -155,26 +457,18 @@ router.post('/users/:id/archive', authenticate, requireRole(WRITE_ROLES), async 
 
 router.post('/users/:id/restore', authenticate, requireRole(WRITE_ROLES), async (req, res) => {
   try {
-    const { id } = req.params;
-    if (!mongoose.Types.ObjectId.isValid(id)) return res.status(400).json({ detail: 'Invalid user ID.' });
     const tenant = await resolveAdminTenant(req);
-    const target = await User.findById(id);
-    if (!target) return res.status(404).json({ detail: 'User not found.' });
-    if (!isSameTenant(tenant, target)) return res.status(403).json({ detail: 'Forbidden: Cross-institution access denied.' });
-
-    target.account_status = 'active';
-    target.archived_at = null;
-    target.archived_by = null;
-    target.suspended_reason = null;
-    target.version = (target.version || 1) + 1;
-    await target.save();
-
-    await auditService.log('USER_RESTORED', req.userEmail, req.userRole, {
-      target_email: target.email,
-      college_id: tenant.collegeId,
-    }, req.ip, { module: 'ADMIN', entityId: id, collegeId: tenant.collegeId });
-
-    res.json({ success: true, id, account_status: 'active' });
+    const outcome = await usersModule.transitionMembershipStatus({
+      id: req.params.id,
+      targetStatus: 'active',
+      reason: req.body?.reason || 'Restored by administrator',
+      academicOverride: req.body?.academic_override || req.body || null,
+      tenant,
+      actorEmail: req.userEmail,
+      callerRole: req.userRole,
+      ip: req.ip,
+    });
+    res.status(outcome.status).json(outcome.body);
   } catch (err) {
     reportInternalError(res, err, 'AdminUsers:Restore');
   }

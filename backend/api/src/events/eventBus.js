@@ -15,6 +15,17 @@ const DOMAIN_EVENTS = Object.freeze({
   GUARDIAN_REVOKED: 'guardian.revoked',
   DEVICE_STATUS_CHANGED: 'device.status_changed',
   INSTITUTION_STATUS_CHANGED: 'institution.status_changed',
+  USER_CREATED: 'user.created',
+  USER_UPDATED: 'user.updated',
+  MEMBERSHIP_SUSPENDED: 'membership.suspended',
+  MEMBERSHIP_REACTIVATED: 'membership.reactivated',
+  MEMBERSHIP_ARCHIVED: 'membership.archived',
+  MEMBERSHIP_RESTORED: 'membership.restored',
+  USER_ROLE_ASSIGNED: 'user.role.assigned',
+  USER_ROLE_REVOKED: 'user.role.revoked',
+  STUDENT_TRANSFERRED: 'student.transferred',
+  TEACHER_ASSIGNMENT_CHANGED: 'teacher.assignment_changed',
+  GUARDIAN_RELATIONSHIP_CHANGED: 'guardian.relationship.changed',
 });
 
 class DomainEventBus extends EventEmitter {
