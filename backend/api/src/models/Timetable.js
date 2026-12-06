@@ -16,6 +16,13 @@ const TimetableSchema = new mongoose.Schema({
   is_cancelled: { type: Boolean, default: false },
   cancellation_reason: { type: String, default: "" },
   rescheduled_to: { type: String, default: "" },
+  section_id: { type: String, default: "" },
+  subject_id: { type: String, default: "" },
+  academic_year: { type: String, default: "" },
+  status: { type: String, enum: ['draft', 'published', 'archived'], default: 'published', index: true },
+  version: { type: Number, default: 1 },
+  published_at: { type: Date, default: null },
+  published_by: { type: String, default: null },
   created_at: { type: Date, default: Date.now }
 });
 

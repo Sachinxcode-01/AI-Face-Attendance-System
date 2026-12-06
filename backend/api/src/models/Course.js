@@ -21,6 +21,24 @@ const courseSchema = new mongoose.Schema({
   credits: {
     type: Number,
     default: 3
+  },
+  duration_years: {
+    type: Number,
+    default: 4
+  },
+  total_semesters: {
+    type: Number,
+    default: 8
+  },
+  status: {
+    type: String,
+    enum: ['active', 'inactive', 'archived'],
+    default: 'active',
+    index: true
+  },
+  archived_at: {
+    type: Date,
+    default: null
   }
 }, {
   timestamps: { createdAt: 'created_at', updatedAt: 'updated_at' }

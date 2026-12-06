@@ -8,9 +8,11 @@ const queueManager = require('./infrastructure/queues');
 const { createWebSocketGateway } = require('./infrastructure/websocket/websocket.server');
 const { initScheduledJobs } = require('./jobs');
 const { startKeepAlive } = require('./jobs/keepAlive');
+const { initAdminInterconnectionListeners } = require('./modules/admin/interconnection.service');
 
 function startServer(app) {
   connectDB();
+  initAdminInterconnectionListeners();
   initScheduledJobs();
   const keepAlive = startKeepAlive();
 

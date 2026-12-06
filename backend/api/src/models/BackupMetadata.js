@@ -7,6 +7,11 @@ const backupMetadataSchema = new mongoose.Schema({
     unique: true,
     index: true
   },
+  college_id: {
+    type: String,
+    default: null,
+    index: true
+  },
   backup_type: {
     type: String,
     enum: ['DAILY_SNAPSHOT', 'WEEKLY_FULL', 'BIOMETRIC_DATASET', 'MANUAL'],

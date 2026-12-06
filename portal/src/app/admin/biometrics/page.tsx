@@ -9,11 +9,13 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { api } from '@/lib/api';
-import { ScanFace, ShieldCheck, Trash2, Activity } from 'lucide-react';
+import { ScanFace, ShieldCheck, Trash2, Activity, PauseCircle, PlayCircle, ShieldOff } from 'lucide-react';
 
 export default function AdminBiometricsPage() {
   const [records, setRecords] = useState<any[]>([]);
   const [metrics, setMetrics] = useState<any>(null);
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [eraseTarget, setEraseTarget] = useState<any | null>(null);
@@ -34,6 +36,17 @@ export default function AdminBiometricsPage() {
 
   useEffect(() => { loadData(); }, [loadData]);
 
+  const handleBiometricAction = async (r: any, action: 'suspend' | 'reenable' | 'revoke') => {
+    setError('');
+    try {
+      await api.admin.biometrics.action(r.id, action, `Admin ${action} biometric verification`);
+      setNotice(`Biometric profile ${action} completed for ${r.email}.`);
+      loadData();
+    } catch (err: any) {
+      setError(err?.message || `Failed to ${action} biometric profile.`);
+    }
+  };
+
   const handleErase = async () => {
     if (!eraseTarget) return;
     setErasing(true);
@@ -51,13 +64,20 @@ export default function AdminBiometricsPage() {
   };
 
   const enrolledCount = records.filter((r) => r.enrolled).length;
+  const filtered = records.filter((r) => {
+    const q = search.trim().toLowerCase();
+    if (q && !`${r.full_name} ${r.email} ${r.department}`.toLowerCase().includes(q)) return false;
+    if (statusFilter === 'enrolled' && !r.enrolled) return false;
+    if (statusFilter === 'pending' && r.enrolled) return false;
+    return true;
+  });
 
   return (
     <DashboardLayout>
       <PageHeader
         kicker="Biometric Operations"
-        title="Biometric Enrolment & Recognition Centre"
-        subtitle="Monitor enrolment readiness, consent records, and verified recognition telemetry. Raw embeddings are never exposed."
+        title="Biometric Enrolment &amp; Recognition Centre"
+        subtitle="Monitor enrolment readiness, consent records, and verification eligibility. Raw embeddings are never exposed; non-biometric QR/manual alternatives remain enabled."
       />
 
       {error && <div className="mb-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-300">{error}</div>}
@@ -70,9 +90,25 @@ export default function AdminBiometricsPage() {
         <StatCard label="Deletion Requests" value={String(records.filter((r) => r.deletion_requested).length)} icon={<Trash2 className="h-4 w-4" />} footnote="Pending privacy review" />
       </div>
 
+      <Card className="mb-4">
+        <div className="flex flex-wrap gap-3 text-xs">
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search student or department..."
+            className="flex-1 min-w-[200px] rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white"
+          />
+          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white">
+            <option value="all">All Students</option>
+            <option value="enrolled">Enrolled Only</option>
+            <option value="pending">Not Enrolled</option>
+          </select>
+        </div>
+      </Card>
+
       <Card>
         <div className="overflow-x-auto">
-          <table className="min-w-[560px] w-full text-left text-xs">
+          <table className="min-w-[640px] w-full text-left text-xs">
             <thead>
               <tr className="border-b border-white/10 text-faint font-mono uppercase">
                 <th className="py-3 px-3">Student</th>
@@ -80,13 +116,13 @@ export default function AdminBiometricsPage() {
                 <th className="py-3 px-3">Enrolment</th>
                 <th className="py-3 px-3">Consent</th>
                 <th className="py-3 px-3">Model Version</th>
-                <th className="py-3 px-3 text-right">Privacy Action</th>
+                <th className="py-3 px-3 text-right">Governance Controls</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
-              {records.length === 0 ? (
+              {filtered.length === 0 ? (
                 <tr><td colSpan={6} className="py-8 text-center text-faint">No biometric enrolment records found.</td></tr>
-              ) : records.map((r) => (
+              ) : filtered.map((r) => (
                 <tr key={r.id}>
                   <td className="py-3 px-3">
                     <p className="font-semibold text-white">{r.full_name}</p>
@@ -96,11 +132,14 @@ export default function AdminBiometricsPage() {
                   <td className="py-3 px-3"><Badge tone={r.enrolled ? 'success' : 'warning'}>{r.enrolled ? 'Enrolled' : 'Not Enrolled'}</Badge></td>
                   <td className="py-3 px-3"><Badge tone={r.consent_given ? 'success' : 'neutral'}>{r.consent_given ? 'Granted' : 'Pending'}</Badge></td>
                   <td className="py-3 px-3 font-mono">{r.vector_version || '—'}</td>
-                  <td className="py-3 px-3 text-right">
+                  <td className="py-3 px-3 text-right space-x-1">
                     {r.enrolled && (
-                      <button onClick={() => setEraseTarget(r)} className="rounded bg-red-500/15 px-2.5 py-1 text-red-300 hover:bg-red-500/25">
-                        Erase Biometrics
-                      </button>
+                      <>
+                        <button onClick={() => handleBiometricAction(r, 'suspend')} className="rounded bg-amber-500/10 px-2 py-1 text-amber-300" title="Suspend Verification"><PauseCircle className="h-3.5 w-3.5 inline" /></button>
+                        <button onClick={() => handleBiometricAction(r, 'reenable')} className="rounded bg-emerald-500/10 px-2 py-1 text-emerald-300" title="Re-enable Verification"><PlayCircle className="h-3.5 w-3.5 inline" /></button>
+                        <button onClick={() => handleBiometricAction(r, 'revoke')} className="rounded bg-white/5 px-2 py-1 text-gray-300" title="Revoke Profile"><ShieldOff className="h-3.5 w-3.5 inline" /></button>
+                        <button onClick={() => setEraseTarget(r)} className="rounded bg-red-500/15 px-2.5 py-1 text-red-300 hover:bg-red-500/25">Erase</button>
+                      </>
                     )}
                   </td>
                 </tr>
@@ -114,13 +153,11 @@ export default function AdminBiometricsPage() {
         {eraseTarget && (
           <div className="space-y-4 text-xs">
             <p className="text-mid">
-              Erase the encrypted facial embedding for <strong className="text-white">{eraseTarget.full_name}</strong> ({eraseTarget.email})? They will need to re-enrol before face check-ins work again.
+              Erase the encrypted facial embedding for <strong className="text-white">{eraseTarget.full_name}</strong> ({eraseTarget.email})? They will continue to have non-biometric QR/manual attendance access.
             </p>
             <div className="flex flex-wrap justify-end gap-2">
               <Button type="button" variant="ghost" onClick={() => setEraseTarget(null)}>Cancel</Button>
-              <Button type="button" variant="danger" loading={erasing} onClick={handleErase}>
-                Confirm Erasure
-              </Button>
+              <Button type="button" variant="danger" loading={erasing} onClick={handleErase}>Confirm Erasure</Button>
             </div>
           </div>
         )}

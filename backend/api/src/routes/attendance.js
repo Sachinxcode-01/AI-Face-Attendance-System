@@ -153,6 +153,7 @@ const auditLog = async (email, role, action, details, req) => {
     const ip = req ? (req.headers['x-forwarded-for'] || req.socket?.remoteAddress) : '127.0.0.1';
     await AttendanceAuditLog.create({
       actor_email: email || 'system@smartface.ai',
+      college_id: details?.college_id || req?.userCollegeId || undefined,
       role: role || 'system',
       action,
       details,
@@ -172,9 +173,6 @@ function csvCell(val) {
 const canReadStudentAttendance = async (req, email) => {
   const role = (req.userRole || '').toLowerCase();
   const target = (email || '').toLowerCase();
-  const self = role === 'student' && req.userEmail?.toLowerCase() === target;
-  const staff = ['admin', 'super_admin', 'teacher', 'hod', 'principal', 'management'].includes(role);
-  return self || staff;
   if (role === 'student') return req.userEmail?.toLowerCase() === target;
   if (role === 'super_admin') return true;
   if (!['admin', 'teacher', 'hod', 'principal', 'management'].includes(role)) return false;
@@ -1292,30 +1290,24 @@ router.get('/live-monitor', authenticate, requireRole(['admin', 'teacher', 'hod'
               res.setHeader('Content-disposition', 'attachment; filename=attendance_ledger.csv');
               res.set('Content-Type', 'text/csv');
 
-              let csv = 'Date,Time,Subject,Verified By,Status\n';
               const lines = ['Date,Time,Subject,Verified By,Status'];
               for (const rec of records) {
                 const dateStr = rec.timestamp.toISOString().split('T')[0];
                 const timeStr = rec.timestamp.toISOString().split('T')[1].substring(0, 5);
-                csv += `${dateStr},${timeStr},"${reportSubjectBySessionId.get(rec.session_id) || 'Class'}",${rec.verified_by},${rec.status}\n`;
                 lines.push([dateStr, timeStr, reportSubjectBySessionId.get(rec.session_id) || 'Class', rec.verified_by, rec.status].map(csvCell).join(','));
               }
-              return res.send(csv);
               return res.send(lines.join('\n'));
             } else if (format === 'excel') {
               // Stream tab-separated spreadsheet which opens in Excel directly
               res.setHeader('Content-disposition', 'attachment; filename=attendance_ledger.xls');
               res.set('Content-Type', 'application/vnd.ms-excel');
 
-              let xls = 'Date\tTime\tSubject\tVerified By\tStatus\n';
               const lines = ['Date\tTime\tSubject\tVerified By\tStatus'];
               for (const rec of records) {
                 const dateStr = rec.timestamp.toISOString().split('T')[0];
                 const timeStr = rec.timestamp.toISOString().split('T')[1].substring(0, 5);
-                xls += `${dateStr}\t${timeStr}\t"${reportSubjectBySessionId.get(rec.session_id) || 'Class'}"\t${rec.verified_by}\t${rec.status}\n`;
                 lines.push([dateStr, timeStr, reportSubjectBySessionId.get(rec.session_id) || 'Class', rec.verified_by, rec.status].map(csvCell).join('\t'));
               }
-              return res.send(xls);
               return res.send(lines.join('\n'));
             } else {
               // Stream simple report metadata

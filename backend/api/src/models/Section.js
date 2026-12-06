@@ -19,6 +19,28 @@ const sectionSchema = new mongoose.Schema({
   academic_year: {
     type: String,
     required: true
+  },
+  coordinator_email: {
+    type: String,
+    default: null
+  },
+  classroom: {
+    type: String,
+    default: ''
+  },
+  capacity: {
+    type: Number,
+    default: 60
+  },
+  status: {
+    type: String,
+    enum: ['active', 'inactive', 'archived'],
+    default: 'active',
+    index: true
+  },
+  archived_at: {
+    type: Date,
+    default: null
   }
 }, {
   timestamps: { createdAt: 'created_at', updatedAt: 'updated_at' }

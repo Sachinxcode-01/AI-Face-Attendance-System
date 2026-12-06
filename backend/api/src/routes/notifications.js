@@ -6,7 +6,7 @@ const Notification = require('../models/Notification');
 const User = require('../models/User');
 const { authenticate, requireRole } = require('../middleware/auth');
 const reportInternalError = require('../utils/httpError');
-const { resolveAdminTenant, buildTenantUserFilter } = require('../utils/tenantScope');
+const { resolveAdminTenant, buildTenantUserFilter, isSameTenant } = require('../utils/tenantScope');
 
 // ─── POST /notifications/send (teacher/admin targeted student/parent alert) ──
 router.post('/send', authenticate, requireRole(['teacher', 'hod', 'principal', 'admin', 'super_admin']), async (req, res) => {
@@ -221,11 +221,25 @@ router.post('/send', authenticate, requireRole(['teacher', 'hod', 'principal', '
     try {
       const { email } = req.params;
 
-      if (req.userEmail.toLowerCase() !== email.toLowerCase() && req.userRole.toLowerCase() !== 'admin') {
-        return res.status(403).json({ detail: "Forbidden: Cannot access notifications for another user." });
+      const targetEmail = String(email || '').trim().toLowerCase();
+      if (req.userEmail.toLowerCase() !== targetEmail) {
+        const roleLower = (req.userRole || '').toLowerCase();
+        if (roleLower === 'super_admin') {
+          // allowed across institutions
+        } else if (['admin', 'principal', 'management', 'hod'].includes(roleLower)) {
+          const [tenant, targetUser] = await Promise.all([
+            resolveAdminTenant(req),
+            User.findOne({ email: targetEmail }, 'college_id college').lean(),
+          ]);
+          if (targetUser && !isSameTenant(tenant, targetUser)) {
+            return res.status(403).json({ detail: "Forbidden: Cross-institution notification access denied." });
+          }
+        } else {
+          return res.status(403).json({ detail: "Forbidden: Cannot access notifications for another user." });
+        }
       }
 
-      const notifications = await Notification.find({ user_id: email })
+      const notifications = await Notification.find({ user_id: targetEmail })
         .sort({ created_at: -1 })
         .limit(20)
         .lean();
@@ -247,11 +261,25 @@ router.post('/send', authenticate, requireRole(['teacher', 'hod', 'principal', '
     try {
       const { email } = req.params;
 
-      if (req.userEmail.toLowerCase() !== email.toLowerCase() && req.userRole.toLowerCase() !== 'admin') {
-        return res.status(403).json({ detail: "Forbidden: Cannot access notification counts for another user." });
+      const targetEmail = String(email || '').trim().toLowerCase();
+      if (req.userEmail.toLowerCase() !== targetEmail) {
+        const roleLower = (req.userRole || '').toLowerCase();
+        if (roleLower === 'super_admin') {
+          // allowed across institutions
+        } else if (['admin', 'principal', 'management', 'hod'].includes(roleLower)) {
+          const [tenant, targetUser] = await Promise.all([
+            resolveAdminTenant(req),
+            User.findOne({ email: targetEmail }, 'college_id college').lean(),
+          ]);
+          if (targetUser && !isSameTenant(tenant, targetUser)) {
+            return res.status(403).json({ detail: "Forbidden: Cross-institution notification access denied." });
+          }
+        } else {
+          return res.status(403).json({ detail: "Forbidden: Cannot access notification counts for another user." });
+        }
       }
 
-      const count = await Notification.countDocuments({ user_id: email, is_read: { $ne: true } });
+      const count = await Notification.countDocuments({ user_id: targetEmail, is_read: { $ne: true } });
       res.json({ unread_count: count });
     } catch (error) {
       reportInternalError(res, error, 'Notifications');

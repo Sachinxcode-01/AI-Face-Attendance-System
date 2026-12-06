@@ -145,6 +145,59 @@ const collegeSchema = new mongoose.Schema({
     security_snapshot_retention_days: { type: Number, default: 30 },
     audit_retention_days: { type: Number, default: 2555 }
   },
+  campuses: {
+    type: [String],
+    default: ['Main Campus']
+  },
+  contact_info: {
+    phone: { type: String, default: '' },
+    website: { type: String, default: '' },
+    support_email: { type: String, default: '' }
+  },
+  academic_terminology: {
+    student_id_label: { type: String, default: 'USN / Reg No' },
+    term_label: { type: String, default: 'Semester' },
+    section_label: { type: String, default: 'Section' }
+  },
+  registration_policy: {
+    self_registration_enabled: { type: Boolean, default: true },
+    require_email_verification: { type: Boolean, default: true },
+    invitation_expiry_hours: { type: Number, default: 72 },
+    require_guardian_consent_for_adults: { type: Boolean, default: false }
+  },
+  leave_rules: {
+    categories: { type: [String], default: ['Medical', 'Personal', 'Emergency', 'Academic', 'Sports', 'Institutional Activity', 'Other'] },
+    require_document_above_days: { type: Number, default: 3 },
+    max_days_per_request: { type: Number, default: 90 },
+    approval_chain: { type: String, enum: ['teacher_or_admin', 'teacher_then_hod', 'admin_only'], default: 'teacher_or_admin' }
+  },
+  notification_policy: {
+    email_enabled: { type: Boolean, default: true },
+    push_enabled: { type: Boolean, default: true },
+    in_app_enabled: { type: Boolean, default: true },
+    sms_enabled: { type: Boolean, default: false },
+    templates: { type: [mongoose.Schema.Types.Mixed], default: [] }
+  },
+  nexa_config: {
+    enabled: { type: Boolean, default: true },
+    allowed_tools: { type: [String], default: [] },
+    max_daily_queries_per_user: { type: Number, default: 50 },
+    require_confirmation_for_drafts: { type: Boolean, default: true }
+  },
+  custom_roles: {
+    type: [{
+      name: { type: String, required: true, trim: true },
+      description: { type: String, default: '' },
+      base_role: { type: String, default: 'management' },
+      permissions: { type: [String], default: [] },
+      department_scope: { type: String, default: null },
+      campus_scope: { type: String, default: null },
+      status: { type: String, enum: ['active', 'archived'], default: 'active' },
+      created_by: { type: String, default: null },
+      updated_at: { type: Date, default: Date.now }
+    }],
+    default: []
+  },
   // Customer Success & health telemetry
   health_telemetry: {
     score: { type: Number, default: 95 },

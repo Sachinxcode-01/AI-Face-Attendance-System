@@ -2,7 +2,7 @@ const AttendanceAuditLog = require('../models/AttendanceAuditLog');
 const SystemAuditLog = require('../models/SystemAuditLog');
 
 const VALID_SYSTEM_MODULES = new Set([
-  'AUTH', 'ATTENDANCE', 'LEAVE', 'ACADEMIC', 'SECURITY', 'ADMIN', 'AI', 'NOTIFICATION'
+  'AUTH', 'ATTENDANCE', 'LEAVE', 'ACADEMIC', 'SECURITY', 'ADMIN', 'AI', 'NOTIFICATION', 'GOVERNANCE', 'DEVICE', 'REPORT'
 ]);
 
 class AuditService {

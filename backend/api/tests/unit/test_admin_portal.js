@@ -52,7 +52,7 @@ async function waitForServer(retries = 120) {
 }
 
 async function run() {
-  const serverProc = spawn(process.execPath, ['src/app.js'], {
+  const serverProc = spawn(process.execPath, ['src/server.js'], {
     cwd: path.join(__dirname, '../..'),
     env: { ...process.env, NODE_ENV: 'test', PORT },
     stdio: ['ignore', 'ignore', 'pipe'],

@@ -12,6 +12,8 @@ const { authenticate, requireRole } = require('../middleware/auth');
 const { resolveAdminTenant } = require('../utils/tenantScope');
 const { getInstitutionPolicy, buildTimetableKeys, parseSlotTimes, toDateKey } = require('../services/studentAttendanceService');
 const cache = require('../utils/cache');
+const auditService = require('../services/auditService');
+const { emitAdminDomainEvent, DOMAIN_EVENTS } = require('../modules/admin/interconnection.service');
 
 // GET /academic/dashboard
 router.get('/dashboard', authenticate, async (req, res) => {
@@ -294,9 +296,12 @@ router.get('/timetable/institution', authenticate, requireRole(['admin', 'super_
 });
 
 // POST /academic/timetable
-router.post('/timetable', authenticate, requireRole(['admin', 'teacher', 'super_admin']), async (req, res) => {
+router.post('/timetable', authenticate, requireRole(['admin', 'teacher', 'super_admin', 'principal', 'hod']), async (req, res) => {
   try {
-    const { user_id, subject, day, time, room, college_id, teacher_email } = req.body;
+    const {
+      user_id, subject, day, time, room, college_id, teacher_email,
+      subject_code, session_type, semester, status, academic_year,
+    } = req.body;
     if (typeof user_id !== 'string' || !user_id.trim() || typeof subject !== 'string' || !subject.trim() || typeof day !== 'string' || !day.trim() || typeof time !== 'string' || !time.trim()) {
       return res.status(400).json({ detail: "Missing or invalid required fields (user_id, subject, day, time must be non-empty strings)." });
     }
@@ -304,15 +309,58 @@ router.post('/timetable', authenticate, requireRole(['admin', 'teacher', 'super_
     const tenant = await resolveAdminTenant(req);
     const callerCollege = tenant.collegeId || tenant.collegeName || "";
     const slotCollege = req.userRole === 'super_admin' ? (typeof college_id === 'string' && college_id.trim() ? college_id.trim() : callerCollege) : callerCollege;
+    const cleanUserId = user_id.trim().toUpperCase();
+    const cleanDay = day.trim();
+    const cleanTime = time.trim();
+    const cleanRoom = typeof room === 'string' ? room.trim() : "";
+    const cleanTeacher = typeof teacher_email === 'string' ? teacher_email.trim().toLowerCase() : "";
+
+    if (cleanTeacher) {
+      const teacherDoc = await User.findOne({ email: cleanTeacher, role: { $in: ['teacher', 'hod', 'principal', 'admin'] } }, 'account_status college_id college').lean();
+      if (!teacherDoc || (teacherDoc.account_status && teacherDoc.account_status !== 'active')) {
+        return res.status(400).json({ detail: `Assigned faculty (${cleanTeacher}) is not an active institutional teacher.` });
+      }
+      if (!tenant.isSuperAdmin && tenant.collegeId && teacherDoc.college_id && teacherDoc.college_id !== tenant.collegeId) {
+        return res.status(403).json({ detail: 'Forbidden: Cannot assign faculty from another institution.' });
+      }
+    }
+
+    const tenantScope = slotCollege ? { college_id: slotCollege } : {};
+    const conflictOr = [{ user_id: cleanUserId }];
+    if (cleanRoom) conflictOr.push({ room: cleanRoom });
+    if (cleanTeacher) conflictOr.push({ teacher_email: cleanTeacher });
+    const existingConflict = await Timetable.findOne({
+      ...tenantScope,
+      day: cleanDay,
+      time: cleanTime,
+      status: { $ne: 'archived' },
+      is_cancelled: { $ne: true },
+      $or: conflictOr,
+    }).lean();
+    if (existingConflict) {
+      const reason = existingConflict.user_id === cleanUserId
+        ? `Section/group ${cleanUserId} already has a lecture at ${cleanDay} ${cleanTime}.`
+        : (cleanRoom && existingConflict.room === cleanRoom
+          ? `Classroom ${cleanRoom} is already booked at ${cleanDay} ${cleanTime}.`
+          : `Faculty ${cleanTeacher} is already assigned at ${cleanDay} ${cleanTime}.`);
+      return res.status(409).json({ detail: reason });
+    }
 
     const entry = new Timetable({
-      user_id: user_id.trim().toUpperCase(),
+      user_id: cleanUserId,
       subject: subject.trim(),
-      day: day.trim(),
-      time: time.trim(),
-      room: typeof room === 'string' ? room.trim() : "",
+      subject_code: typeof subject_code === 'string' ? subject_code.trim().toUpperCase() : "",
+      day: cleanDay,
+      time: cleanTime,
+      room: cleanRoom,
       college_id: slotCollege,
-      teacher_email: typeof teacher_email === 'string' ? teacher_email.trim() : ""
+      teacher_email: cleanTeacher,
+      session_type: ['lecture', 'lab', 'practical', 'special', 'exam'].includes(session_type) ? session_type : 'lecture',
+      semester: semester ? String(semester).trim() : "",
+      academic_year: academic_year ? String(academic_year).trim() : "",
+      status: ['draft', 'published', 'archived'].includes(status) ? status : 'published',
+      published_at: status === 'draft' ? null : new Date(),
+      published_by: status === 'draft' ? null : req.userEmail,
     });
 
     await entry.save();
@@ -320,6 +368,24 @@ router.post('/timetable', authenticate, requireRole(['admin', 'teacher', 'super_
     entryObj.id = entryObj._id.toString();
     delete entryObj._id;
     cache.invalidate('t:');
+
+    await auditService.log('TIMETABLE_SLOT_CREATED', req.userEmail, req.userRole, {
+      slot_id: entryObj.id,
+      user_id: cleanUserId,
+      subject: entryObj.subject,
+      day: cleanDay,
+      time: cleanTime,
+      college_id: slotCollege,
+    }, req.ip, { module: 'ACADEMIC', entityId: entryObj.id, collegeId: slotCollege });
+
+    emitAdminDomainEvent(DOMAIN_EVENTS.TIMETABLE_UPDATED, {
+      collegeId: slotCollege,
+      actorEmail: req.userEmail,
+      resourceType: 'timetable',
+      resourceId: entryObj.id,
+      summary: { action: 'created', subject: entryObj.subject, day: cleanDay, time: cleanTime },
+      targetEmails: cleanTeacher ? [cleanTeacher] : [],
+    });
 
     res.status(201).json(entryObj);
   } catch (error) {
@@ -376,12 +442,39 @@ router.put('/timetable/:id', authenticate, requireRole(['admin', 'teacher', 'sup
     if (req.userRole === 'super_admin' && req.body.college_id !== undefined) {
       updates.college_id = typeof req.body.college_id === 'string' ? req.body.college_id.trim() : "";
     }
-    if (req.body.teacher_email !== undefined) updates.teacher_email = typeof req.body.teacher_email === 'string' ? req.body.teacher_email.trim() : "";
+    if (req.body.teacher_email !== undefined) updates.teacher_email = typeof req.body.teacher_email === 'string' ? req.body.teacher_email.trim().toLowerCase() : "";
+    if (typeof req.body.is_cancelled === 'boolean') updates.is_cancelled = req.body.is_cancelled;
+    if (typeof req.body.cancellation_reason === 'string') updates.cancellation_reason = req.body.cancellation_reason.trim();
+    if (typeof req.body.substitute_faculty === 'string') updates.substitute_faculty = req.body.substitute_faculty.trim();
+    if (typeof req.body.rescheduled_to === 'string') updates.rescheduled_to = req.body.rescheduled_to.trim();
+    if (['draft', 'published', 'archived'].includes(req.body.status)) {
+      updates.status = req.body.status;
+      if (req.body.status === 'published') {
+        updates.published_at = new Date();
+        updates.published_by = req.userEmail;
+      }
+    }
 
-    const updated = await Timetable.findByIdAndUpdate(id, updates, { new: true }).lean();
+    const updated = await Timetable.findByIdAndUpdate(id, { $set: updates, $inc: { version: 1 } }, { new: true }).lean();
     cache.invalidate('t:');
     updated.id = updated._id.toString();
     delete updated._id;
+
+    await auditService.log('TIMETABLE_SLOT_UPDATED', req.userEmail, req.userRole, {
+      slot_id: id,
+      updates: Object.keys(updates),
+      college_id: updated.college_id || tenant.collegeId || null,
+    }, req.ip, { module: 'ACADEMIC', entityId: id, collegeId: updated.college_id || tenant.collegeId || null });
+
+    emitAdminDomainEvent(DOMAIN_EVENTS.TIMETABLE_UPDATED, {
+      collegeId: updated.college_id || tenant.collegeId,
+      actorEmail: req.userEmail,
+      resourceType: 'timetable',
+      resourceId: id,
+      summary: { action: 'updated', subject: updated.subject },
+      targetEmails: updated.teacher_email ? [updated.teacher_email] : [],
+    });
+
     res.json({ success: true, slot: updated });
   } catch (error) {
     res.status(500).json({ detail: error.message });
@@ -410,6 +503,12 @@ router.delete('/timetable/:id', authenticate, requireRole(['admin', 'teacher', '
 
     await Timetable.findByIdAndDelete(id).lean();
     cache.invalidate('t:');
+
+    await auditService.log('TIMETABLE_SLOT_DELETED', req.userEmail, req.userRole, {
+      slot_id: id,
+      subject: slot.subject,
+      college_id: slot.college_id || tenant.collegeId || null,
+    }, req.ip, { module: 'ACADEMIC', entityId: id, collegeId: slot.college_id || tenant.collegeId || null });
 
     res.json({ success: true, message: "Timetable slot deleted successfully.", deleted_id: id });
   } catch (error) {

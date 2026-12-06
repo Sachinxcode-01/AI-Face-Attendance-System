@@ -41,10 +41,16 @@ const campusDeviceSchema = new mongoose.Schema({
   },
   status: {
     type: String,
-    enum: ['active', 'suspended', 'maintenance', 'retired'],
+    enum: ['pending', 'active', 'suspended', 'maintenance', 'revoked', 'archived', 'retired'],
     default: 'active',
     index: true
   },
+  approved_by: { type: String, default: null },
+  approved_at: { type: Date, default: null },
+  disabled_reason: { type: String, default: null },
+  disabled_at: { type: Date, default: null },
+  revoked_at: { type: Date, default: null },
+  replaced_by: { type: String, default: null },
   credential_hash: {
     type: String,
     default: ''

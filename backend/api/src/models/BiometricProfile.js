@@ -23,6 +23,28 @@ const BiometricProfileSchema = new mongoose.Schema({
     type: String, 
     default: 'arcface-insightface-512-v1' 
   },
+  status: {
+    type: String,
+    enum: ['active', 'suspended', 'revoked'],
+    default: 'active',
+    index: true
+  },
+  quality_score: {
+    type: Number,
+    default: null
+  },
+  suspended_reason: {
+    type: String,
+    default: null
+  },
+  suspended_by: {
+    type: String,
+    default: null
+  },
+  suspended_at: {
+    type: Date,
+    default: null
+  },
   consent_given: { 
     type: Boolean, 
     default: true 

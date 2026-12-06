@@ -708,6 +708,28 @@ export const api = {
       }),
     deleteUser: (id: string) =>
       apiFetch<any>(`/management/users/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+    archiveUser: (id: string, reason?: string) =>
+      apiFetch<any>(`/management/users/${encodeURIComponent(id)}/archive`, { method: 'POST', body: JSON.stringify({ reason }) }),
+    restoreUser: (id: string) =>
+      apiFetch<any>(`/management/users/${encodeURIComponent(id)}/restore`, { method: 'POST' }),
+    inviteUser: (id: string) =>
+      apiFetch<any>(`/management/users/${encodeURIComponent(id)}/invite`, { method: 'POST' }),
+    transferUser: (id: string, data: { department?: string; course?: string; semester?: string; section?: string; academic_year?: string; effective_date?: string; reason?: string }) =>
+      apiFetch<any>(`/management/users/${encodeURIComponent(id)}/transfer`, { method: 'POST', body: JSON.stringify(data) }),
+    userActivity: (id: string) =>
+      apiFetch<any>(`/management/users/${encodeURIComponent(id)}/activity`),
+    dependencies: (type: string, id: string) =>
+      apiFetch<any>(`/management/dependencies/${encodeURIComponent(type)}/${encodeURIComponent(id)}`),
+    bulkStatus: (user_ids: string[], status: 'active' | 'suspended' | 'archived', reason?: string) =>
+      apiFetch<any>('/management/users/bulk-status', { method: 'POST', body: JSON.stringify({ user_ids, status, reason }) }),
+    bulkAssign: (data: { student_ids: string[]; department?: string; course?: string; semester?: string; section?: string; academic_year?: string }) =>
+      apiFetch<any>('/management/users/bulk-assign', { method: 'POST', body: JSON.stringify(data) }),
+    promotePreview: (data: { student_ids: string[]; target_semester?: string; target_section?: string; target_academic_year?: string }) =>
+      apiFetch<any>('/management/students/promote/preview', { method: 'POST', body: JSON.stringify(data) }),
+    assignTeacher: (id: string, data: { department?: string; assigned_subjects?: string[]; assigned_sections?: string[] }) =>
+      apiFetch<any>(`/management/teachers/${encodeURIComponent(id)}/assign`, { method: 'POST', body: JSON.stringify(data) }),
+    teacherWorkload: (id: string) =>
+      apiFetch<any>(`/management/teachers/${encodeURIComponent(id)}/workload`),
     bulkPreview: (users: any[], default_role = 'student') =>
       apiFetch<any>('/management/users/bulk/preview', {
         method: 'POST',
@@ -723,28 +745,66 @@ export const api = {
     exportStudentsCsv: () => apiDownload('/management/students/export', 'students_export.csv'),
     parents: {
       list: () => apiFetch<any>('/management/parents'),
-      link: (parent_email: string, student_email: string) =>
-        apiFetch<any>('/management/parents/link', { method: 'POST', body: JSON.stringify({ parent_email, student_email }) }),
-      unlink: (parent_email: string, student_email: string) =>
-        apiFetch<any>('/management/parents/unlink', { method: 'DELETE', body: JSON.stringify({ parent_email, student_email }) }),
+      relationships: (status = 'all') => apiFetch<any>(`/management/parents/relationships?status=${encodeURIComponent(status)}`),
+      invite: (data: { student_email: string; parent_email?: string; relationship_type?: string }) =>
+        apiFetch<any>('/management/parents/invite', { method: 'POST', body: JSON.stringify(data) }),
+      link: (parent_email: string, student_email: string, relationship_type = 'legal_guardian') =>
+        apiFetch<any>('/management/parents/link', { method: 'POST', body: JSON.stringify({ parent_email, student_email, relationship_type }) }),
+      unlink: (parent_email: string, student_email: string, reason?: string) =>
+        apiFetch<any>('/management/parents/unlink', { method: 'DELETE', body: JSON.stringify({ parent_email, student_email, reason }) }),
+      updateRelationship: (id: string, data: { action?: string; permissions?: Record<string, boolean>; reason?: string }) =>
+        apiFetch<any>(`/management/parents/relationships/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(data) }),
     },
     departments: {
       list: () => apiFetch<any>('/management/departments'),
-      create: (data: { name: string; code: string; hod_email?: string }) =>
+      create: (data: { name: string; code: string; hod_email?: string; description?: string; campus?: string }) =>
         apiFetch<any>('/management/departments', { method: 'POST', body: JSON.stringify(data) }),
-      update: (id: string, data: { name?: string; code?: string; hod_email?: string }) =>
+      update: (id: string, data: { name?: string; code?: string; hod_email?: string; description?: string; campus?: string }) =>
         apiFetch<any>(`/management/departments/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(data) }),
+      archive: (id: string) => apiFetch<any>(`/management/departments/${encodeURIComponent(id)}/archive`, { method: 'POST' }),
+      restore: (id: string) => apiFetch<any>(`/management/departments/${encodeURIComponent(id)}/restore`, { method: 'POST' }),
       remove: (id: string) => apiFetch<any>(`/management/departments/${encodeURIComponent(id)}`, { method: 'DELETE' }),
     },
     courses: {
       list: () => apiFetch<any>('/management/courses'),
-      create: (data: { department_id: string; name: string; code: string; credits?: number }) =>
+      create: (data: { department_id: string; name: string; code: string; credits?: number; duration_years?: number; total_semesters?: number }) =>
         apiFetch<any>('/management/courses', { method: 'POST', body: JSON.stringify(data) }),
+      update: (id: string, data: Record<string, unknown>) =>
+        apiFetch<any>(`/management/courses/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(data) }),
+      archive: (id: string) => apiFetch<any>(`/management/courses/${encodeURIComponent(id)}/archive`, { method: 'POST' }),
+      restore: (id: string) => apiFetch<any>(`/management/courses/${encodeURIComponent(id)}/restore`, { method: 'POST' }),
+      remove: (id: string) => apiFetch<any>(`/management/courses/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+    },
+    subjects: {
+      list: (params: Record<string, string> = {}) => {
+        const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v)).toString();
+        return apiFetch<any>(`/management/subjects${qs ? `?${qs}` : ''}`);
+      },
+      create: (data: Record<string, unknown>) =>
+        apiFetch<any>('/management/subjects', { method: 'POST', body: JSON.stringify(data) }),
+      update: (id: string, data: Record<string, unknown>) =>
+        apiFetch<any>(`/management/subjects/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(data) }),
+      archive: (id: string) => apiFetch<any>(`/management/subjects/${encodeURIComponent(id)}/archive`, { method: 'POST' }),
+      restore: (id: string) => apiFetch<any>(`/management/subjects/${encodeURIComponent(id)}/restore`, { method: 'POST' }),
+      remove: (id: string) => apiFetch<any>(`/management/subjects/${encodeURIComponent(id)}`, { method: 'DELETE' }),
     },
     sections: {
       list: () => apiFetch<any>('/management/sections'),
-      create: (data: { course_id: string; name: string; semester: number; academic_year: string }) =>
+      create: (data: { course_id: string; name: string; semester: number; academic_year: string; coordinator_email?: string; classroom?: string; capacity?: number }) =>
         apiFetch<any>('/management/sections', { method: 'POST', body: JSON.stringify(data) }),
+      update: (id: string, data: Record<string, unknown>) =>
+        apiFetch<any>(`/management/sections/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(data) }),
+      archive: (id: string) => apiFetch<any>(`/management/sections/${encodeURIComponent(id)}/archive`, { method: 'POST' }),
+      restore: (id: string) => apiFetch<any>(`/management/sections/${encodeURIComponent(id)}/restore`, { method: 'POST' }),
+      remove: (id: string) => apiFetch<any>(`/management/sections/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+    },
+    academicYears: {
+      list: () => apiFetch<any>('/management/academic-years'),
+      create: (data: { name: string; start_date: string; end_date: string; status?: string }) =>
+        apiFetch<any>('/management/academic-years', { method: 'POST', body: JSON.stringify(data) }),
+      activate: (id: string) => apiFetch<any>(`/management/academic-years/${encodeURIComponent(id)}/activate`, { method: 'POST' }),
+      close: (id: string) => apiFetch<any>(`/management/academic-years/${encodeURIComponent(id)}/close`, { method: 'POST' }),
+      archive: (id: string) => apiFetch<any>(`/management/academic-years/${encodeURIComponent(id)}/archive`, { method: 'POST' }),
     },
     semesters: {
       list: () => apiFetch<any>('/management/semesters'),
@@ -755,54 +815,134 @@ export const api = {
     },
     timetable: {
       list: () => apiFetch<any>('/academic/timetable/institution'),
-      create: (data: { user_id: string; subject: string; day: string; time: string; room?: string; teacher_email?: string }) =>
+      create: (data: { user_id: string; subject: string; day: string; time: string; room?: string; teacher_email?: string; subject_code?: string; session_type?: string; status?: string }) =>
         apiFetch<any>('/academic/timetable', { method: 'POST', body: JSON.stringify(data) }),
+      update: (id: string, data: Record<string, unknown>) =>
+        apiFetch<any>(`/academic/timetable/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(data) }),
+      cancel: (id: string, data: { is_cancelled?: boolean; reason?: string; substitute_faculty?: string; rescheduled_to?: string }) =>
+        apiFetch<any>(`/management/timetable/${encodeURIComponent(id)}/cancel`, { method: 'POST', body: JSON.stringify(data) }),
+      publishDrafts: () => apiFetch<any>('/management/timetable/publish-drafts', { method: 'POST' }),
       remove: (id: string) => apiFetch<any>(`/academic/timetable/${encodeURIComponent(id)}`, { method: 'DELETE' }),
       conflicts: () => apiFetch<any>('/academic/timetable/conflicts'),
     },
+    attendanceLedger: (params: Record<string, string | number> = {}) => {
+      const qs = new URLSearchParams(
+        Object.entries(params).reduce<Record<string, string>>((acc, [k, v]) => {
+          if (v !== undefined && v !== null && v !== '' && v !== 'all') acc[k] = String(v);
+          return acc;
+        }, {})
+      ).toString();
+      return apiFetch<any>(`/management/attendance${qs ? `?${qs}` : ''}`);
+    },
+    correctAttendance: (id: string, data: { status: string; reason: string; confirm_finalised_override?: boolean }) =>
+      apiFetch<any>(`/management/attendance/${encodeURIComponent(id)}/correct`, { method: 'POST', body: JSON.stringify(data) }),
     sessions: {
       list: () => apiFetch<any>('/management/sessions'),
+      roster: (id: string) => apiFetch<any>(`/management/sessions/${encodeURIComponent(id)}/roster`),
       updateStatus: (id: string, is_active: boolean, reason: string) =>
         apiFetch<any>(`/management/sessions/${encodeURIComponent(id)}/status`, { method: 'PATCH', body: JSON.stringify({ is_active, reason }) }),
+      finalise: (id: string, reason?: string) =>
+        apiFetch<any>(`/management/sessions/${encodeURIComponent(id)}/finalise`, { method: 'POST', body: JSON.stringify({ reason }) }),
+      cancel: (id: string, reason: string) =>
+        apiFetch<any>(`/management/sessions/${encodeURIComponent(id)}/cancel`, { method: 'POST', body: JSON.stringify({ reason }) }),
     },
     holidays: {
       list: () => apiFetch<any>('/management/holidays'),
       create: (data: { name: string; date: string; type?: string; description?: string }) =>
         apiFetch<any>('/management/holidays', { method: 'POST', body: JSON.stringify(data) }),
+      remove: (id: string) => apiFetch<any>(`/management/holidays/${encodeURIComponent(id)}`, { method: 'DELETE' }),
     },
     policy: {
       get: () => apiFetch<any>('/management/policy'),
+      preview: (min_percentage: number) => apiFetch<any>('/management/policy/preview', { method: 'POST', body: JSON.stringify({ min_percentage }) }),
       update: (data: Record<string, unknown>) =>
         apiFetch<any>('/management/policy', { method: 'PUT', body: JSON.stringify(data) }),
     },
+    leaveRules: {
+      get: () => apiFetch<any>('/management/leave/rules'),
+      update: (data: Record<string, unknown>) => apiFetch<any>('/management/leave/rules', { method: 'PUT', body: JSON.stringify(data) }),
+    },
+    clarifyLeave: (id: string, remarks: string) =>
+      apiFetch<any>(`/management/leave/${encodeURIComponent(id)}/clarify`, { method: 'POST', body: JSON.stringify({ remarks }) }),
+    reverseLeave: (id: string, status: string, remarks: string) =>
+      apiFetch<any>(`/management/leave/${encodeURIComponent(id)}/reverse`, { method: 'POST', body: JSON.stringify({ status, remarks }) }),
+    assignDispute: (id: string, reviewer_email: string) =>
+      apiFetch<any>(`/management/disputes/${encodeURIComponent(id)}/assign`, { method: 'POST', body: JSON.stringify({ reviewer_email }) }),
     devices: {
       list: () => apiFetch<any>('/management/devices'),
       register: (data: { device_id: string; name: string; device_type?: string; campus?: string; classroom?: string }) =>
         apiFetch<any>('/management/devices', { method: 'POST', body: JSON.stringify(data) }),
       update: (id: string, data: Record<string, unknown>) =>
         apiFetch<any>(`/management/devices/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(data) }),
+      approve: (id: string) => apiFetch<any>(`/management/devices/${encodeURIComponent(id)}/approve`, { method: 'POST' }),
+      connectivity: (id: string) => apiFetch<any>(`/management/devices/${encodeURIComponent(id)}/connectivity`),
       rotateCredential: (id: string) =>
         apiFetch<any>(`/management/devices/${encodeURIComponent(id)}/rotate-credential`, { method: 'POST' }),
+      revoke: (id: string, reason?: string) =>
+        apiFetch<any>(`/management/devices/${encodeURIComponent(id)}/revoke`, { method: 'POST', body: JSON.stringify({ reason }) }),
+      archive: (id: string) => apiFetch<any>(`/management/devices/${encodeURIComponent(id)}/archive`, { method: 'POST' }),
     },
     biometrics: {
       list: () => apiFetch<any>('/management/biometrics'),
+      action: (userId: string, action: 'suspend' | 'reenable' | 'revoke', reason?: string) =>
+        apiFetch<any>(`/management/biometrics/${encodeURIComponent(userId)}/${action}`, { method: 'POST', body: JSON.stringify({ reason }) }),
       eraseUser: (id: string) => apiFetch<any>(`/management/users/${encodeURIComponent(id)}/biometrics`, { method: 'DELETE' }),
     },
     disputes: (status = 'all') => apiFetch<any>(`/management/disputes?status=${encodeURIComponent(status)}`),
     leaves: (status = 'all') => apiFetch<any>(`/management/leaves?status=${encodeURIComponent(status)}`),
     announcements: {
-      list: () => apiFetch<any>('/management/announcements'),
+      list: (status = 'all') => apiFetch<any>(`/management/announcements?status=${encodeURIComponent(status)}`),
       create: (data: Record<string, unknown>) =>
         apiFetch<any>('/management/announcements', { method: 'POST', body: JSON.stringify(data) }),
+      update: (id: string, data: Record<string, unknown>) =>
+        apiFetch<any>(`/management/announcements/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(data) }),
+      action: (id: string, action: 'publish' | 'cancel' | 'archive' | 'pin' | 'unpin') =>
+        apiFetch<any>(`/management/announcements/${encodeURIComponent(id)}/${action}`, { method: 'POST' }),
+      remove: (id: string) => apiFetch<any>(`/management/announcements/${encodeURIComponent(id)}`, { method: 'DELETE' }),
     },
     broadcast: (data: { title: string; message: string; target_role?: string; department?: string; priority?: string }) =>
       apiFetch<any>('/management/notifications/broadcast', { method: 'POST', body: JSON.stringify(data) }),
+    notificationDeliveries: (status = 'all') =>
+      apiFetch<any>(`/management/notifications/deliveries?status=${encodeURIComponent(status)}`),
+    retryDelivery: (id: string) =>
+      apiFetch<any>(`/management/notifications/deliveries/${encodeURIComponent(id)}/retry`, { method: 'POST' }),
+    updateNotificationPolicy: (data: Record<string, boolean>) =>
+      apiFetch<any>('/management/notifications/policy', { method: 'PUT', body: JSON.stringify(data) }),
     security: {
       logs: (status = 'all') => apiFetch<any[]>(`/security/logs?status=${encodeURIComponent(status)}`),
       updateIncident: (data: { log_id: string; status: string; assigned_to?: string; resolution_notes?: string; severity?: string }) =>
         apiFetch<any>('/security/acknowledge', { method: 'POST', body: JSON.stringify(data) }),
     },
-    auditLogs: (module = 'all') => apiFetch<any>(`/management/audit-logs?module=${encodeURIComponent(module)}`),
+    roles: {
+      list: () => apiFetch<any>('/management/roles'),
+      create: (data: Record<string, unknown>) => apiFetch<any>('/management/roles', { method: 'POST', body: JSON.stringify(data) }),
+      assignUserPermissions: (userId: string, data: Record<string, unknown>) =>
+        apiFetch<any>(`/management/users/${encodeURIComponent(userId)}/permissions`, { method: 'POST', body: JSON.stringify(data) }),
+    },
+    reports: {
+      jobs: () => apiFetch<any>('/management/reports/jobs'),
+      generate: (data: { category: string; format?: string; filters?: Record<string, unknown> }) =>
+        apiFetch<any>('/management/reports/generate', { method: 'POST', body: JSON.stringify(data) }),
+      download: (id: string, format = 'csv') =>
+        apiDownload(`/management/reports/jobs/${encodeURIComponent(id)}/download?format=${format}`, `report_${id}.${format === 'excel' ? 'xls' : format}`),
+      remove: (id: string) => apiFetch<any>(`/management/reports/jobs/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+    },
+    governance: {
+      requests: () => apiFetch<any>('/management/governance/requests'),
+      createRequest: (data: { request_type: string; target_email: string; reason?: string }) =>
+        apiFetch<any>('/management/governance/requests', { method: 'POST', body: JSON.stringify(data) }),
+      reviewRequest: (id: string, decision: 'approved' | 'rejected', notes?: string) =>
+        apiFetch<any>(`/management/governance/requests/${encodeURIComponent(id)}/review`, { method: 'POST', body: JSON.stringify({ decision, notes }) }),
+    },
+    nexa: {
+      getConfig: () => apiFetch<any>('/management/nexa/admin-config'),
+      updateConfig: (data: Record<string, unknown>) => apiFetch<any>('/management/nexa/admin-config', { method: 'PUT', body: JSON.stringify(data) }),
+    },
+    auditLogs: (module = 'all', params: Record<string, string> = {}) => {
+      const qs = new URLSearchParams({ module, ...params }).toString();
+      return apiFetch<any>(`/management/audit-logs?${qs}`);
+    },
+    exportAuditLogsCsv: () => apiDownload('/management/audit-logs/export', 'audit_trail.csv'),
     backups: () => apiFetch<any>('/management/backups'),
     verifyBackup: () => apiFetch<any>('/management/backups/verify', { method: 'POST' }),
     exportDepartmentReport: (dept: string, format: 'csv' | 'excel' = 'csv') =>

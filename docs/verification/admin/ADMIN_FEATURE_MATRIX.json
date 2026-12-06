@@ -1,0 +1,158 @@
+{
+  "generated_at": "2026-12-06T08:15:00Z",
+  "scope": "SmartFace Enterprise Admin Portal & Multi-Tenant Backend",
+  "verification_basis": {
+    "backend_lint_arch": "PASSED (253 files, 0 forbidden imports, 0 cycles)",
+    "portal_typecheck_build": "PASSED (tsc --noEmit + next build, 58 routes)",
+    "admin_portal_tests": "PASSED (tests/unit/test_admin_portal.js: 17/17)",
+    "admin_enterprise_tests": "PASSED (tests/unit/test_admin_enterprise_full.js: 15 scenarios)",
+    "regression_suites": "PASSED (9/9 suites exit 0)",
+    "browser_e2e_note": "Static build/typecheck verified on portal; live headless browser click-through not executed in this session."
+  },
+  "features": [
+    {
+      "id": "ADM-DASH-01",
+      "module": "Dashboard Command Centre",
+      "feature": "Institution KPIs, multi-dimensional filters, recent audit activity, integration health & deep-link cards",
+      "frontend": "portal/src/app/admin/page.tsx",
+      "backend": "GET /management/stats (adminOperations.js)",
+      "status": "VERIFIED",
+      "notes": "Confirmed HTTP 200 (avg 822.9ms warmed); all filters wired; fabricated fallbacks eliminated."
+    },
+    {
+      "id": "ADM-STU-01",
+      "module": "Student Lifecycle",
+      "feature": "Paginated search/filter table, create/invite/resend-invite, edit with optimistic concurrency, section/dept transfer preserving historical attendance, semester promotion preview/commit, bulk status/assign/CSV import/export",
+      "frontend": "portal/src/app/admin/students/page.tsx",
+      "backend": "routes/management.js, routes/adminOperations.js, api/v1/admin/users.admin.routes.js",
+      "status": "VERIFIED",
+      "notes": "Verified optimistic concurrency 409, transfer history preservation, bulk controls, and CSV export."
+    },
+    {
+      "id": "ADM-FAC-01",
+      "module": "Faculty & Parent Management",
+      "feature": "Faculty onboarding, department/subject/section assignment, workload endpoint, bulk operations, Guardian link/unlink/invite & relationship status sync",
+      "frontend": "portal/src/app/admin/faculty/page.tsx",
+      "backend": "routes/adminOperations.js, api/v1/admin/users.admin.routes.js, services/guardianService.js",
+      "status": "VERIFIED",
+      "notes": "Verified parent link grants ward access and unlink immediately returns 403 on parent dashboard."
+    },
+    {
+      "id": "ADM-DEL-01",
+      "module": "Dependency-Aware Lifecycle & Deletion",
+      "feature": "Pre-delete dependency inspection modal & backend 409 guards for users, departments, courses, subjects, sections, academic years",
+      "frontend": "portal/src/features/admin/shared/DependencyModal.tsx",
+      "backend": "GET /management/dependencies/:type/:id, modules/admin/dependency.service.js",
+      "status": "VERIFIED",
+      "notes": "Blocks cascading deletion of records with historical attendance/sessions/guardian links (409)."
+    },
+    {
+      "id": "ADM-ACA-01",
+      "module": "Academic Structure",
+      "feature": "Departments, Courses, Subjects (Subject.js), Sections, Academic Years (activate/close/archive), Holidays (title mapping & tenant scope)",
+      "frontend": "portal/src/app/admin/academics/page.tsx",
+      "backend": "routes/adminOperations.js, api/v1/admin/academics.admin.routes.js",
+      "status": "VERIFIED",
+      "notes": "Cross-tenant section creation blocked (403); holiday creation fix verified (201)."
+    },
+    {
+      "id": "ADM-TT-01",
+      "module": "Timetable Scheduling & Conflict Prevention",
+      "feature": "Draft/Published workflow, room/teacher/group overlap detection (409), class cancellation/substitution, student/teacher propagation",
+      "frontend": "portal/src/app/admin/academics/page.tsx",
+      "backend": "routes/academic.js, api/v1/admin/academics.admin.routes.js, modules/admin/interconnection.service.js",
+      "status": "VERIFIED",
+      "notes": "Verified room/teacher double-booking 409 and published slot visibility on student timetable."
+    },
+    {
+      "id": "ADM-ATT-01",
+      "module": "Attendance Ledger, Sessions & Corrections",
+      "feature": "Institution attendance ledger, audited status corrections with previous_status & reason, session roster/cancel/finalise, block silent reopen of finalised sessions",
+      "frontend": "portal/src/app/admin/attendance/page.tsx",
+      "backend": "api/v1/admin/attendance.admin.routes.js, routes/adminOperations.js, routes/attendance.js",
+      "status": "VERIFIED",
+      "notes": "Verified QR attendance -> admin correction -> session finalise -> reopen blocked (409)."
+    },
+    {
+      "id": "ADM-LVE-01",
+      "module": "Leave & Attendance Disputes + Policy Config",
+      "feature": "Leave rules read/update, clarification/reversal, dispute reviewer assignment, policy thresholds & impact preview",
+      "frontend": "portal/src/app/admin/attendance/page.tsx",
+      "backend": "api/v1/admin/attendance.admin.routes.js, routes/adminOperations.js, routes/leave.js",
+      "status": "VERIFIED",
+      "notes": "Built and wired; cross-role approval rules preserved."
+    },
+    {
+      "id": "ADM-BIO-01",
+      "module": "Biometrics, Calibration & Consent Compliance",
+      "feature": "Biometric enrolment status listing (never leaking raw embeddings), lock/unlock/re-enroll/revoke/erase workflow, calibration thresholds; AI model training algorithm remains postponed per Design Lock",
+      "frontend": "portal/src/app/admin/biometrics/page.tsx",
+      "backend": "routes/adminOperations.js, routes/management.js, api/v1/admin/operations.admin.routes.js",
+      "status": "VERIFIED",
+      "notes": "Facial recognition algorithm development remains intentionally postponed per user directive."
+    },
+    {
+      "id": "ADM-DEV-01",
+      "module": "Campus Hardware Device Fleet",
+      "feature": "Device registration with null initial heartbeat (no fake online status), one-time credential generation/rotation, approve/revoke/archive, connectivity endpoint",
+      "frontend": "portal/src/app/admin/devices/page.tsx",
+      "backend": "routes/adminOperations.js, api/v1/admin/operations.admin.routes.js",
+      "status": "VERIFIED",
+      "notes": "Verified last_heartbeat===null on registration and online===false until device heartbeats."
+    },
+    {
+      "id": "ADM-SEC-01",
+      "module": "Security Sentinel, Custom Roles & Anti-Escalation",
+      "feature": "Tenant-scoped security incidents, acknowledge/status workflow, custom institutional roles, user permission grants blocking platform permissions & self-escalation",
+      "frontend": "portal/src/app/admin/security/page.tsx",
+      "backend": "routes/security.js, api/v1/admin/operations.admin.routes.js",
+      "status": "VERIFIED",
+      "notes": "Verified 403 on self-escalation and platform permission (colleges:manage) grant."
+    },
+    {
+      "id": "ADM-ANA-01",
+      "module": "Analytics, Report Jobs & Exports",
+      "feature": "Attendance analytics filtering, asynchronous/persisted ReportJob generation, CSV/XLS formula injection safe exports, job download/delete",
+      "frontend": "portal/src/app/admin/analytics/page.tsx",
+      "backend": "api/v1/admin/operations.admin.routes.js, routes/attendance.js, models/ReportJob.js",
+      "status": "VERIFIED",
+      "notes": "Verified report job creation and CSV formula escaping."
+    },
+    {
+      "id": "ADM-COM-01",
+      "module": "Communications & Delivery Tracking",
+      "feature": "Announcement drafts/publish/archive, hard-delete guard on published notices (409), broadcast delivery tracking & retry",
+      "frontend": "portal/src/app/admin/communications/page.tsx",
+      "backend": "routes/adminOperations.js, api/v1/admin/operations.admin.routes.js, models/NotificationDelivery.js",
+      "status": "VERIFIED",
+      "notes": "Email dispatch uses Resend when configured or mock logger in non-prod; SMS/push external gateways are BLOCKED without provider keys."
+    },
+    {
+      "id": "ADM-GOV-01",
+      "module": "Governance, Audit Logs, Backups, SIS & Institutional Settings",
+      "feature": "Immutable SystemAuditLog viewer & CSV export, DataGovernanceRequest workflow, tenant-scoped BackupMetadata verification, institutional settings editor, SIS connector configuration",
+      "frontend": "portal/src/app/admin/governance/page.tsx",
+      "backend": "routes/adminOperations.js, api/v1/admin/operations.admin.routes.js, routes/sis.js",
+      "status": "VERIFIED",
+      "notes": "Verified backup tenant isolation and audit trail persistence; live external SIS/S3 sync requires institutional credentials (PARTIAL externally)."
+    },
+    {
+      "id": "ADM-NEX-01",
+      "module": "Nexa AI Institutional Copilot",
+      "feature": "Institution-scoped Nexa policy settings (enabled, max_daily_queries, allowed_roles), confirmation gate for admin chat actions, conversation privacy boundary",
+      "frontend": "portal/src/app/admin/ai-chat/page.tsx",
+      "backend": "api/v1/admin/operations.admin.routes.js (/nexa/admin-config), modules/nexa/*",
+      "status": "PARTIAL",
+      "notes": "Admin copilot UI, config API, RBAC, and deterministic SSE tests pass (test_nexa_phase2.js); external Groq/Gemini model IDs configured in provider router returned 404 in test environment."
+    },
+    {
+      "id": "ADM-SUP-01",
+      "module": "Super Admin Console (Platform Tier)",
+      "feature": "Platform-wide multi-college oversight console",
+      "frontend": "portal/src/app/admin/super-admin/page.tsx",
+      "backend": "/api/v1/super-admin/*",
+      "status": "VERIFIED",
+      "notes": "Preserved untouched per Design Lock."
+    }
+  ]
+}

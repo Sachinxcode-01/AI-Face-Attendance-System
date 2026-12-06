@@ -15,6 +15,9 @@ const authService = require('../services/authService');
 const auditService = require('../services/auditService');
 const { resolveAdminTenant, buildTenantUserFilter, isSameTenant } = require('../utils/tenantScope');
 const { ROLE_HIERARCHY } = require('../shared/security/rbac');
+const { evaluateDependencies } = require('../modules/admin/dependency.service');
+const { emitAdminDomainEvent, initAdminInterconnectionListeners } = require('../modules/admin/interconnection.service');
+initAdminInterconnectionListeners();
 
 // Helper: Resolve HOD Department if not provided
 const resolveDepartment = async (req) => {
@@ -748,9 +751,10 @@ router.put('/users/:id', authenticate, requireRole(['admin', 'super_admin', 'pri
     }
 
     const allowedStringFields = [
-      'full_name', 'department', 'course', 'section', 'academic_year', 'college',
-      'student_id', 'usn', 'roll_number', 'employee_id', 'designation', 'phone'
+      'full_name', 'department', 'course', 'section', 'academic_year',
+      'student_id', 'usn', 'roll_number', 'employee_id', 'designation', 'phone', 'campus'
     ];
+    if (req.userRole === 'super_admin') allowedStringFields.push('college');
 
     for (const field of allowedStringFields) {
       if (req.body[field] !== undefined) {
@@ -764,6 +768,12 @@ router.put('/users/:id', authenticate, requireRole(['admin', 'super_admin', 'pri
     if (req.body.semester !== undefined) {
       updates.semester = String(req.body.semester).trim();
     }
+    if (Array.isArray(req.body.assigned_subjects)) {
+      updates.assigned_subjects = req.body.assigned_subjects.map((s) => String(s).trim()).filter(Boolean);
+    }
+    if (Array.isArray(req.body.assigned_sections)) {
+      updates.assigned_sections = req.body.assigned_sections.map((s) => String(s).trim()).filter(Boolean);
+    }
 
     if (req.body.password !== undefined) {
       if (typeof req.body.password !== 'string' || req.body.password.length < 6) {
@@ -773,9 +783,49 @@ router.put('/users/:id', authenticate, requireRole(['admin', 'super_admin', 'pri
       await UserSession.deleteMany({ userId: targetUser.email });
     }
 
-    const updated = await User.findByIdAndUpdate(id, updates, { new: true }).select('-password').lean();
+    const expectedVersion = req.body.if_version !== undefined ? Number(req.body.if_version) : null;
+    if (expectedVersion !== null && Number.isFinite(expectedVersion) && (targetUser.version || 1) !== expectedVersion) {
+      return res.status(409).json({
+        detail: 'Record was modified by another administrator. Refresh and retry.',
+        current_version: targetUser.version || 1,
+      });
+    }
+
+    const updated = await User.findByIdAndUpdate(
+      id,
+      { $set: updates, $inc: { version: 1 } },
+      { new: true }
+    ).select('-password').lean();
     updated.id = updated._id.toString();
     delete updated._id;
+
+    await auditService.log('USER_UPDATED', req.userEmail, req.userRole, {
+      target_email: targetUser.email,
+      updated_fields: Object.keys(updates).filter((k) => k !== 'password'),
+      college_id: tenant.collegeId || targetUser.college_id || null,
+    }, req.ip, { module: 'ADMIN', entityId: id, collegeId: tenant.collegeId || targetUser.college_id || null });
+
+    const academicChanged = ['department', 'course', 'semester', 'section', 'academic_year'].some((f) => updates[f] !== undefined && updates[f] !== targetUser[f]);
+    if (academicChanged && targetUser.role === 'student') {
+      emitAdminDomainEvent('student.transferred', {
+        collegeId: tenant.collegeId || targetUser.college_id,
+        actorEmail: req.userEmail,
+        resourceType: 'student',
+        resourceId: id,
+        summary: { department: updated.department, course: updated.course, semester: updated.semester, section: updated.section },
+        targetEmails: [targetUser.email],
+      });
+    }
+    if (['teacher', 'hod'].includes(targetUser.role) && (updates.department !== undefined || updates.assigned_subjects !== undefined || updates.assigned_sections !== undefined)) {
+      emitAdminDomainEvent('teacher.assignment_changed', {
+        collegeId: tenant.collegeId || targetUser.college_id,
+        actorEmail: req.userEmail,
+        resourceType: 'teacher',
+        resourceId: id,
+        summary: { department: updated.department, assigned_subjects: updated.assigned_subjects, assigned_sections: updated.assigned_sections },
+        targetEmails: [targetUser.email],
+      });
+    }
 
     res.json({
       success: true,
@@ -812,6 +862,15 @@ router.delete('/users/:id', authenticate, requireRole(['admin', 'super_admin', '
     const targetRank = ROLE_HIERARCHY[userToDelete.role?.toLowerCase()] || 0;
     if (req.userRole !== 'super_admin' && callerRank <= targetRank) {
       return res.status(403).json({ detail: "Forbidden: Cannot delete a user with equal or higher role." });
+    }
+
+    const deps = await evaluateDependencies('user', id, tenant);
+    if (deps.found && !deps.safeToDelete) {
+      return res.status(409).json({
+        detail: `Cannot permanently delete ${userToDelete.email}: historical records exist (${deps.blockingReasons.join(', ')}). Archive this account instead.`,
+        dependencies: deps.summary,
+        blockingReasons: deps.blockingReasons,
+      });
     }
 
     await User.findByIdAndDelete(id);
@@ -860,6 +919,11 @@ router.delete('/users/:id/biometrics', authenticate, requireRole(['admin', 'supe
     await targetUser.save();
 
     await UserSession.deleteMany({ userId: targetUser.email.toLowerCase().trim() });
+
+    await auditService.log('BIOMETRIC_ERASED', req.userEmail, req.userRole, {
+      target_email: targetUser.email,
+      college_id: tenant.collegeId || targetUser.college_id || null,
+    }, req.ip, { module: 'GOVERNANCE', entityId: id, collegeId: tenant.collegeId || targetUser.college_id || null });
 
     res.json({
       success: true,
@@ -975,6 +1039,12 @@ router.post('/users/bulk', authenticate, requireRole(['admin', 'super_admin', 'p
       skipped,
       message: `Bulk import completed: ${insertedCount} inserted, ${skipped.length} skipped.`
     });
+    await auditService.log('USERS_BULK_IMPORTED', req.userEmail, req.userRole, {
+      total_received: users.length,
+      inserted_count: insertedCount,
+      skipped_count: skipped.length,
+      college_id: tenant.collegeId || null,
+    }, req.ip, { module: 'ADMIN', collegeId: tenant.collegeId || null });
   } catch (error) {
     reportInternalError(res, error, 'Management');
   }

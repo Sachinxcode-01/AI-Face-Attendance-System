@@ -24,7 +24,7 @@ const systemAuditLogSchema = new mongoose.Schema({
   module: {
     type: String,
     required: true,
-    enum: ['AUTH', 'ATTENDANCE', 'LEAVE', 'ACADEMIC', 'SECURITY', 'ADMIN', 'AI', 'NOTIFICATION'],
+    enum: ['AUTH', 'ATTENDANCE', 'LEAVE', 'ACADEMIC', 'SECURITY', 'ADMIN', 'AI', 'NOTIFICATION', 'GOVERNANCE', 'DEVICE', 'REPORT'],
     index: true
   },
   entity_id: {
