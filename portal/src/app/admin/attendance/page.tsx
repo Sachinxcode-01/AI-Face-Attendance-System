@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Card } from '@/components/ui/Card';
@@ -36,6 +36,14 @@ export default function AdminAttendancePolicyPage() {
   const [correctModal, setCorrectModal] = useState<any | null>(null);
   const [correctStatus, setCorrectStatus] = useState('Present');
   const [correctReason, setCorrectReason] = useState('');
+  const [confirmOverride, setConfirmOverride] = useState(false);
+
+  const [ledgerError, setLedgerError] = useState('');
+  const [policyDirty, setPolicyDirty] = useState(false);
+  const ledgerReqIdRef = useRef(0);
+  const previewReqIdRef = useRef(0);
+  const policyDraftRef = useRef(policy);
+  policyDraftRef.current = policy;
 
   const [sessionModal, setSessionModal] = useState<{ session: any; action: 'toggle' | 'finalise' | 'cancel' } | null>(null);
   const [sessionAuditReason, setSessionAuditReason] = useState('');
@@ -44,6 +52,7 @@ export default function AdminAttendancePolicyPage() {
 
   const [clarifyTarget, setClarifyTarget] = useState<any | null>(null);
   const [clarifyText, setClarifyText] = useState('');
+  const [clarifyError, setClarifyError] = useState('');
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -56,38 +65,72 @@ export default function AdminAttendancePolicyPage() {
     if (st) setLeaveStatusFilter(st);
   }, []);
 
-  const loadAll = useCallback(async () => {
+  const loadLedger = useCallback(async () => {
+    const reqId = ++ledgerReqIdRef.current;
     setLoading(true);
-    setError('');
+    setLedgerError('');
     try {
-      const [attRes, dRes, lRes, pRes, sRes] = await Promise.all([
-        api.admin.attendanceLedger({
-          page: ledgerPage,
-          limit: 25,
-          q: ledgerSearch,
-          status: ledgerStatus,
-          verified_by: ledgerMethod,
-        }).catch(() => ({ records: [], total: 0 })),
-        api.admin.disputes(),
-        api.admin.leaves(leaveStatusFilter),
-        api.admin.policy.get(),
-        api.admin.sessions.list().catch(() => ({ sessions: [] })),
-      ]);
+      const attRes = await api.admin.attendanceLedger({
+        page: ledgerPage,
+        limit: 25,
+        q: ledgerSearch,
+        status: ledgerStatus,
+        verified_by: ledgerMethod,
+      });
+      if (reqId !== ledgerReqIdRef.current) return;
       setLedger(attRes?.records || []);
       setLedgerTotal(attRes?.total || 0);
-      setDisputes(dRes?.disputes || []);
+    } catch (err: any) {
+      if (reqId !== ledgerReqIdRef.current) return;
+      setLedgerError(err?.message || 'Failed to load attendance ledger.');
+    } finally {
+      if (reqId === ledgerReqIdRef.current) setLoading(false);
+    }
+  }, [ledgerPage, ledgerSearch, ledgerStatus, ledgerMethod]);
+
+  const loadLeaves = useCallback(async () => {
+    try {
+      const lRes = await api.admin.leaves(leaveStatusFilter);
       setLeaves(lRes?.leaves || []);
+    } catch (err: any) {
+      setError(err?.message || 'Failed to load leave applications.');
+    }
+  }, [leaveStatusFilter]);
+
+  const loadSessionsAndDisputes = useCallback(async () => {
+    try {
+      const [dRes, sRes] = await Promise.all([
+        api.admin.disputes(),
+        api.admin.sessions.list().catch(() => ({ sessions: [] })),
+      ]);
+      setDisputes(dRes?.disputes || []);
       setSessions(sRes?.sessions || []);
-      if (pRes?.policy) setPolicy((prev: any) => ({ ...prev, ...pRes.policy }));
+    } catch (err: any) {
+      setError(err?.message || 'Failed to load sessions and disputes.');
+    }
+  }, []);
+
+  const loadPolicy = useCallback(async (force = false) => {
+    try {
+      const pRes = await api.admin.policy.get();
+      if (pRes?.policy && (force || !policyDirty)) {
+        setPolicy((prev: any) => ({ ...prev, ...pRes.policy }));
+      }
       setHistory(pRes?.history || []);
     } catch (err: any) {
-      setError(err?.message || 'Failed to load attendance oversight data.');
-    } finally {
-      setLoading(false);
+      setError(err?.message || 'Failed to load attendance policy.');
     }
-}, [ledgerPage, ledgerSearch, ledgerStatus, ledgerMethod, leaveStatusFilter]);
+  }, [policyDirty]);
 
-useEffect(() => { loadAll(); }, [loadAll]);
+  const loadAll = useCallback(async (forcePolicy = false) => {
+    setError('');
+    await Promise.all([loadLedger(), loadLeaves(), loadSessionsAndDisputes(), loadPolicy(forcePolicy)]);
+  }, [loadLedger, loadLeaves, loadSessionsAndDisputes, loadPolicy]);
+
+  useEffect(() => { loadLedger(); }, [loadLedger]);
+  useEffect(() => { loadLeaves(); }, [loadLeaves]);
+  useEffect(() => { loadSessionsAndDisputes(); }, [loadSessionsAndDisputes]);
+  useEffect(() => { loadPolicy(false); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
 const handleSavePolicy = async (e: React.FormEvent) => {
   e.preventDefault();
@@ -96,33 +139,59 @@ const handleSavePolicy = async (e: React.FormEvent) => {
     const res = await api.admin.policy.update({ ...policy, reason: reason || 'Admin policy update' });
     setNotice(`Policy v${res.version} published.`);
     setReason('');
+    setPolicyDirty(false);
     setPolicyPreview(null);
-    loadAll();
+    await loadPolicy(true);
   } catch (err: any) { setError(err?.message || 'Failed to save policy.'); }
 };
 
 const handlePreviewPolicy = async () => {
   setError('');
+  const requestedMin = Number(policy.min_percentage ?? 75);
+  const requestedLate = Boolean(policy.late_counts_as_present);
+  const requestedExcused = Boolean(policy.excused_counts_as_present);
+  const requestedLeave = Boolean(policy.approved_leave_counts_as_present);
+  const reqId = ++previewReqIdRef.current;
   try {
-    const res = await api.admin.policy.preview(Number(policy.min_percentage ?? 75));
+    const res = await api.admin.policy.preview(requestedMin, {
+      late_counts_as_present: requestedLate,
+      excused_counts_as_present: requestedExcused,
+      approved_leave_counts_as_present: requestedLeave,
+    });
+    const cur = policyDraftRef.current;
+    if (
+      reqId !== previewReqIdRef.current ||
+      Number(cur.min_percentage ?? 75) !== requestedMin ||
+      Boolean(cur.late_counts_as_present) !== requestedLate ||
+      Boolean(cur.approved_leave_counts_as_present) !== requestedLeave
+    ) {
+      return;
+    }
     setPolicyPreview(res);
-  } catch (err: any) { setError(err?.message || 'Policy preview failed.'); }
+  } catch (err: any) {
+    if (reqId === previewReqIdRef.current) setError(err?.message || 'Policy preview failed.');
+  }
 };
 
 const handleCorrectAttendance = async (e: React.FormEvent) => {
   e.preventDefault();
   if (!correctModal) return;
+  if (correctModal.is_finalised && !confirmOverride) {
+    setError('Please acknowledge the finalised-record override confirmation before submitting.');
+    return;
+  }
   setError('');
   try {
     await api.admin.correctAttendance(correctModal.id, {
       status: correctStatus,
       reason: correctReason,
-      confirm_finalised_override: Boolean(correctModal.is_finalised),
+      confirm_finalised_override: Boolean(correctModal.is_finalised && confirmOverride),
     });
     setNotice(`Attendance record corrected to ${correctStatus} with audit history.`);
     setCorrectModal(null);
     setCorrectReason('');
-    loadAll();
+    setConfirmOverride(false);
+    loadLedger();
   } catch (err: any) { setError(err?.message || 'Correction failed.'); }
 };
 
@@ -210,7 +279,7 @@ const handleLeaveAction = async (id: string, status: string) => {
       align: 'right',
       render: (r) => (
         <button
-          onClick={() => { setCorrectModal(r); setCorrectStatus(r.status); setCorrectReason(''); }}
+          onClick={() => { setCorrectModal(r); setCorrectStatus(r.status); setCorrectReason(''); setConfirmOverride(false); }}
           className="rounded bg-white/5 px-2.5 py-1 text-accent hover:bg-white/10"
         >
           <Edit3 className="h-3.5 w-3.5 inline mr-1" /> Correct
@@ -239,47 +308,55 @@ const handleLeaveAction = async (id: string, status: string) => {
       </div>
 
       {tab === 'ledger' && (
-        <AdminTable
-          columns={ledgerColumns}
-          rows={ledger}
-          rowKey={(r) => r.id}
-          loading={loading}
-          search={ledgerSearch}
-          onSearch={setLedgerSearch}
-          searchPlaceholder="Search student name, email, or USN..."
-          filters={[
-            {
-              key: 'status',
-              label: 'Status',
-              value: ledgerStatus,
-              onChange: setLedgerStatus,
-              options: [
-                { label: 'All Statuses', value: 'all' },
-                { label: 'Present', value: 'Present' },
-                { label: 'Absent', value: 'Absent' },
-                { label: 'Late', value: 'Late' },
-                { label: 'Excused', value: 'Excused' },
-              ],
-            },
-            {
-              key: 'source',
-              label: 'Source',
-              value: ledgerMethod,
-              onChange: setLedgerMethod,
-              options: [
-                { label: 'All Sources', value: 'all' },
-                { label: 'Face', value: 'face' },
-                { label: 'QR', value: 'qr' },
-                { label: 'Manual', value: 'manual' },
-                { label: 'Kiosk', value: 'kiosk' },
-              ],
-            },
-          ]}
-          total={ledgerTotal}
-          page={ledgerPage}
-          limit={25}
-          onPageChange={setLedgerPage}
-        />
+        <div className="space-y-3">
+          {ledgerError && (
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-300">
+              <span>{ledgerError}</span>
+              <Button type="button" variant="secondary" onClick={() => loadLedger()}>Retry</Button>
+            </div>
+          )}
+          <AdminTable
+            columns={ledgerColumns}
+            rows={ledger}
+            rowKey={(r) => r.id}
+            loading={loading}
+            search={ledgerSearch}
+            onSearch={(val) => { setLedgerSearch(val); setLedgerPage(1); }}
+            searchPlaceholder="Search student name, email, or USN..."
+            filters={[
+              {
+                key: 'status',
+                label: 'Status',
+                value: ledgerStatus,
+                onChange: (val) => { setLedgerStatus(val); setLedgerPage(1); },
+                options: [
+                  { label: 'All Statuses', value: 'all' },
+                  { label: 'Present', value: 'Present' },
+                  { label: 'Absent', value: 'Absent' },
+                  { label: 'Late', value: 'Late' },
+                  { label: 'Excused', value: 'Excused' },
+                ],
+              },
+              {
+                key: 'source',
+                label: 'Source',
+                value: ledgerMethod,
+                onChange: (val) => { setLedgerMethod(val); setLedgerPage(1); },
+                options: [
+                  { label: 'All Sources', value: 'all' },
+                  { label: 'Face', value: 'face' },
+                  { label: 'QR', value: 'qr' },
+                  { label: 'Manual', value: 'manual' },
+                  { label: 'Kiosk', value: 'kiosk' },
+                ],
+              },
+            ]}
+            total={ledgerTotal}
+            page={ledgerPage}
+            limit={25}
+            onPageChange={setLedgerPage}
+          />
+        </div>
       )}
 
       {tab === 'sessions' && (
@@ -296,8 +373,13 @@ const handleLeaveAction = async (id: string, status: string) => {
                   <Badge tone={s.is_active ? 'success' : s.status === 'finalised' ? 'neutral' : 'warning'}>{s.status || (s.is_active ? 'active' : 'closed')}</Badge>
                   <button
                     onClick={async () => {
-                      const res = await api.admin.sessions.roster(s.id);
-                      setRosterModal(res);
+                      setError('');
+                      try {
+                        const res = await api.admin.sessions.roster(s.id);
+                        setRosterModal(res);
+                      } catch (err: any) {
+                        setError(err?.message || 'Failed to load session roster. Please retry.');
+                      }
                     }}
                     className="rounded bg-white/5 px-2.5 py-1 text-accent hover:bg-white/10"
                   >
@@ -338,18 +420,55 @@ const handleLeaveAction = async (id: string, status: string) => {
           <form onSubmit={handleSavePolicy} className="space-y-3 text-xs max-w-xl">
             <div>
               <label className="block text-gray-400 mb-1">Minimum Attendance (%)</label>
-              <input type="number" min={0} max={100} value={policy.min_percentage ?? 75} onChange={(e) => setPolicy({ ...policy, min_percentage: Number(e.target.value) })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+              <input
+                type="number"
+                min={0}
+                max={100}
+                value={policy.min_percentage ?? 75}
+                onChange={(e) => {
+                  setPolicyDirty(true);
+                  setPolicyPreview(null);
+                  setPolicy({ ...policy, min_percentage: Number(e.target.value) });
+                }}
+                className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white"
+              />
             </div>
             <div>
               <label className="block text-gray-400 mb-1">Dispute Deadline (Days)</label>
-              <input type="number" min={1} max={90} value={policy.dispute_deadline_days ?? 14} onChange={(e) => setPolicy({ ...policy, dispute_deadline_days: Number(e.target.value) })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+              <input
+                type="number"
+                min={1}
+                max={90}
+                value={policy.dispute_deadline_days ?? 14}
+                onChange={(e) => {
+                  setPolicyDirty(true);
+                  setPolicy({ ...policy, dispute_deadline_days: Number(e.target.value) });
+                }}
+                className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white"
+              />
             </div>
             <label className="flex items-center gap-2 text-gray-300">
-              <input type="checkbox" checked={Boolean(policy.late_counts_as_present)} onChange={(e) => setPolicy({ ...policy, late_counts_as_present: e.target.checked })} />
+              <input
+                type="checkbox"
+                checked={Boolean(policy.late_counts_as_present)}
+                onChange={(e) => {
+                  setPolicyDirty(true);
+                  setPolicyPreview(null);
+                  setPolicy({ ...policy, late_counts_as_present: e.target.checked });
+                }}
+              />
               <span>Late arrival counts as present</span>
             </label>
             <label className="flex items-center gap-2 text-gray-300">
-              <input type="checkbox" checked={Boolean(policy.approved_leave_counts_as_present)} onChange={(e) => setPolicy({ ...policy, approved_leave_counts_as_present: e.target.checked })} />
+              <input
+                type="checkbox"
+                checked={Boolean(policy.approved_leave_counts_as_present)}
+                onChange={(e) => {
+                  setPolicyDirty(true);
+                  setPolicyPreview(null);
+                  setPolicy({ ...policy, approved_leave_counts_as_present: e.target.checked });
+                }}
+              />
               <span>Approved leave counts as present</span>
             </label>
             <input placeholder="Change reason (for audit log)" value={reason} onChange={(e) => setReason(e.target.value)} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
@@ -399,21 +518,26 @@ const handleLeaveAction = async (id: string, status: string) => {
                     <>
                       <button onClick={() => handleLeaveAction(l.id, 'Approved')} className="rounded bg-emerald-500/15 px-2 py-1 text-emerald-300"><CheckCircle2 className="h-3.5 w-3.5 inline mr-1" />Approve</button>
                       <button onClick={() => handleLeaveAction(l.id, 'Rejected')} className="rounded bg-red-500/15 px-2 py-1 text-red-300"><XCircle className="h-3.5 w-3.5 inline mr-1" />Reject</button>
-                      <button onClick={() => { setClarifyTarget(l); setClarifyText(''); }} className="rounded bg-white/5 px-2 py-1 text-gray-300">Clarify</button>
+                      <button onClick={() => { setClarifyTarget(l); setClarifyText(''); setClarifyError(''); }} className="rounded bg-white/5 px-2 py-1 text-gray-300">Clarify</button>
                     </>
-                  ) : (
+                  ) : ['Approved', 'Rejected'].includes(l.status) ? (
                     <button
                       onClick={async () => {
-                        const target = l.status === 'Approved' ? 'Rejected' : 'Approved';
-                        await api.admin.reverseLeave(l.id, target, `Administrative reversal to ${target}`);
-                        setNotice(`Leave decision reversed to ${target}.`);
-                        loadAll();
+                        setError('');
+                        try {
+                          const target = l.status === 'Approved' ? 'Rejected' : 'Approved';
+                          await api.admin.reverseLeave(l.id, target, `Administrative reversal to ${target}`);
+                          setNotice(`Leave decision reversed to ${target}.`);
+                          loadLeaves();
+                        } catch (err: any) {
+                          setError(err?.message || 'Failed to reverse leave decision.');
+                        }
                       }}
                       className="rounded bg-white/5 px-2 py-1 text-amber-300"
                     >
                       <RotateCcw className="h-3 w-3 inline mr-1" /> Reverse
                     </button>
-                  )}
+                  ) : null}
                 </div>
               </div>
             ))}
@@ -433,7 +557,7 @@ const handleLeaveAction = async (id: string, status: string) => {
                 </div>
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
                   <Badge tone={String(d.status).toLowerCase() === 'approved' ? 'success' : String(d.status).toLowerCase() === 'rejected' ? 'danger' : 'warning'}>{d.status}</Badge>
-                  {['pending', 'under review', 'clarification', 'teacher_reviewed', 'escalated'].includes(String(d.status || '').toLowerCase()) && (
+                  {['pending', 'under review', 'clarification', 'escalated'].includes(String(d.status || '').toLowerCase()) && (
                     <>
                       <button onClick={() => handleResolveDispute(d.id, 'approve')} className="rounded bg-emerald-500/15 px-2 py-1 text-emerald-300">Approve</button>
                       <button onClick={() => handleResolveDispute(d.id, 'reject')} className="rounded bg-red-500/15 px-2 py-1 text-red-300">Reject</button>
@@ -461,9 +585,20 @@ const handleLeaveAction = async (id: string, status: string) => {
               ))}
             </select>
             <textarea required minLength={5} rows={3} value={correctReason} onChange={(e) => setCorrectReason(e.target.value)} placeholder="Mandatory audit reason (min 5 characters)..." className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            {correctModal.is_finalised && (
+              <label className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-amber-200">
+                <input
+                  type="checkbox"
+                  checked={confirmOverride}
+                  onChange={(e) => setConfirmOverride(e.target.checked)}
+                  className="mt-0.5"
+                />
+                <span>This attendance record is finalised and locked. Confirm audited override of the finalised record.</span>
+              </label>
+            )}
             <div className="flex justify-end gap-2">
               <Button type="button" variant="ghost" onClick={() => setCorrectModal(null)}>Cancel</Button>
-              <Button type="submit">Apply Correction</Button>
+              <Button type="submit" disabled={Boolean(correctModal.is_finalised && !confirmOverride)}>Apply Correction</Button>
             </div>
           </form>
         )}
@@ -500,21 +635,35 @@ const handleLeaveAction = async (id: string, status: string) => {
   </Modal>
 
   {/* Leave Clarification Modal */ }
-  <Modal open={Boolean(clarifyTarget)} onClose={() => setClarifyTarget(null)} title="Request Leave Clarification">
+  <Modal open={Boolean(clarifyTarget)} onClose={() => { setClarifyTarget(null); setClarifyError(''); }} title="Request Leave Clarification">
     {clarifyTarget && (
       <form
         onSubmit={async (e) => {
           e.preventDefault();
-          await api.admin.clarifyLeave(clarifyTarget.id, clarifyText);
-          setClarifyTarget(null);
-          setNotice('Clarification request sent.');
-          loadAll();
+          const trimmed = clarifyText.trim();
+          if (!trimmed) {
+            setClarifyError('Clarification message cannot be empty.');
+            return;
+          }
+          setClarifyError('');
+          try {
+            await api.admin.clarifyLeave(clarifyTarget.id, trimmed);
+            setClarifyTarget(null);
+            setClarifyText('');
+            setNotice('Clarification request sent.');
+            loadLeaves();
+          } catch (err: any) {
+            setClarifyError(err?.message || 'Failed to send clarification request.');
+          }
         }}
         className="space-y-3 text-xs"
       >
+        {clarifyError && (
+          <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-red-300">{clarifyError}</div>
+        )}
         <textarea required rows={3} value={clarifyText} onChange={(e) => setClarifyText(e.target.value)} placeholder="Ask student/guardian for supporting details..." className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
         <div className="flex justify-end gap-2">
-          <Button type="button" variant="ghost" onClick={() => setClarifyTarget(null)}>Cancel</Button>
+          <Button type="button" variant="ghost" onClick={() => { setClarifyTarget(null); setClarifyError(''); }}>Cancel</Button>
           <Button type="submit">Send Request</Button>
         </div>
       </form>

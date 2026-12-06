@@ -157,43 +157,44 @@ export function AcademicResourcePanel({ spec, hierarchyOpts, onNotice, onError, 
       align: 'right',
       render: (r) => {
         const st = r.status || r.availability || 'active';
+        const itemLabel = r.name || r.title || r.code || r.subject_id?.name || 'record';
         return (
           <div className="inline-flex items-center gap-1">
             {!(spec.resource === 'curricula' && st === 'published') && (
-              <button type="button" title="Edit" onClick={() => openEdit(r)} className="rounded p-1 text-accent hover:bg-white/10">
+              <button type="button" title="Edit" aria-label={`Edit ${itemLabel}`} onClick={() => openEdit(r)} className="rounded p-1 text-accent hover:bg-white/10">
                 <Pencil className="h-3.5 w-3.5" />
               </button>
             )}
             {spec.canPublish && st === 'draft' && (
-              <button type="button" title="Publish" onClick={() => runAction(r.id, 'publish', 'Publish')} className="rounded p-1 text-emerald-400 hover:bg-emerald-500/15">
+              <button type="button" title="Publish" aria-label={`Publish ${itemLabel}`} onClick={() => runAction(r.id, 'publish', 'Publish')} className="rounded p-1 text-emerald-400 hover:bg-emerald-500/15">
                 <CheckCircle2 className="h-3.5 w-3.5" />
               </button>
             )}
             {spec.canDuplicate && (
-              <button type="button" title="Duplicate as New Draft" onClick={() => runAction(r.id, 'duplicate', 'Duplicate Draft')} className="rounded p-1 text-sky-400 hover:bg-sky-500/15">
+              <button type="button" title="Duplicate as New Draft" aria-label={`Duplicate ${itemLabel} as new draft`} onClick={() => runAction(r.id, 'duplicate', 'Duplicate Draft')} className="rounded p-1 text-sky-400 hover:bg-sky-500/15">
                 <Copy className="h-3.5 w-3.5" />
               </button>
             )}
             {spec.canClose && st === 'active' && (
-              <button type="button" title="Close" onClick={() => runAction(r.id, 'close', 'Close')} className="rounded p-1 text-amber-300 hover:bg-amber-500/15">
+              <button type="button" title="Close" aria-label={`Close ${itemLabel}`} onClick={() => runAction(r.id, 'close', 'Close')} className="rounded p-1 text-amber-300 hover:bg-amber-500/15">
                 <Lock className="h-3.5 w-3.5" />
               </button>
             )}
             {spec.canMaintenance && st === 'available' && (
-              <button type="button" title="Mark Under Maintenance" onClick={() => runAction(r.id, 'maintenance', 'Maintenance Mode')} className="rounded p-1 text-amber-300 hover:bg-amber-500/15">
+              <button type="button" title="Mark Under Maintenance" aria-label={`Mark ${itemLabel} under maintenance`} onClick={() => runAction(r.id, 'maintenance', 'Maintenance Mode')} className="rounded p-1 text-amber-300 hover:bg-amber-500/15">
                 <Wrench className="h-3.5 w-3.5" />
               </button>
             )}
             {(st === 'archived' || st === 'inactive' || st === 'under_maintenance') ? (
-              <button type="button" title="Restore / Activate" onClick={() => runAction(r.id, st === 'under_maintenance' ? 'available' : 'restore', 'Restore')} className="rounded p-1 text-emerald-400 hover:bg-emerald-500/15">
+              <button type="button" title="Restore / Activate" aria-label={`Restore ${itemLabel}`} onClick={() => runAction(r.id, st === 'under_maintenance' ? 'available' : 'restore', 'Restore')} className="rounded p-1 text-emerald-400 hover:bg-emerald-500/15">
                 <RotateCcw className="h-3.5 w-3.5" />
               </button>
             ) : (
-              <button type="button" title="Archive" onClick={() => setDepTarget({ item: r, mode: 'archive' })} className="rounded p-1 text-gray-300 hover:bg-white/10">
+              <button type="button" title="Archive" aria-label={`Archive ${itemLabel}`} onClick={() => setDepTarget({ item: r, mode: 'archive' })} className="rounded p-1 text-gray-300 hover:bg-white/10">
                 <Archive className="h-3.5 w-3.5" />
               </button>
             )}
-            <button type="button" title="Delete (Dependency Gated)" onClick={() => setDepTarget({ item: r, mode: 'delete' })} className="rounded p-1 text-red-400 hover:bg-red-500/15">
+            <button type="button" title="Delete (Dependency Gated)" aria-label={`Delete ${itemLabel}`} onClick={() => setDepTarget({ item: r, mode: 'delete' })} className="rounded p-1 text-red-400 hover:bg-red-500/15">
               <Trash2 className="h-3.5 w-3.5" />
             </button>
           </div>

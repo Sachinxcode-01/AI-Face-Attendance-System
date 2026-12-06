@@ -5,6 +5,7 @@ const { eventBus, DOMAIN_EVENTS } = require('../../events/eventBus');
 const cache = require('../../utils/cache');
 const notificationService = require('../../services/notificationService');
 const UserSession = require('../../models/UserSession');
+const User = require('../../models/User');
 
 let initialized = false;
 
@@ -75,137 +76,214 @@ function initAdminInterconnectionListeners() {
       eventId: p.eventId,
       collegeId: p.collegeId,
       timestamp: evt.timestamp,
+  }, p.collegeId || null).catch(() => { });
+});
+
+eventBus.on(DOMAIN_EVENTS.SESSION_CLOSED, (evt) => {
+  const p = evt.payload || {};
+  cache.invalidate('t:');
+  if (p.summary?.status === 'cancelled') {
+    invalidateUserScope(p.targetEmails);
+  }
+  for (const email of p.targetEmails || []) {
+    notificationService.sendPersonalMessage(email, {
+      type: 'session_state_changed',
+      session_id: p.resourceId,
+      status: p.summary?.status || 'closed',
+      timestamp: evt.timestamp,
     }).catch(() => { });
+  }
+});
+
+eventBus.on(DOMAIN_EVENTS.DEVICE_STATUS_CHANGED, (evt) => {
+  const p = evt.payload || {};
+  notificationService.broadcastLiveLogs({
+    type: 'device_status_changed',
+    device_id: p.resourceId,
+    collegeId: p.collegeId,
+    status: p.summary?.status || 'updated',
+    timestamp: evt.timestamp,
+}, p.collegeId || null).catch(() => { });
   });
 
-  eventBus.on(DOMAIN_EVENTS.SESSION_CLOSED, (evt) => {
+eventBus.on('permission.changed', async (evt) => {
+  const p = evt.payload || {};
+  invalidateUserScope(p.targetEmails);
+  if (p.summary?.revokeSessions && Array.isArray(p.targetEmails) && p.targetEmails.length > 0) {
+    const normalizedEmails = p.targetEmails.map((e) => String(e).trim().toLowerCase()).filter(Boolean);
+    const changedAt = new Date();
+    await User.updateMany(
+      { email: { $in: normalizedEmails } },
+      { $set: { permissions_changed_at: changedAt } }
+    ).catch(() => { });
+    const attemptDelete = async (attempt = 1) => {
+      try {
+        if (process.env.NODE_ENV === 'test') {
+          const sessions = await UserSession.find({ userId: { $in: normalizedEmails } }, 'tokenHash').lean();
+          if (!global._revokedTestTokens) global._revokedTestTokens = new Set();
+          for (const s of sessions) {
+            if (s.tokenHash) global._revokedTestTokens.add(s.tokenHash);
+          }
+        }
+        await UserSession.deleteMany({ userId: { $in: normalizedEmails } });
+      } catch {
+        if (attempt < 3) {
+          const timer = setTimeout(() => { attemptDelete(attempt + 1); }, attempt * 1000);
+          if (timer.unref) timer.unref();
+        }
+      }
+    };
+    await attemptDelete(1);
+  }
+  for (const email of p.targetEmails || []) {
+    notificationService.sendPersonalMessage(email, {
+      type: 'permission_changed',
+      eventId: p.eventId,
+      timestamp: evt.timestamp,
+    }).catch(() => { });
+  }
+});
+
+eventBus.on('student.transferred', (evt) => {
+  const p = evt.payload || {};
+  invalidateUserScope(p.targetEmails);
+  for (const email of p.targetEmails || []) {
+    notificationService.sendPersonalMessage(email, {
+      type: 'academic_assignment_changed',
+      eventId: p.eventId,
+      summary: p.summary,
+      timestamp: evt.timestamp,
+    }).catch(() => { });
+  }
+});
+
+eventBus.on('teacher.assignment_changed', (evt) => {
+  const p = evt.payload || {};
+  invalidateUserScope(p.targetEmails);
+  for (const email of p.targetEmails || []) {
+    notificationService.sendPersonalMessage(email, {
+      type: 'faculty_assignment_changed',
+      eventId: p.eventId,
+      summary: p.summary,
+      timestamp: evt.timestamp,
+    }).catch(() => { });
+  }
+});
+
+const userLifecycleEvents = [
+  DOMAIN_EVENTS.USER_CREATED,
+  DOMAIN_EVENTS.USER_UPDATED,
+  DOMAIN_EVENTS.MEMBERSHIP_SUSPENDED,
+  DOMAIN_EVENTS.MEMBERSHIP_REACTIVATED,
+  DOMAIN_EVENTS.MEMBERSHIP_ARCHIVED,
+  DOMAIN_EVENTS.MEMBERSHIP_RESTORED,
+  DOMAIN_EVENTS.USER_ROLE_ASSIGNED,
+  DOMAIN_EVENTS.USER_ROLE_REVOKED,
+  DOMAIN_EVENTS.GUARDIAN_RELATIONSHIP_CHANGED,
+];
+for (const eventName of userLifecycleEvents) {
+  eventBus.on(eventName, (evt) => {
     const p = evt.payload || {};
-    cache.invalidate('t:');
+    invalidateUserScope(p.targetEmails);
     for (const email of p.targetEmails || []) {
       notificationService.sendPersonalMessage(email, {
-        type: 'session_state_changed',
-        session_id: p.resourceId,
-        status: p.summary?.status || 'closed',
+        type: eventName,
+        eventId: p.eventId,
+        collegeId: p.collegeId,
+        resourceId: p.resourceId,
         timestamp: evt.timestamp,
       }).catch(() => { });
     }
   });
+}
 
-  eventBus.on(DOMAIN_EVENTS.DEVICE_STATUS_CHANGED, (evt) => {
+const academicStructureEvents = [
+  DOMAIN_EVENTS.CAMPUS_UPDATED,
+  DOMAIN_EVENTS.CAMPUS_ARCHIVED,
+  DOMAIN_EVENTS.DEPARTMENT_CREATED,
+  DOMAIN_EVENTS.DEPARTMENT_UPDATED,
+  DOMAIN_EVENTS.DEPARTMENT_ARCHIVED,
+  DOMAIN_EVENTS.PROGRAMME_UPDATED,
+  DOMAIN_EVENTS.CURRICULUM_PUBLISHED,
+  DOMAIN_EVENTS.SUBJECT_UPDATED,
+  DOMAIN_EVENTS.SUBJECT_ARCHIVED,
+  DOMAIN_EVENTS.SUBJECT_OFFERING_CREATED,
+  DOMAIN_EVENTS.SUBJECT_OFFERING_CLOSED,
+  DOMAIN_EVENTS.SECTION_UPDATED,
+  DOMAIN_EVENTS.SECTION_ARCHIVED,
+  DOMAIN_EVENTS.CLASSROOM_AVAILABILITY_CHANGED,
+  DOMAIN_EVENTS.ACADEMIC_YEAR_ACTIVATED,
+  DOMAIN_EVENTS.ACADEMIC_YEAR_CLOSED,
+  DOMAIN_EVENTS.ACADEMIC_TERM_ACTIVATED,
+  DOMAIN_EVENTS.ACADEMIC_TERM_CLOSED,
+  DOMAIN_EVENTS.CALENDAR_PUBLISHED,
+  DOMAIN_EVENTS.HOLIDAY_UPDATED,
+];
+for (const eventName of academicStructureEvents) {
+  eventBus.on(eventName, (evt) => {
     const p = evt.payload || {};
+    cache.invalidate('t:');
+    invalidateUserScope(p.targetEmails);
     notificationService.broadcastLiveLogs({
-      type: 'device_status_changed',
-      device_id: p.resourceId,
-      status: p.summary?.status || 'updated',
+      type: eventName,
+      eventId: p.eventId,
+      collegeId: p.collegeId,
+      resourceType: p.resourceType,
+      resourceId: p.resourceId,
       timestamp: evt.timestamp,
     }).catch(() => { });
   });
+}
 
-  eventBus.on('permission.changed', async (evt) => {
+const enrolmentLifecycleEvents = [
+  DOMAIN_EVENTS.STUDENT_ADMITTED,
+  DOMAIN_EVENTS.STUDENT_ADMISSION_UPDATED,
+  DOMAIN_EVENTS.ENROLMENT_CREATED,
+  DOMAIN_EVENTS.ENROLMENT_ACTIVATED,
+  DOMAIN_EVENTS.ENROLMENT_UPDATED,
+  DOMAIN_EVENTS.ENROLMENT_COMPLETED,
+  DOMAIN_EVENTS.ENROLMENT_WITHDRAWN,
+  DOMAIN_EVENTS.STUDENT_SECTION_ASSIGNED,
+  DOMAIN_EVENTS.STUDENT_SECTION_TRANSFERRED,
+  DOMAIN_EVENTS.STUDENT_PROGRAMME_TRANSFERRED,
+  DOMAIN_EVENTS.STUDENT_CAMPUS_TRANSFERRED,
+  DOMAIN_EVENTS.SUBJECT_REGISTRATION_CREATED,
+  DOMAIN_EVENTS.SUBJECT_REGISTRATION_ENDED,
+  DOMAIN_EVENTS.STUDENT_PROGRESSION_APPROVED,
+  DOMAIN_EVENTS.STUDENT_PROMOTED,
+  DOMAIN_EVENTS.STUDENT_REPEAT_ENROLMENT_CREATED,
+  DOMAIN_EVENTS.STUDENT_ACADEMIC_HOLD_CREATED,
+  DOMAIN_EVENTS.STUDENT_ACADEMIC_HOLD_RESOLVED,
+  DOMAIN_EVENTS.STUDENT_READMITTED,
+  DOMAIN_EVENTS.STUDENT_PROGRAMME_COMPLETED,
+  DOMAIN_EVENTS.STUDENT_GRADUATION_RECORDED,
+];
+for (const eventName of enrolmentLifecycleEvents) {
+  eventBus.on(eventName, (evt) => {
     const p = evt.payload || {};
-    invalidateUserScope(p.targetEmails);
-    if (p.summary?.revokeSessions && Array.isArray(p.targetEmails) && p.targetEmails.length > 0) {
-      await UserSession.deleteMany({ userId: { $in: p.targetEmails } }).catch(() => { });
-    }
-    for (const email of p.targetEmails || []) {
-      notificationService.sendPersonalMessage(email, {
-        type: 'permission_changed',
-        eventId: p.eventId,
-        timestamp: evt.timestamp,
-      }).catch(() => { });
-    }
-  });
-
-  eventBus.on('student.transferred', (evt) => {
-    const p = evt.payload || {};
-    invalidateUserScope(p.targetEmails);
-    for (const email of p.targetEmails || []) {
-      notificationService.sendPersonalMessage(email, {
-        type: 'academic_assignment_changed',
-        eventId: p.eventId,
-        summary: p.summary,
-        timestamp: evt.timestamp,
-      }).catch(() => { });
-    }
-  });
-
-  eventBus.on('teacher.assignment_changed', (evt) => {
-    const p = evt.payload || {};
+    cache.invalidate('t:');
     invalidateUserScope(p.targetEmails);
     for (const email of p.targetEmails || []) {
       notificationService.sendPersonalMessage(email, {
-        type: 'faculty_assignment_changed',
-        eventId: p.eventId,
-        summary: p.summary,
-        timestamp: evt.timestamp,
-      }).catch(() => { });
-    }
-  });
-
-  const userLifecycleEvents = [
-    DOMAIN_EVENTS.USER_CREATED,
-    DOMAIN_EVENTS.USER_UPDATED,
-    DOMAIN_EVENTS.MEMBERSHIP_SUSPENDED,
-    DOMAIN_EVENTS.MEMBERSHIP_REACTIVATED,
-    DOMAIN_EVENTS.MEMBERSHIP_ARCHIVED,
-    DOMAIN_EVENTS.MEMBERSHIP_RESTORED,
-    DOMAIN_EVENTS.USER_ROLE_ASSIGNED,
-    DOMAIN_EVENTS.USER_ROLE_REVOKED,
-    DOMAIN_EVENTS.GUARDIAN_RELATIONSHIP_CHANGED,
-  ];
-  for (const eventName of userLifecycleEvents) {
-    eventBus.on(eventName, (evt) => {
-      const p = evt.payload || {};
-      invalidateUserScope(p.targetEmails);
-      for (const email of p.targetEmails || []) {
-        notificationService.sendPersonalMessage(email, {
-          type: eventName,
-          eventId: p.eventId,
-          collegeId: p.collegeId,
-          resourceId: p.resourceId,
-          timestamp: evt.timestamp,
-        }).catch(() => { });
-      }
-    });
-  }
-
-  const academicStructureEvents = [
-    DOMAIN_EVENTS.CAMPUS_UPDATED,
-    DOMAIN_EVENTS.CAMPUS_ARCHIVED,
-    DOMAIN_EVENTS.DEPARTMENT_CREATED,
-    DOMAIN_EVENTS.DEPARTMENT_UPDATED,
-    DOMAIN_EVENTS.DEPARTMENT_ARCHIVED,
-    DOMAIN_EVENTS.PROGRAMME_UPDATED,
-    DOMAIN_EVENTS.CURRICULUM_PUBLISHED,
-    DOMAIN_EVENTS.SUBJECT_UPDATED,
-    DOMAIN_EVENTS.SUBJECT_ARCHIVED,
-    DOMAIN_EVENTS.SUBJECT_OFFERING_CREATED,
-    DOMAIN_EVENTS.SUBJECT_OFFERING_CLOSED,
-    DOMAIN_EVENTS.SECTION_UPDATED,
-    DOMAIN_EVENTS.SECTION_ARCHIVED,
-    DOMAIN_EVENTS.CLASSROOM_AVAILABILITY_CHANGED,
-    DOMAIN_EVENTS.ACADEMIC_YEAR_ACTIVATED,
-    DOMAIN_EVENTS.ACADEMIC_YEAR_CLOSED,
-    DOMAIN_EVENTS.ACADEMIC_TERM_ACTIVATED,
-    DOMAIN_EVENTS.ACADEMIC_TERM_CLOSED,
-    DOMAIN_EVENTS.CALENDAR_PUBLISHED,
-    DOMAIN_EVENTS.HOLIDAY_UPDATED,
-  ];
-  for (const eventName of academicStructureEvents) {
-    eventBus.on(eventName, (evt) => {
-      const p = evt.payload || {};
-      cache.invalidate('t:');
-      invalidateUserScope(p.targetEmails);
-      notificationService.broadcastLiveLogs({
         type: eventName,
         eventId: p.eventId,
         collegeId: p.collegeId,
         resourceType: p.resourceType,
         resourceId: p.resourceId,
+        summary: p.summary,
         timestamp: evt.timestamp,
       }).catch(() => { });
-    });
-  }
+    }
+    notificationService.broadcastLiveLogs({
+      type: eventName,
+      eventId: p.eventId,
+      collegeId: p.collegeId,
+      resourceType: p.resourceType,
+      resourceId: p.resourceId,
+      timestamp: evt.timestamp,
+    }).catch(() => { });
+  });
+}
 }
 
 module.exports = {

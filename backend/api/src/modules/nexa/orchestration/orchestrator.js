@@ -1,6 +1,8 @@
 'use strict';
 
 const crypto = require('crypto');
+const mongoose = require('mongoose');
+const College = require('../../../models/College');
 const toolRegistry = require('../tools');
 const { retrieveKnowledge } = require('../knowledge/retrieval.service');
 const { routeGenerate, routeGenerateStream } = require('../providers/provider-router');
@@ -156,6 +158,16 @@ async function processNexaRequest({
   const userEmail = String(user?.userEmail || 'user@smartface.ai').toLowerCase();
   const userName = String(user?.userName || userEmail.split('@')[0]);
   const collegeId = user?.userCollege || null;
+
+  if (userRole !== 'super_admin' && collegeId && mongoose.Types.ObjectId.isValid(collegeId) && mongoose.connection.readyState === 1) {
+    const collegeDoc = await College.findById(collegeId, 'nexa_config.enabled').lean();
+    if (collegeDoc?.nexa_config?.enabled === false) {
+      const err = new Error('Nexa AI is disabled for this institution.');
+      err.status = 403;
+      err.code = 'NEXA_DISABLED';
+      throw err;
+    }
+  }
 
   const emit = (event, data) => {
     if (stream && typeof onEvent === 'function') {

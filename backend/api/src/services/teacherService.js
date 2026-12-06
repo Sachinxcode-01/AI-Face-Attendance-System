@@ -16,6 +16,7 @@ const AttendanceAuditLog = require('../models/AttendanceAuditLog');
 const InterventionNote = require('../models/InterventionNote');
 const Announcement = require('../models/Announcement');
 const notificationService = require('./notificationService');
+const { evaluateAttendanceEligibility } = require('../modules/enrolment/enrolment.eligibility');
 const cache = require('../utils/cache');
 const {
   round2,
@@ -203,9 +204,9 @@ async function getAuthorisedStudentsForTeacher(ctx, filters = {}) {
 
   const filteredDeptStudents = subjectCohorts
     ? deptStudents.filter((st) => subjectCohorts.some((c) =>
-        (!c.sec || String(st.section || '').trim() === c.sec) &&
-        (!c.sem || String(st.semester || '').trim() === c.sem)
-      ))
+      (!c.sec || String(st.section || '').trim() === c.sec) &&
+      (!c.sem || String(st.semester || '').trim() === c.sem)
+    ))
     : deptStudents;
 
   const attendeeEmails = sessionIds.length
@@ -275,7 +276,8 @@ async function isStudentInSessionRoster(session, studentUser) {
   if (session.semester && String(studentUser.semester || '').trim() !== String(session.semester).trim()) {
     return false;
   }
-  return true;
+  const elig = await evaluateAttendanceEligibility({ studentUser, session });
+  return Boolean(elig.allowed);
 }
 
 function getEffectiveSessionStatus(session) {
@@ -776,7 +778,7 @@ async function transitionSessionState({ sessionId, actorEmail, actorRole, action
       target_resource: `session:${canonicalSessionId}`,
       details: { attempted_action: action, ...(crossInstitution ? { reason: 'cross_institution' } : {}) },
       ip_address: reqIp,
-    }).catch(() => {});
+    }).catch(() => { });
     return {
       errorStatus: 403,
       detail: crossInstitution
@@ -851,7 +853,7 @@ async function transitionSessionState({ sessionId, actorEmail, actorRole, action
       target_resource: `session:${canonicalSessionId}`,
       details: { added_minutes: mins, expires_at: extendedSession.expires_at.toISOString() },
       ip_address: reqIp,
-    }).catch(() => {});
+    }).catch(() => { });
 
     return {
       success: true,
@@ -880,18 +882,18 @@ async function transitionSessionState({ sessionId, actorEmail, actorRole, action
   // Legacy docs missing status in MongoDB hydrate via Mongoose default, so match either stored status or legacy null+is_active state
   const sourceCondition = !session.status
     ? {
-        _id: session._id,
-        is_active: Boolean(session.is_active),
-        $or: [{ status: { $exists: false } }, { status: null }],
-      }
+      _id: session._id,
+      is_active: Boolean(session.is_active),
+      $or: [{ status: { $exists: false } }, { status: null }],
+    }
     : (session.status === 'closed' || session.status === 'active')
       ? {
-          _id: session._id,
-          $or: [
-            { status: session.status },
-            { status: null, is_active: session.status === 'active' ? { $ne: false } : false },
-          ],
-        }
+        _id: session._id,
+        $or: [
+          { status: session.status },
+          { status: null, is_active: session.status === 'active' ? { $ne: false } : false },
+        ],
+      }
       : { _id: session._id, status: session.status };
 
   const updateFields = {
@@ -1037,7 +1039,7 @@ async function transitionSessionState({ sessionId, actorEmail, actorRole, action
     target_resource: `session:${canonicalSessionId}`,
     details: { from: currentStatus, to: nextStatus, reason: reason || null },
     ip_address: reqIp,
-  }).catch(() => {});
+  }).catch(() => { });
 
   // Real-time notify teacher socket
   notificationService.sendPersonalMessage(String(savedSession.teacher_id).toLowerCase(), {
@@ -1046,7 +1048,7 @@ async function transitionSessionState({ sessionId, actorEmail, actorRole, action
     status: nextStatus,
     is_active: savedSession.is_active,
     timestamp: now.toISOString(),
-  }).catch(() => {});
+  }).catch(() => { });
 
   cache.invalidate('http:/analytics');
   cache.invalidate('http:/api/analytics');
@@ -1515,14 +1517,14 @@ async function generateTeacherReport(teacherEmail, query = {}) {
 
   const periodSessions = (periodFrom || periodTo)
     ? matchedSessions.filter((s) => {
-        const raw = s.start_time || s.scheduled_start;
-        if (!raw) return false;
-        const occ = new Date(raw);
-        if (Number.isNaN(occ.getTime())) return false;
-        if (periodFrom && occ < periodFrom) return false;
-        if (periodTo && occ > periodTo) return false;
-        return true;
-      })
+      const raw = s.start_time || s.scheduled_start;
+      if (!raw) return false;
+      const occ = new Date(raw);
+      if (Number.isNaN(occ.getTime())) return false;
+      if (periodFrom && occ < periodFrom) return false;
+      if (periodTo && occ > periodTo) return false;
+      return true;
+    })
     : matchedSessions;
 
   const findQuery = { session_id: { $in: sessionIds } };

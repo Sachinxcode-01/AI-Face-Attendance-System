@@ -130,15 +130,70 @@ export default function AdminCommunicationsPage() {
                 </div>
                 <div className="flex flex-wrap gap-1.5 pt-1 border-t border-white/5">
                   <button onClick={() => { setEditingAnn(a); setEditTitle(a.title); setEditBody(a.body || a.message || ''); }} className="rounded bg-white/5 px-2 py-0.5 text-accent"><Pencil className="h-3 w-3 inline mr-1" />Edit</button>
-                  <button onClick={() => api.admin.announcements.action(a.id, a.pinned ? 'unpin' : 'pin').then(loadAll)} className="rounded bg-white/5 px-2 py-0.5 text-gray-300"><Pin className="h-3 w-3 inline mr-1" />{a.pinned ? 'Unpin' : 'Pin'}</button>
+                  <button
+                    onClick={async () => {
+                      setError('');
+                      try {
+                        await api.admin.announcements.action(a.id, a.pinned ? 'unpin' : 'pin');
+                        await loadAll();
+                      } catch (err: any) {
+                        setError(err?.message || 'Failed to update announcement pin state.');
+                      }
+                    }}
+                    className="rounded bg-white/5 px-2 py-0.5 text-gray-300"
+                  >
+                    <Pin className="h-3 w-3 inline mr-1" />{a.pinned ? 'Unpin' : 'Pin'}
+                  </button>
                   {a.status === 'draft' && (
                     <>
-                      <button onClick={() => api.admin.announcements.action(a.id, 'publish').then(loadAll)} className="rounded bg-emerald-500/15 px-2 py-0.5 text-emerald-300">Publish</button>
-                      <button onClick={() => api.admin.announcements.remove(a.id).then(loadAll)} className="rounded bg-red-500/10 px-2 py-0.5 text-red-300"><Trash2 className="h-3 w-3 inline" /></button>
+                      <button
+                        onClick={async () => {
+                          setError('');
+                          try {
+                            await api.admin.announcements.action(a.id, 'publish');
+                            setNotice('Announcement published.');
+                            await loadAll();
+                          } catch (err: any) {
+                            setError(err?.message || 'Failed to publish announcement.');
+                          }
+                        }}
+                        className="rounded bg-emerald-500/15 px-2 py-0.5 text-emerald-300"
+                      >
+                        Publish
+                      </button>
+                      <button
+                        onClick={async () => {
+                          setError('');
+                          try {
+                            await api.admin.announcements.remove(a.id);
+                            setNotice('Announcement deleted.');
+                            await loadAll();
+                          } catch (err: any) {
+                            setError(err?.message || 'Failed to delete announcement.');
+                          }
+                        }}
+                        className="rounded bg-red-500/10 px-2 py-0.5 text-red-300"
+                      >
+                        <Trash2 className="h-3 w-3 inline" />
+                      </button>
                     </>
                   )}
                   {a.status === 'published' && (
-                    <button onClick={() => api.admin.announcements.action(a.id, 'archive').then(loadAll)} className="rounded bg-white/5 px-2 py-0.5 text-gray-300"><Archive className="h-3 w-3 inline mr-1" />Archive</button>
+                    <button
+                      onClick={async () => {
+                        setError('');
+                        try {
+                          await api.admin.announcements.action(a.id, 'archive');
+                          setNotice('Announcement archived.');
+                          await loadAll();
+                        } catch (err: any) {
+                          setError(err?.message || 'Failed to archive announcement.');
+                        }
+                      }}
+                      className="rounded bg-white/5 px-2 py-0.5 text-gray-300"
+                    >
+                      <Archive className="h-3 w-3 inline mr-1" />Archive
+                    </button>
                   )}
                 </div>
               </div>
@@ -158,7 +213,23 @@ export default function AdminCommunicationsPage() {
                 <div className="flex items-center gap-2">
                   <Badge tone={d.status === 'DELIVERED' || d.status === 'SENT' ? 'success' : d.status === 'FAILED' ? 'danger' : 'warning'}>{d.status}</Badge>
                   {d.status === 'FAILED' && (
-                    <button onClick={() => api.admin.retryDelivery(d.id).then(loadAll)} className="rounded bg-white/5 px-2 py-1 text-accent" title="Retry"><RefreshCw className="h-3 w-3" /></button>
+                    <button
+                      onClick={async () => {
+                        setError('');
+                        try {
+                          await api.admin.retryDelivery(d.id);
+                          setNotice('Delivery retry triggered.');
+                          await loadAll();
+                        } catch (err: any) {
+                          setError(err?.message || 'Failed to retry notification delivery.');
+                          await loadAll();
+                        }
+                      }}
+                      className="rounded bg-white/5 px-2 py-1 text-accent"
+                      title="Retry"
+                    >
+                      <RefreshCw className="h-3 w-3" />
+                    </button>
                   )}
                 </div>
               </div>
@@ -172,10 +243,15 @@ export default function AdminCommunicationsPage() {
           onSubmit={async (e) => {
             e.preventDefault();
             if (!editingAnn) return;
-            await api.admin.announcements.update(editingAnn.id, { title: editTitle, message: editBody });
-            setEditingAnn(null);
-            setNotice('Announcement updated.');
-            loadAll();
+            setError('');
+            try {
+              await api.admin.announcements.update(editingAnn.id, { title: editTitle, message: editBody });
+              setEditingAnn(null);
+              setNotice('Announcement updated.');
+              await loadAll();
+            } catch (err: any) {
+              setError(err?.message || 'Failed to update announcement.');
+            }
           }}
           className="space-y-3 text-xs"
         >

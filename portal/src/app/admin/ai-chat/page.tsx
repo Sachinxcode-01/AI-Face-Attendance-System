@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Card } from '@/components/ui/Card';
@@ -21,11 +21,12 @@ export default function AdminNexaAiPage() {
   const [usageQueries, setUsageQueries] = useState(0);
   const [pendingConfirmations, setPendingConfirmations] = useState<any[]>([]);
   const [cfgNotice, setCfgNotice] = useState('');
+  const nexaDirtyRef = useRef(false);
 
   const loadAdminConfig = useCallback(async () => {
     try {
       const res = await api.admin.nexa.getConfig();
-      if (res?.nexa_config) setNexaCfg(res.nexa_config);
+      if (res?.nexa_config && !nexaDirtyRef.current) setNexaCfg(res.nexa_config);
       setUsageQueries(res?.usage_queries ?? 0);
       setPendingConfirmations(res?.pending_confirmations || []);
     } catch { /* optional for non-admin */ }
@@ -61,6 +62,7 @@ export default function AdminNexaAiPage() {
     e.preventDefault();
     try {
       await api.admin.nexa.updateConfig(nexaCfg);
+      nexaDirtyRef.current = false;
       setCfgNotice('Nexa institutional policy updated.');
       setTimeout(() => setCfgNotice(''), 3000);
     } catch (err: any) {
@@ -112,15 +114,15 @@ export default function AdminNexaAiPage() {
                   <form onSubmit={handleSaveNexaPolicy} className="space-y-3 text-xs">
                     <label className="flex items-center justify-between text-gray-300">
                       <span>Enable Nexa Copilot</span>
-                      <input type="checkbox" checked={Boolean(nexaCfg.enabled)} onChange={(e) => setNexaCfg({ ...nexaCfg, enabled: e.target.checked })} />
+                      <input type="checkbox" checked={Boolean(nexaCfg.enabled)} onChange={(e) => { nexaDirtyRef.current = true; setNexaCfg({ ...nexaCfg, enabled: e.target.checked }); }} />
                     </label>
                     <label className="flex items-center justify-between text-gray-300">
                       <span>Require Confirmation for Drafts</span>
-                      <input type="checkbox" checked={Boolean(nexaCfg.require_confirmation_for_drafts)} onChange={(e) => setNexaCfg({ ...nexaCfg, require_confirmation_for_drafts: e.target.checked })} />
+                      <input type="checkbox" checked={Boolean(nexaCfg.require_confirmation_for_drafts)} onChange={(e) => { nexaDirtyRef.current = true; setNexaCfg({ ...nexaCfg, require_confirmation_for_drafts: e.target.checked }); }} />
                     </label>
                     <div>
                       <label className="block text-faint mb-1">Daily Query Budget / User</label>
-                      <input type="number" min={1} max={1000} value={nexaCfg.max_daily_queries_per_user ?? 50} onChange={(e) => setNexaCfg({ ...nexaCfg, max_daily_queries_per_user: Number(e.target.value) })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+                      <input type="number" min={1} max={1000} value={nexaCfg.max_daily_queries_per_user ?? 50} onChange={(e) => { nexaDirtyRef.current = true; setNexaCfg({ ...nexaCfg, max_daily_queries_per_user: Number(e.target.value) }); }} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
                     </div>
                 <Button type="submit" className="w-full">Save Nexa Policy</Button>
               </form>

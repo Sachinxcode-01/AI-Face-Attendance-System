@@ -21,6 +21,7 @@ const {
   isStudentInSessionRoster,
   getEffectiveSessionStatus,
 } = require('../services/teacherService');
+const { evaluateAttendanceEligibility } = require('../modules/enrolment/enrolment.eligibility');
 const cache = require('../utils/cache');
 const reportInternalError = require('../utils/httpError');
 const { resolveAdminTenant, buildTenantUserFilter, isSameTenant } = require('../utils/tenantScope');
@@ -249,12 +250,16 @@ router.post('/mark', authenticate, async (req, res) => {
       await Session.updateOne({ _id: session._id }, { $inc: { 'telemetry.failed_verifications': 1 } }).catch(() => { });
       return res.status(400).json({ detail: 'Invalid QR code.' });
     }
-    const studentUser = await User.findOne({ email: student_email, role: 'student' }, 'email full_name student_id roll_number usn college_id college semester').lean();
+    const studentUser = await User.findOne({ email: student_email, role: 'student' }, 'email full_name student_id roll_number usn college_id college semester section account_status').lean();
     if (!studentUser) {
       return res.status(404).json({ detail: 'Student not found.' });
     }
     if (session.college_id && studentUser.college_id && session.college_id !== studentUser.college_id) {
       return res.status(403).json({ detail: 'Cross-institution attendance registration is not permitted.' });
+    }
+    const eligCheck = await evaluateAttendanceEligibility({ studentUser, session });
+    if (!eligCheck.allowed) {
+      return res.status(eligCheck.status || 403).json({ detail: eligCheck.detail });
     }
     if (role === 'teacher' && session.teacher_id.toLowerCase() !== req.userEmail.toLowerCase()) {
       return res.status(403).json({ detail: 'You can only mark attendance for your own session.' });
@@ -492,9 +497,15 @@ router.post('/mark/face', authenticate, requireRole('student'), upload.single('i
         return res.status(409).json({ detail: `Session is currently ${getEffectiveSessionStatus(session)} and not accepting check-ins.` });
       }
 
-      const studentUser = await User.findOne({ email: student_email.toLowerCase() }, 'full_name student_id roll_number usn college_id semester').lean();
+      const studentUser = await User.findOne({ email: student_email.toLowerCase() }, 'full_name email student_id roll_number usn college_id semester section account_status').lean();
       if (session.college_id && studentUser?.college_id && session.college_id !== studentUser.college_id) {
         return res.status(403).json({ detail: 'Cross-institution attendance registration is not permitted.' });
+      }
+      if (studentUser) {
+        const eligFace = await evaluateAttendanceEligibility({ studentUser, session });
+        if (!eligFace.allowed) {
+          return res.status(eligFace.status || 403).json({ detail: eligFace.detail });
+        }
       }
 
       const activeSessionId = session._id.toString();
@@ -683,13 +694,17 @@ router.post('/mark/face/kiosk', authenticate, requireRole(['teacher', 'admin', '
 
     const studentUser = await User.findOne(
       { email: student_email, role: 'student' },
-      'email full_name student_id roll_number usn college_id semester biometric_registered'
+      'email full_name student_id roll_number usn college_id semester section account_status biometric_registered'
     ).lean();
     if (!studentUser) {
       return res.status(404).json({ detail: 'Student not found.' });
     }
     if (session.college_id && studentUser.college_id && session.college_id !== studentUser.college_id) {
       return res.status(403).json({ detail: 'Cross-institution verification is prohibited.' });
+    }
+    const eligKiosk = await evaluateAttendanceEligibility({ studentUser, session });
+    if (!eligKiosk.allowed) {
+      return res.status(eligKiosk.status || 403).json({ detail: eligKiosk.detail });
     }
 
     const existing = await Attendance.findOne({ student_email, session_id });

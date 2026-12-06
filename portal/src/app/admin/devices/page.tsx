@@ -155,23 +155,76 @@ export default function AdminDevicesPage() {
                     <button onClick={() => handleTestConnectivity(d)} className="rounded bg-white/5 px-2 py-1 text-emerald-300 hover:bg-white/10" title="Test Connectivity"><Wifi className="h-3.5 w-3.5 inline" /></button>
                     <button onClick={() => { setEditing(d); setEditForm({ name: d.name, campus: d.campus || '', classroom: d.classroom || '', software_version: d.software_version || '2.0.0' }); }} className="rounded bg-white/5 px-2 py-1 text-accent hover:bg-white/10" title="Edit Metadata"><Pencil className="h-3.5 w-3.5 inline" /></button>
                     {d.status === 'pending' && (
-                      <button onClick={async () => { await api.admin.devices.approve(d.id); loadDevices(); }} className="rounded bg-emerald-500/15 px-2 py-1 text-emerald-300" title="Approve"><CheckCircle2 className="h-3.5 w-3.5 inline" /></button>
+                      <button
+                        onClick={async () => {
+                          setError('');
+                          try {
+                            await api.admin.devices.approve(d.id);
+                            setNotice(`Device ${d.device_id} approved.`);
+                            await loadDevices();
+                          } catch (err: any) {
+                            setError(err?.message || 'Failed to approve device.');
+                          }
+                        }}
+                        className="rounded bg-emerald-500/15 px-2 py-1 text-emerald-300"
+                        title="Approve"
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5 inline" />
+                      </button>
                     )}
                     <button onClick={() => handleRotate(d.id, d.device_id)} className="rounded bg-white/5 px-2 py-1 text-accent hover:bg-white/10" title="Rotate Secret"><KeyRound className="h-3.5 w-3.5 inline" /></button>
-                    <button
-                      onClick={async () => {
-                        await api.admin.devices.update(d.id, { status: d.status === 'active' ? 'suspended' : 'active' });
-                        loadDevices();
-                      }}
-                      className="rounded bg-white/5 px-2 py-1 text-gray-300 hover:bg-white/10"
-                    >
-                      {d.status === 'active' ? 'Disable' : 'Enable'}
-                    </button>
                     {d.status !== 'revoked' && (
-                      <button onClick={async () => { await api.admin.devices.revoke(d.id, 'Revoked via admin console'); setNotice(`Credentials revoked for ${d.device_id}.`); loadDevices(); }} className="rounded bg-red-500/10 px-2 py-1 text-red-300" title="Revoke Credentials"><ShieldOff className="h-3.5 w-3.5 inline" /></button>
+                      <button
+                        onClick={async () => {
+                          setError('');
+                          try {
+                            await api.admin.devices.update(d.id, { status: d.status === 'active' ? 'suspended' : 'active' });
+                            setNotice(`Device ${d.device_id} updated.`);
+                            await loadDevices();
+                          } catch (err: any) {
+                            setError(err?.message || 'Failed to update device status.');
+                          }
+                        }}
+                        className="rounded bg-white/5 px-2 py-1 text-gray-300 hover:bg-white/10"
+                      >
+                        {d.status === 'active' ? 'Disable' : 'Enable'}
+                      </button>
+                    )}
+                    {d.status !== 'revoked' && (
+                      <button
+                        onClick={async () => {
+                          setError('');
+                          try {
+                            await api.admin.devices.revoke(d.id, 'Revoked via admin console');
+                            setNotice(`Credentials revoked for ${d.device_id}.`);
+                            await loadDevices();
+                          } catch (err: any) {
+                            setError(err?.message || 'Failed to revoke device credentials.');
+                          }
+                        }}
+                        className="rounded bg-red-500/10 px-2 py-1 text-red-300"
+                        title="Revoke Credentials"
+                      >
+                        <ShieldOff className="h-3.5 w-3.5 inline" />
+                      </button>
                     )}
                     {d.status !== 'archived' && (
-                      <button onClick={async () => { await api.admin.devices.archive(d.id); loadDevices(); }} className="rounded bg-white/5 px-2 py-1 text-faint" title="Archive"><Archive className="h-3.5 w-3.5 inline" /></button>
+                      <button
+                        onClick={async () => {
+                          setError('');
+                          try {
+                            await api.admin.devices.archive(d.id);
+                            setNotice(`Device ${d.device_id} archived.`);
+                            await loadDevices();
+                          } catch (err: any) {
+                            setError(err?.message || 'Failed to archive device.');
+                          }
+                        }}
+                        className="rounded bg-white/5 px-2 py-1 text-faint"
+                        title="Archive"
+                      >
+                        <Archive className="h-3.5 w-3.5 inline" />
+                      </button>
                     )}
                   </td>
                 </tr>

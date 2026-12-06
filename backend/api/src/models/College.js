@@ -165,6 +165,15 @@ const collegeSchema = new mongoose.Schema({
     invitation_expiry_hours: { type: Number, default: 72 },
     require_guardian_consent_for_adults: { type: Boolean, default: false }
   },
+  enrolment_policy: {
+    admission_pattern: { type: String, default: 'ADM-{YEAR}-{SEQ}' },
+    registration_pattern: { type: String, default: '{PROG}-{YY}-{SEQ}' },
+    roll_pattern: { type: String, default: '{PROG}-{YY}-{SEC}-{SEQ}' },
+    sequence_padding: { type: Number, default: 3, min: 2, max: 6 },
+    allow_multiple_active_enrolments: { type: Boolean, default: false },
+    require_progression_approval: { type: Boolean, default: true },
+    break_exempts_attendance: { type: Boolean, default: true }
+  },
   leave_rules: {
     categories: { type: [String], default: ['Medical', 'Personal', 'Emergency', 'Academic', 'Sports', 'Institutional Activity', 'Other'] },
     require_document_above_days: { type: Number, default: 3 },

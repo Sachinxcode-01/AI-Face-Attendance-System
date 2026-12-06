@@ -9,6 +9,7 @@ const Session = require('../models/Session');
 const Attendance = require('../models/Attendance');
 const SecurityLog = require('../models/SecurityLog');
 const Leave = require('../models/Leave');
+const College = require('../models/College');
 const AIActionConfirmation = require('../models/AIActionConfirmation');
 const { authenticate, requireRole } = require('../middleware/auth');
 const reportInternalError = require('../utils/httpError');
@@ -320,6 +321,14 @@ router.post(['/ask', '/ai/ask'], authenticate, async (req, res) => {
     const student = await User.findOne({ email: targetEmail, role: 'student' });
     if (!student) return res.status(404).json({ detail: 'Student not found.' });
 
+    const callerCollegeId = req.userCollegeId || req.userCollege || null;
+    if (role !== 'super_admin' && callerCollegeId && mongoose.Types.ObjectId.isValid(callerCollegeId)) {
+      const collegeDoc = await College.findById(callerCollegeId, 'nexa_config.enabled').lean();
+      if (collegeDoc?.nexa_config?.enabled === false) {
+        return res.status(403).json({ detail: 'Nexa AI is disabled for this institution.' });
+      }
+    }
+
     const attendanceSummary = await getAttendanceSummary(targetEmail);
     const analysis = await getStudentInsights(student.full_name, attendanceSummary);
     res.json({ answer: analysis, response: analysis });
@@ -382,6 +391,14 @@ const handleChatRequest = async (req, res) => {
             return res.status(400).json({ detail: parsed.error.issues[0]?.message || 'Message is required.' });
           }
 
+          const callerCollegeId = req.userCollegeId || req.userCollege || null;
+          if ((req.userRole || '').toLowerCase() !== 'super_admin' && callerCollegeId && mongoose.Types.ObjectId.isValid(callerCollegeId)) {
+            const collegeDoc = await College.findById(callerCollegeId, 'nexa_config.enabled').lean();
+            if (collegeDoc?.nexa_config?.enabled === false) {
+              return res.status(403).json({ detail: 'Nexa AI is disabled for this institution.' });
+            }
+          }
+
             if (wantsStream) {
               res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
               res.setHeader('Cache-Control', 'no-cache, no-transform');
@@ -395,7 +412,7 @@ const handleChatRequest = async (req, res) => {
                       userEmail: req.userEmail || req.user?.email,
                       userRole: req.userRole || 'student',
                       userName: req.userName || req.user?.name,
-                      userCollege: req.userCollege || null,
+                      userCollege: req.userCollegeId || req.userCollege || null,
                     },
                     stream: wantsStream,
                     signal: abortController.signal,

@@ -187,16 +187,32 @@ export function AdminTable<T>({
                     />
                   </th>
                 )}
-                {columns.map((c) => (
-                  <th
-                    key={c.key}
-                    onClick={() => c.sortable && toggleSort(c.key)}
-                    className={`py-3 px-3 ${c.align === 'right' ? 'text-right' : ''} ${c.sortable ? 'cursor-pointer select-none hover:text-white' : ''}`}
-                  >
-                    {c.header}
-                    {sortKey === c.key && <span className="ml-1 text-accent">{sortDir === 'asc' ? '↑' : '↓'}</span>}
-                  </th>
-                ))}
+                {columns.map((c) => {
+                  const isSorted = sortKey === c.key;
+                  const ariaSort = c.sortable
+                    ? (isSorted ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none')
+                    : undefined;
+                  return (
+                    <th
+                      key={c.key}
+                      aria-sort={ariaSort}
+                      className={`py-3 px-3 ${c.align === 'right' ? 'text-right' : ''}`}
+                    >
+                      {c.sortable ? (
+                        <button
+                          type="button"
+                          onClick={() => toggleSort(c.key)}
+                          className={`inline-flex items-center gap-1 uppercase font-mono select-none hover:text-white focus:outline-none focus-visible:underline ${c.align === 'right' ? 'justify-end w-full' : ''}`}
+                        >
+                          <span>{c.header}</span>
+                          {isSorted && <span className="text-accent" aria-hidden="true">{sortDir === 'asc' ? '↑' : '↓'}</span>}
+                        </button>
+                      ) : (
+                        c.header
+                      )}
+                    </th>
+                  );
+                })}
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">

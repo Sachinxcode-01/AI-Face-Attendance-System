@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { useAttendanceLive } from '@/hooks/useAttendanceLive';
@@ -40,12 +40,15 @@ export default function AdminPortalPage() {
   const [calibrated, setCalibrated] = useState(false);
   const [calibrating, setCalibrating] = useState(false);
   const [stats, setStats] = useState<any>(null);
+  const [statsFilters, setStatsFilters] = useState({ department: '', semester: '', start_date: '', end_date: '' });
   const [departments, setDepartments] = useState<any[]>([]);
   const [filters, setFilters] = useState({ department: '', semester: '', start_date: '', end_date: '' });
   const [telemetry, setTelemetry] = useState<{ api_response_time?: number; active_cameras?: number; mongodb_connection?: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [exportError, setExportError] = useState('');
+  const statsReqIdRef = useRef(0);
+  const calDirtyRef = useRef(false);
   const [liveStreamLogs, setLiveStreamLogs] = useState<
     { id: string; time: string; text: string; type: 'success' | 'info' | 'warning' }[]
   >([]);
@@ -68,14 +71,16 @@ export default function AdminPortalPage() {
   });
 
   const loadAdminData = useCallback(async () => {
+    const reqId = ++statsReqIdRef.current;
+    const capturedFilters = { ...filters };
     setLoading(true);
     setError('');
     try {
       const activeParams: Record<string, string> = {};
-      if (filters.department) activeParams.department = filters.department;
-      if (filters.semester) activeParams.semester = filters.semester;
-      if (filters.start_date) activeParams.start_date = filters.start_date;
-      if (filters.end_date) activeParams.end_date = filters.end_date;
+      if (capturedFilters.department) activeParams.department = capturedFilters.department;
+      if (capturedFilters.semester) activeParams.semester = capturedFilters.semester;
+      if (capturedFilters.start_date) activeParams.start_date = capturedFilters.start_date;
+      if (capturedFilters.end_date) activeParams.end_date = capturedFilters.end_date;
 
       const [statsRes, threatsRes, calRes, telRes, deptRes] = await Promise.allSettled([
         api.admin.stats(activeParams),
@@ -85,8 +90,11 @@ export default function AdminPortalPage() {
         api.admin.departments.list(),
       ]);
 
+      if (reqId !== statsReqIdRef.current) return;
+
       if (statsRes.status === 'fulfilled' && statsRes.value) {
         setStats(statsRes.value);
+        setStatsFilters(capturedFilters);
       } else if (statsRes.status === 'rejected') {
         setError(statsRes.reason?.message || 'Unable to load institutional command centre metrics.');
       }
@@ -106,25 +114,27 @@ export default function AdminPortalPage() {
         );
       }
 
-      if (calRes.status === 'fulfilled' && calRes.value) {
-        if (typeof calRes.value.similarity_threshold === 'number') {
-          setSimilarityThreshold(calRes.value.similarity_threshold);
+        if (calRes.status === 'fulfilled' && calRes.value && !calDirtyRef.current) {
+          if (typeof calRes.value.similarity_threshold === 'number') {
+            setSimilarityThreshold(calRes.value.similarity_threshold);
+          }
+          if (typeof calRes.value.liveness_required === 'boolean') {
+            setLivenessRequired(calRes.value.liveness_required);
+          }
         }
-        if (typeof calRes.value.liveness_required === 'boolean') {
-          setLivenessRequired(calRes.value.liveness_required);
-        }
-      }
 
-      if (telRes.status === 'fulfilled' && telRes.value) {
-        setTelemetry(telRes.value);
+        if (telRes.status === 'fulfilled' && telRes.value) {
+          setTelemetry(telRes.value);
+        }
+        if (deptRes.status === 'fulfilled' && Array.isArray(deptRes.value?.departments)) {
+          setDepartments(deptRes.value.departments);
+        }
+      } finally {
+        if (reqId === statsReqIdRef.current) {
+          setLoading(false);
+        }
       }
-      if (deptRes.status === 'fulfilled' && Array.isArray(deptRes.value?.departments)) {
-        setDepartments(deptRes.value.departments);
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, [filters]);
+    }, [filters]);
 
   useEffect(() => {
     loadAdminData();
@@ -149,7 +159,7 @@ export default function AdminPortalPage() {
 
   const handleExportSummary = () => {
     if (!stats) return;
-    const blob = new Blob([JSON.stringify({ exported_at: new Date().toISOString(), filters, stats }, null, 2)], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify({ exported_at: new Date().toISOString(), filters: statsFilters, stats }, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -182,6 +192,7 @@ export default function AdminPortalPage() {
         similarity_threshold: similarityThreshold,
         liveness_required: livenessRequired,
       });
+      calDirtyRef.current = false;
       setCalibrated(true);
       setTimeout(() => setCalibrated(false), 3000);
     } catch (err: any) {
@@ -577,7 +588,7 @@ export default function AdminPortalPage() {
                     max="0.85"
                     step="0.01"
                     value={similarityThreshold}
-                    onChange={(e) => setSimilarityThreshold(parseFloat(e.target.value))}
+                    onChange={(e) => { calDirtyRef.current = true; setSimilarityThreshold(parseFloat(e.target.value)); }}
                     className="w-full accent-indigo-500 cursor-pointer"
                   />
                   <div className="flex justify-between text-[10px] text-gray-500 mt-1">
@@ -602,7 +613,7 @@ export default function AdminPortalPage() {
                       <input
                         type="checkbox"
                         checked={livenessRequired}
-                        onChange={(e) => setLivenessRequired(e.target.checked)}
+                        onChange={(e) => { calDirtyRef.current = true; setLivenessRequired(e.target.checked); }}
                         className="accent-indigo-500"
                       />
                       <span>{livenessRequired ? 'Required' : 'Disabled'}</span>

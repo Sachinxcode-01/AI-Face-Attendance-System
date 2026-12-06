@@ -27,5 +27,17 @@ const TimetableSchema = new mongoose.Schema({
 });
 
 TimetableSchema.index({ college_id: 1, user_id: 1, day: 1 });
+TimetableSchema.index(
+  { college_id: 1, user_id: 1, day: 1, time: 1, academic_year: 1 },
+  { unique: true, partialFilterExpression: { is_cancelled: false, status: { $in: ['draft', 'published'] } } }
+);
+TimetableSchema.index(
+  { college_id: 1, room: 1, day: 1, time: 1, academic_year: 1 },
+  { unique: true, partialFilterExpression: { is_cancelled: false, status: { $in: ['draft', 'published'] }, room: { $gt: '' } } }
+);
+TimetableSchema.index(
+  { college_id: 1, teacher_email: 1, day: 1, time: 1, academic_year: 1 },
+  { unique: true, partialFilterExpression: { is_cancelled: false, status: { $in: ['draft', 'published'] }, teacher_email: { $gt: '' } } }
+);
 
 module.exports = mongoose.model('Timetable', TimetableSchema, 'timetable');

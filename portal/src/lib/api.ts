@@ -869,7 +869,7 @@ export const api = {
       list: (resource: string, params: Record<string, string | number> = {}) => {
         const qs = new URLSearchParams(
           Object.entries(params).reduce<Record<string, string>>((acc, [k, v]) => {
-            if (v !== undefined && v !== null && v !== '' && v !== 'all') acc[k] = String(v);
+            if (v !== undefined && v !== null && v !== '' && (k === 'q' || v !== 'all')) acc[k] = String(v);
             return acc;
           }, {})
         ).toString();
@@ -901,7 +901,7 @@ export const api = {
     attendanceLedger: (params: Record<string, string | number> = {}) => {
       const qs = new URLSearchParams(
         Object.entries(params).reduce<Record<string, string>>((acc, [k, v]) => {
-          if (v !== undefined && v !== null && v !== '' && v !== 'all') acc[k] = String(v);
+          if (v !== undefined && v !== null && v !== '' && (k === 'q' || v !== 'all')) acc[k] = String(v);
           return acc;
         }, {})
       ).toString();
@@ -927,7 +927,14 @@ export const api = {
     },
     policy: {
       get: () => apiFetch<any>('/management/policy'),
-      preview: (min_percentage: number) => apiFetch<any>('/management/policy/preview', { method: 'POST', body: JSON.stringify({ min_percentage }) }),
+      preview: (
+        min_percentage: number,
+        credits?: { late_counts_as_present?: boolean; excused_counts_as_present?: boolean; approved_leave_counts_as_present?: boolean }
+      ) =>
+        apiFetch<any>('/management/policy/preview', {
+          method: 'POST',
+          body: JSON.stringify({ min_percentage, ...(credits || {}) }),
+        }),
       update: (data: Record<string, unknown>) =>
         apiFetch<any>('/management/policy', { method: 'PUT', body: JSON.stringify(data) }),
     },

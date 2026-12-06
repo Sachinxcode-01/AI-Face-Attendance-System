@@ -534,6 +534,9 @@ router.post('/users', authenticate, requireRole(['admin', 'super_admin', 'princi
 // ─── PUT /management/users/:id (Update Profile / Assignment) ───────
 router.put('/users/:id', authenticate, requireRole(['admin', 'super_admin', 'principal', 'hod']), async (req, res) => {
   try {
+    if (req.body?.assigned_subjects !== undefined || req.body?.assigned_sections !== undefined) {
+      return res.status(400).json({ detail: 'Faculty subject and section assignments must use the dedicated /teachers/:id/assign endpoint.' });
+    }
     const tenant = await resolveAdminTenant(req);
     const outcome = await usersModule.updateUserProfile({
       id: req.params.id,
@@ -661,6 +664,71 @@ router.post('/users/bulk', authenticate, requireRole(['admin', 'super_admin', 'p
     reportInternalError(res, error, 'Management');
   }
 });
+
+// Override promotion commit to enforce the exact same active account-status eligibility rule as preview.
+router.post('/students/promote', authenticate, requireRole(['admin', 'super_admin', 'principal']), async (req, res) => {
+  try {
+    const { student_ids, target_semester, target_section, target_academic_year, archive_graduated } = req.body || {};
+    if (!Array.isArray(student_ids) || student_ids.length === 0) {
+      return res.status(400).json({ detail: 'student_ids array is required.' });
+    }
+    const validIds = student_ids.filter((id) => mongoose.Types.ObjectId.isValid(id));
+    if (validIds.length === 0) return res.status(400).json({ detail: 'No valid student IDs provided.' });
+
+    const update = {};
+    if (target_semester !== undefined) update.semester = String(target_semester).trim();
+    if (target_section !== undefined) update.section = String(target_section).trim();
+    if (target_academic_year !== undefined) update.academic_year = String(target_academic_year).trim();
+    if (archive_graduated) update.account_status = 'archived';
+    if (Object.keys(update).length === 0) {
+      return res.status(400).json({ detail: 'No promotion updates specified.' });
+    }
+
+    const tenant = await resolveAdminTenant(req);
+    const baseFilter = buildTenantUserFilter(tenant, { _id: { $in: validIds }, role: 'student' });
+    const candidates = await User.find(baseFilter, 'email full_name student_id account_status').lean();
+    const eligibleIds = [];
+    const skipped = [];
+    for (const s of candidates) {
+      if ((s.account_status || 'active') === 'active') {
+        eligibleIds.push(s._id);
+      } else {
+        skipped.push({
+          id: s._id.toString(),
+          email: s.email,
+          full_name: s.full_name,
+          student_id: s.student_id || '',
+          account_status: s.account_status || 'unknown',
+          reason: `Account is ${s.account_status}`,
+        });
+      }
+    }
+
+    const result = eligibleIds.length > 0
+      ? await User.updateMany({ ...baseFilter, _id: { $in: eligibleIds } }, { $set: update, $inc: { version: 1 } })
+      : { matchedCount: 0, modifiedCount: 0 };
+
+    await auditService.log('STUDENTS_PROMOTED', req.userEmail, req.userRole, {
+      matched: result.matchedCount,
+      modified: result.modifiedCount,
+      skipped_count: skipped.length,
+      update,
+      college_id: tenant.collegeId,
+    }, req.ip, { module: 'ACADEMIC', collegeId: tenant.collegeId });
+
+    res.json({
+      success: true,
+      modified_count: result.modifiedCount,
+      skipped_count: skipped.length,
+      skipped,
+    });
+  } catch (error) {
+    reportInternalError(res, error, 'Management:PromoteStudents');
+  }
+});
+
+// Mount Student Enrolment & Academic Progression v1 sub-router
+router.use('/enrolment', require('../api/v1/admin/enrolment'));
 
 // Mount extended Admin Operations sub-router
 const adminOperationsRouter = require('./adminOperations');

@@ -58,6 +58,10 @@ const courseSchema = new mongoose.Schema({
     default: 'active',
     index: true
   },
+  deleting: {
+    type: Boolean,
+    default: false
+  },
   archived_at: {
     type: Date,
     default: null

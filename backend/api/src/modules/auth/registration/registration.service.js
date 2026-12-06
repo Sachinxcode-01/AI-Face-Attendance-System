@@ -53,6 +53,10 @@ async function registerAccount(payload, req) {
   }
 
   const isPublicSelfReg = PUBLIC_SELF_REGISTER_ROLES.has(role);
+  if (isPublicSelfReg && !req?.userRole && resolvedCollege?.registration_policy?.self_registration_enabled === false) {
+    logRegistrationMetric('registration_self_reg_disabled', req, { email, college_id: resolvedCollege._id?.toString() || payload.college_id });
+    return { status: 403, body: { detail: 'Public self-registration is disabled for this institution.' } };
+  }
   const accountStatus = isPublicSelfReg ? 'pending' : 'active';
   const hashedPassword = await passwordService.hashPassword(password);
 

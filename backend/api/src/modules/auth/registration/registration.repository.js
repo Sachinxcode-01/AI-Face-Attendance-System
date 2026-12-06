@@ -15,7 +15,7 @@ async function findCollegeById(collegeId) {
   if (!collegeId || !mongoose.Types.ObjectId.isValid(collegeId)) return null;
   const q = College.findById(collegeId);
   return typeof q?.select === 'function'
-    ? q.select('_id name code is_active lifecycle_status').lean()
+    ? q.select('_id name code is_active lifecycle_status registration_policy').lean()
     : q;
 }
 

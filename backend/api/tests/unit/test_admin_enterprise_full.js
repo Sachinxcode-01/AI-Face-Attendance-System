@@ -88,33 +88,37 @@ async function run() {
       }
     }
     const ts = Date.now();
-
-    const collegeA = await College.create({ name: `EntAdminA_${ts}`, code: `EAA${ts}` });
-    const collegeB = await College.create({ name: `EntAdminB_${ts}`, code: `EAB${ts}` });
-
     const adminAEmail = `ent_admin_a_${ts}@test.edu`;
     const adminBEmail = `ent_admin_b_${ts}@test.edu`;
     const teacherAEmail = `ent_teach_a_${ts}@test.edu`;
     const studentAEmail = `ent_stu_a_${ts}@test.edu`;
     const studentBEmail = `ent_stu_b_${ts}@test.edu`;
     const parentAEmail = `ent_par_a_${ts}@test.edu`;
-
-    const [adminA, adminB, teacherA, studentA, studentB, parentA] = await User.insertMany([
-      { email: adminAEmail, full_name: 'Admin A', role: 'admin', college: collegeA.name, college_id: collegeA._id.toString() },
-      { email: adminBEmail, full_name: 'Admin B', role: 'admin', college: collegeB.name, college_id: collegeB._id.toString() },
-      { email: teacherAEmail, full_name: 'Teacher A', role: 'teacher', college: collegeA.name, college_id: collegeA._id.toString(), department: 'CSE' },
-      { email: studentAEmail, full_name: 'Student A', role: 'student', college: collegeA.name, college_id: collegeA._id.toString(), department: 'CSE', semester: '3', section: 'A', student_id: `EUSNA${ts}` },
-      { email: studentBEmail, full_name: 'Student B', role: 'student', college: collegeB.name, college_id: collegeB._id.toString(), department: 'ECE', semester: '5', section: 'B', student_id: `EUSNB${ts}` },
-      { email: parentAEmail, full_name: 'Parent A', role: 'parent', college: collegeA.name, college_id: collegeA._id.toString() },
-    ]);
-
-    const tokAdminA = AuthService.createAccessToken({ sub: adminAEmail, role: 'admin' });
-    const tokAdminB = AuthService.createAccessToken({ sub: adminBEmail, role: 'admin' });
-    const tokTeacherA = AuthService.createAccessToken({ sub: teacherAEmail, role: 'teacher' });
-    const tokStudentA = AuthService.createAccessToken({ sub: studentAEmail, role: 'student' });
-    const tokParentA = AuthService.createAccessToken({ sub: parentAEmail, role: 'parent' });
+    const createdCollegeIds = [];
+    const createdUserEmails = [];
 
     try {
+      const collegeA = await College.create({ name: `EntAdminA_${ts}`, code: `EAA${ts}` });
+      createdCollegeIds.push(collegeA._id);
+      const collegeB = await College.create({ name: `EntAdminB_${ts}`, code: `EAB${ts}` });
+      createdCollegeIds.push(collegeB._id);
+
+      const [adminA, adminB, teacherA, studentA, studentB, parentA] = await User.insertMany([
+        { email: adminAEmail, full_name: 'Admin A', role: 'admin', college: collegeA.name, college_id: collegeA._id.toString() },
+        { email: adminBEmail, full_name: 'Admin B', role: 'admin', college: collegeB.name, college_id: collegeB._id.toString() },
+        { email: teacherAEmail, full_name: 'Teacher A', role: 'teacher', college: collegeA.name, college_id: collegeA._id.toString(), department: 'CSE' },
+        { email: studentAEmail, full_name: 'Student A', role: 'student', college: collegeA.name, college_id: collegeA._id.toString(), department: 'CSE', semester: '3', section: 'A', student_id: `EUSNA${ts}` },
+        { email: studentBEmail, full_name: 'Student B', role: 'student', college: collegeB.name, college_id: collegeB._id.toString(), department: 'ECE', semester: '5', section: 'B', student_id: `EUSNB${ts}` },
+        { email: parentAEmail, full_name: 'Parent A', role: 'parent', college: collegeA.name, college_id: collegeA._id.toString() },
+      ]);
+      createdUserEmails.push(adminAEmail, adminBEmail, teacherAEmail, studentAEmail, studentBEmail, parentAEmail);
+
+      const tokAdminA = AuthService.createAccessToken({ sub: adminAEmail, role: 'admin' });
+      const tokAdminB = AuthService.createAccessToken({ sub: adminBEmail, role: 'admin' });
+      const tokTeacherA = AuthService.createAccessToken({ sub: teacherAEmail, role: 'teacher' });
+      const tokStudentA = AuthService.createAccessToken({ sub: studentAEmail, role: 'student' });
+      const tokParentA = AuthService.createAccessToken({ sub: parentAEmail, role: 'parent' });
+
       console.log('🧪 Running Enterprise Admin Portal Full CRUD, Security & Cross-Role E2E Tests...');
 
       // 1. Academic hierarchy CRUD: Dept -> Course -> Subject -> Section -> Year -> Holiday
@@ -286,28 +290,33 @@ async function run() {
 
       console.log('✅ All Enterprise Admin Portal CRUD, Security, Isolation & E2E tests passed!');
     } finally {
-      await User.deleteMany({ email: { $in: [adminAEmail, adminBEmail, teacherAEmail, studentAEmail, studentBEmail, parentAEmail] } });
-      await UserSession.deleteMany({ userId: { $in: [adminAEmail, adminBEmail, teacherAEmail, studentAEmail, parentAEmail] } });
-      const testDeptIds = await Department.find({ college_id: { $in: [collegeA._id, collegeB._id] } }).distinct('_id');
-      const testCourseIds = await Course.find({ $or: [{ department_id: { $in: testDeptIds } }, { code: /^BTCSE/ }] }).distinct('_id');
-      await Section.deleteMany({ course_id: { $in: testCourseIds } });
-      await Course.deleteMany({ _id: { $in: testCourseIds } });
-      await Department.deleteMany({ college_id: { $in: [collegeA._id, collegeB._id] } });
-      await Subject.deleteMany({ college_id: { $in: [collegeA._id, collegeB._id] } });
-      await AcademicYear.deleteMany({ college_id: { $in: [collegeA._id, collegeB._id] } });
-      await Holiday.deleteMany({ college_id: { $in: [collegeA._id.toString(), collegeB._id.toString()] } });
-      await Timetable.deleteMany({ college_id: { $in: [collegeA._id.toString(), collegeB._id.toString()] } });
+      const collegeIdStrs = createdCollegeIds.map((id) => id.toString());
+      if (createdUserEmails.length > 0) {
+        await User.deleteMany({ email: { $in: createdUserEmails } });
+        await UserSession.deleteMany({ userId: { $in: createdUserEmails } });
+      }
+      if (createdCollegeIds.length > 0) {
+        const testDeptIds = await Department.find({ college_id: { $in: createdCollegeIds } }).distinct('_id');
+        const testCourseIds = await Course.find({ $or: [{ department_id: { $in: testDeptIds } }, { code: `BTCSE${ts}` }] }).distinct('_id');
+        await Section.deleteMany({ course_id: { $in: testCourseIds } });
+        await Course.deleteMany({ _id: { $in: testCourseIds } });
+        await Department.deleteMany({ college_id: { $in: createdCollegeIds } });
+        await Subject.deleteMany({ college_id: { $in: createdCollegeIds } });
+        await AcademicYear.deleteMany({ college_id: { $in: createdCollegeIds } });
+        await Holiday.deleteMany({ college_id: { $in: collegeIdStrs } });
+        await Timetable.deleteMany({ college_id: { $in: collegeIdStrs } });
+        await Announcement.deleteMany({ college_id: { $in: collegeIdStrs } });
+        await CampusDevice.deleteMany({ college_id: { $in: collegeIdStrs } });
+        await ReportJob.deleteMany({ college_id: { $in: collegeIdStrs } });
+        await BackupMetadata.deleteMany({ college_id: { $in: collegeIdStrs } });
+        await College.deleteMany({ _id: { $in: createdCollegeIds } });
+      }
       await Session.deleteMany({ teacher_id: teacherAEmail });
       await Attendance.deleteMany({ student_email: { $in: [studentAEmail, studentBEmail] } });
       await AttendanceDispute.deleteMany({ student_email: { $in: [studentAEmail, studentBEmail] } });
       await Leave.deleteMany({ user_id: { $in: [studentAEmail, studentBEmail] } });
-      await Announcement.deleteMany({ college_id: { $in: [collegeA._id.toString(), collegeB._id.toString()] } });
-      await CampusDevice.deleteMany({ college_id: { $in: [collegeA._id.toString(), collegeB._id.toString()] } });
       await GuardianRelationship.deleteMany({ parent_email: parentAEmail });
-      await ReportJob.deleteMany({ college_id: collegeA._id.toString() });
-      await BackupMetadata.deleteMany({ college_id: { $in: [collegeA._id.toString(), collegeB._id.toString()] } });
       await Notification.deleteMany({ user_id: { $in: [studentAEmail, studentBEmail, parentAEmail] } });
-      await College.deleteMany({ _id: { $in: [collegeA._id, collegeB._id] } });
       await mongoose.disconnect();
     }
   } finally {

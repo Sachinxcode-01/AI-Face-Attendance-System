@@ -131,6 +131,71 @@ function registerAcademicTools(registry) {
       return { available: true, campuses, departments: depts, programmes, years, active_terms: terms, upcoming_holidays: holidays };
     },
   });
+
+  registry.register({
+    name: 'get_student_enrolment_status',
+    description: 'Read authoritative student academic enrolment, registered subjects, section assignment, holds, and progression history (read-only).',
+    allowedRoles: ['student', 'parent', 'teacher', 'hod', 'principal', 'management', 'admin'],
+    requiresWardAuth: true,
+    schema: z.object({
+      studentEmail: z.string().email().optional(),
+    }),
+    async execute(args, authCtx) {
+      if (mongoose.connection.readyState !== 1) return { available: false };
+      const User = require('../../../models/User');
+      const AcademicEnrolment = require('../../../models/AcademicEnrolment');
+      const SubjectRegistration = require('../../../models/SubjectRegistration');
+      const AcademicHold = require('../../../models/AcademicHold');
+      const Course = require('../../../models/Course');
+      const Section = require('../../../models/Section');
+
+      const role = String(authCtx.userRole || 'student').toLowerCase();
+      let targetEmail = authCtx.userEmail.toLowerCase();
+      if (role === 'parent') {
+        const wards = await getAuthorizedWards(authCtx.userEmail);
+        if (!wards.length) return { available: false, reason: 'No authorised ward linked.' };
+        targetEmail = (args.studentEmail || authCtx.selectedWardEmail || wards[0].email).toLowerCase();
+      } else if (['admin', 'hod', 'principal', 'management', 'teacher'].includes(role) && args.studentEmail) {
+        targetEmail = args.studentEmail.toLowerCase();
+      }
+
+      const student = await User.findOne({ email: targetEmail, role: 'student' }, '_id email full_name college_id department course semester section academic_year roll_number').lean();
+      if (!student) return { available: false, reason: 'Student record not found.' };
+
+      if (role !== 'student' && role !== 'parent') {
+        const caller = await User.findOne({ email: authCtx.userEmail.toLowerCase() }, 'college_id').lean();
+        if (caller?.college_id && student.college_id && String(caller.college_id) !== String(student.college_id)) {
+          return { available: false, reason: 'Cross-institution access denied.' };
+        }
+      }
+
+      const [enrolments, activeHolds] = await Promise.all([
+        AcademicEnrolment.find({ student_user_id: student._id }).sort({ semester_number: -1, created_at: -1 }).lean(),
+        AcademicHold.find({ student_user_id: student._id, status: 'active' }, 'category reason blocked_operations').lean(),
+      ]);
+      const activeEnr = enrolments.find((e) => e.status === 'active') || null;
+      const [regs, prog, sec] = await Promise.all([
+        activeEnr ? SubjectRegistration.find({ enrolment_id: activeEnr._id, status: 'active' }, 'subject_name subject_code registration_category').lean() : [],
+        activeEnr?.programme_id ? Course.findById(activeEnr.programme_id, 'name code').lean() : null,
+        activeEnr?.section_id ? Section.findById(activeEnr.section_id, 'name').lean() : null,
+      ]);
+
+      return {
+        available: true,
+        student: { email: student.email, full_name: student.full_name, roll_number: activeEnr?.roll_number || student.roll_number || null },
+        current_enrolment: activeEnr ? {
+          semester: activeEnr.semester_number,
+          academic_year: activeEnr.academic_year,
+          programme: prog?.name || student.course || null,
+          section: sec?.name || student.section || null,
+          status: activeEnr.status,
+        } : { semester: student.semester, section: student.section, programme: student.course, status: 'legacy_snapshot' },
+        registered_subjects: regs,
+        active_holds: activeHolds,
+        enrolment_history_count: enrolments.length,
+      };
+    },
+  });
 }
 
 module.exports = { registerAcademicTools };

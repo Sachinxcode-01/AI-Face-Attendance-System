@@ -184,7 +184,13 @@ export default function AdminAcademicsPage() {
                         <span className="font-semibold text-white">{h.title || h.name}</span>
                         <span className="ml-2 font-mono text-faint">{h.date ? new Date(h.date).toLocaleDateString() : ''}</span>
                       </div>
-                      <button type="button" onClick={async () => { await api.admin.holidays.remove(h.id); setNotice('Holiday deleted.'); refreshDashboard(); }} className="text-red-300">
+                      <button
+                        type="button"
+                        aria-label={`Delete holiday ${h.title || h.name}`}
+                        title={`Delete holiday ${h.title || h.name}`}
+                        onClick={async () => { await api.admin.holidays.remove(h.id); setNotice('Holiday deleted.'); refreshDashboard(); }}
+                        className="text-red-300"
+                      >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
                     </div>
@@ -240,10 +246,22 @@ export default function AdminAcademicsPage() {
                   <Badge tone={s.is_cancelled ? 'danger' : (s.status === 'published' ? 'success' : 'warning')}>
                     {s.is_cancelled ? 'Cancelled' : (s.status || 'published')}
                   </Badge>
-                  <button type="button" onClick={async () => { await api.admin.timetable.cancel(s.id, { is_cancelled: !s.is_cancelled, reason: 'Admin update' }); refreshDashboard(); }} className="text-amber-300" title="Cancel/Restore">
+                  <button
+                    type="button"
+                    aria-label={`${s.is_cancelled ? 'Restore' : 'Cancel'} timetable slot ${s.subject} (${s.day} ${s.time})`}
+                    onClick={async () => { await api.admin.timetable.cancel(s.id, { is_cancelled: !s.is_cancelled, reason: 'Admin update' }); refreshDashboard(); }}
+                    className="text-amber-300"
+                    title={s.is_cancelled ? 'Restore' : 'Cancel'}
+                  >
                     <Ban className="h-3.5 w-3.5" />
                   </button>
-                  <button type="button" onClick={async () => { await api.admin.timetable.remove(s.id); refreshDashboard(); }} className="text-red-300" title="Delete">
+                  <button
+                    type="button"
+                    aria-label={`Delete timetable slot ${s.subject} (${s.day} ${s.time})`}
+                    onClick={async () => { await api.admin.timetable.remove(s.id); refreshDashboard(); }}
+                    className="text-red-300"
+                    title="Delete"
+                  >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 </div>

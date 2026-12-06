@@ -86,6 +86,7 @@ const UserSchema = new mongoose.Schema({
   suspended_reason: { type: String, default: null },
   archived_at: { type: Date, default: null },
   archived_by: { type: String, default: null },
+  permissions_changed_at: { type: Date, default: null },
   version: { type: Number, default: 1 },
   oauth_providers: [{
     provider: { type: String, enum: ['google', 'github'] },

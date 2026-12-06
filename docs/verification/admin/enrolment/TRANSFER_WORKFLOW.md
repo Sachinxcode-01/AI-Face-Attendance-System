@@ -1,0 +1,6 @@
+# ACADEMIC TRANSFER WORKFLOW
+
+1. **Supported Scopes:** `section`, `department`, `programme`, and intra-institution `campus` transfers (`AcademicTransfer`). Cross-institution transfers by ordinary institutional admins are strictly rejected (`403`).
+2. **Pre-Transfer Impact Preview (`POST /transfers/preview`):** Validates active holds blocking `transfer`, destination relationship & programme compatibility, real-time destination section capacity, preserved attendance record count, and active subject registration warnings without mutating records.
+3. **Scheduling & Execution Re-validation:** Future `effective_date` transfers are stored as `scheduled`; immediate transfers may be `pending -> approved -> executed` or confirmed immediately. At execution time, `applyTransferExecution` re-verifies holds and atomically reserves the destination `Section` seat before releasing the source seat.
+4. **History Preservation:** Section transfers update `SectionAssignment` history cleanly; department/programme/campus transfers close the source `AcademicEnrolment` (`status: 'transferred'`) and create a linked successor enrolment (`previous_enrolment_id`), leaving all historical `Attendance` rows intact.

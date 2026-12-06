@@ -428,18 +428,38 @@ async function updateUserProfile({ id, body, tenant, actorEmail, callerRole, str
   }
 
   const expectedVersion = body.if_version !== undefined ? Number(body.if_version) : null;
-  if (expectedVersion !== null && Number.isFinite(expectedVersion) && (targetUser.version || 1) !== expectedVersion) {
+  if (expectedVersion !== null && !Number.isFinite(expectedVersion)) {
+    return { status: 400, body: { detail: 'if_version must be a valid number.' } };
+  }
+  if (expectedVersion !== null && (targetUser.version || 1) !== expectedVersion) {
     return {
       status: 409,
       body: { detail: 'Record was modified by another administrator. Refresh and retry.', current_version: targetUser.version || 1 },
     };
   }
 
-  const updated = await User.findByIdAndUpdate(
-    id,
+  const updateFilter = expectedVersion !== null
+    ? {
+      _id: id,
+      ...(expectedVersion === 1
+        ? { $or: [{ version: 1 }, { version: { $exists: false } }, { version: null }] }
+        : { version: expectedVersion }),
+    }
+    : { _id: id };
+
+  const updated = await User.findOneAndUpdate(
+    updateFilter,
     { $set: updates, $inc: { version: 1 } },
     { returnDocument: 'after' }
   ).select(SAFE_USER_PROJECTION).lean();
+
+  if (!updated) {
+    const latest = await User.findById(id, 'version').lean();
+    return {
+      status: 409,
+      body: { detail: 'Record was modified by another administrator. Refresh and retry.', current_version: latest?.version || 1 },
+    };
+  }
 
   await auditService.log('USER_UPDATED', actorEmail, callerRole, {
     target_email: targetUser.email,

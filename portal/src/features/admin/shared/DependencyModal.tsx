@@ -48,24 +48,50 @@ export function DependencyModal({
 
   useEffect(() => {
     if (!open || !resourceId) return;
+    let cancelled = false;
     setLoading(true);
+    setDeps(null);
     setError('');
     api.admin
       .dependencies(resourceType, resourceId)
-      .then((res) => setDeps(res))
-      .catch((err) => setError(err?.message || 'Unable to inspect dependencies.'))
-      .finally(() => setLoading(false));
+      .then((res) => {
+        if (!cancelled) setDeps(res);
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err?.message || 'Unable to inspect dependencies.');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [open, resourceType, resourceId]);
 
+  const canDelete = Boolean(deps && mode === 'delete' && deps.safeToDelete && onDelete);
+  const canArchive = Boolean(deps && deps.safeToArchive);
+
   const handleConfirm = async () => {
+    if (loading || !deps) return;
+    if (canDelete) {
+      setSubmitting(true);
+      setError('');
+      try {
+        await onDelete!();
+        onClose();
+      } catch (err: any) {
+        setError(err?.message || 'Operation failed.');
+        api.admin.dependencies(resourceType, resourceId).then((res) => setDeps(res)).catch(() => {});
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+    if (!canArchive) return;
     setSubmitting(true);
     setError('');
     try {
-      if (mode === 'delete' && deps?.safeToDelete && onDelete) {
-        await onDelete();
-      } else {
-        await onArchive();
-      }
+      await onArchive();
       onClose();
     } catch (err: any) {
       setError(err?.message || 'Operation failed.');
@@ -115,7 +141,7 @@ export function DependencyModal({
 
         <div className="flex flex-wrap justify-end gap-2 pt-2">
           <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
-          {mode === 'delete' && deps?.safeToDelete && onDelete ? (
+          {canDelete ? (
             <Button type="button" variant="danger" loading={submitting} onClick={handleConfirm}>
               <Trash2 className="h-3.5 w-3.5" /> Confirm Permanent Delete
             </Button>
@@ -124,7 +150,7 @@ export function DependencyModal({
               type="button"
               variant="secondary"
               loading={submitting}
-              disabled={loading || (deps && !deps.safeToArchive && mode === 'archive')}
+              disabled={loading || !canArchive}
               onClick={handleConfirm}
             >
               <Archive className="h-3.5 w-3.5" /> {mode === 'delete' ? 'Archive Instead (Safe)' : 'Confirm Archive'}

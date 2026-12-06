@@ -29,5 +29,6 @@ const academicYearSchema = new mongoose.Schema({
 });
 
 academicYearSchema.index({ college_id: 1, name: 1 }, { unique: true });
+academicYearSchema.index({ college_id: 1 }, { unique: true, partialFilterExpression: { status: 'active' } });
 
 module.exports = mongoose.model('AcademicYear', academicYearSchema, 'academic_years');

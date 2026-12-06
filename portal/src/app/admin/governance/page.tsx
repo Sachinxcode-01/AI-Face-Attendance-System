@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Card } from '@/components/ui/Card';
@@ -24,32 +24,69 @@ export default function AdminGovernancePage() {
   const [sisConnectors, setSisConnectors] = useState<any[]>([]);
   const [sisProvider, setSisProvider] = useState('none');
   const [sisUrl, setSisUrl] = useState('');
+  const [rolesError, setRolesError] = useState('');
+  const [govError, setGovError] = useState('');
 
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
 
-  const loadAll = useCallback(async () => {
+  const loadReqIdRef = useRef(0);
+  const auditReqIdRef = useRef(0);
+  const sisDirtyRef = useRef(false);
+
+  const loadAuditLogs = useCallback(async () => {
+    const reqId = ++auditReqIdRef.current;
     try {
-      const [aRes, bRes, sRes, rRes, gRes, sisRes] = await Promise.all([
-          api.admin.auditLogs(auditModule, auditActor ? { actor: auditActor } : {}),
-          api.admin.backups(),
-          api.admin.settings.get(),
-          api.admin.roles.list().catch(() => null),
-          api.admin.governance.requests().catch(() => ({ requests: [] })),
-          api.enterprise.sisConnectors().catch(() => ({ connectors: [] })),
-        ]);
+      const aRes = await api.admin.auditLogs(auditModule, auditActor ? { actor: auditActor } : {});
+      if (reqId !== auditReqIdRef.current) return;
       setSysLogs(aRes?.system_logs || []);
+    } catch (err: any) {
+      if (reqId !== auditReqIdRef.current) return;
+      setError(err?.message || 'Failed to load audit trail.');
+    }
+  }, [auditModule, auditActor]);
+
+  const loadAll = useCallback(async () => {
+    const reqId = ++loadReqIdRef.current;
+    setRolesError('');
+    setGovError('');
+    try {
+      const [bRes, sRes, rRes, gRes, sisRes] = await Promise.all([
+        api.admin.backups(),
+        api.admin.settings.get(),
+        api.admin.roles.list().catch((err: any) => ({ __error: err?.message || 'Failed to load roles & permissions.' })),
+        api.admin.governance.requests().catch((err: any) => ({ __error: err?.message || 'Failed to load governance requests.' })),
+        api.enterprise.sisConnectors().catch(() => ({ connectors: [] })),
+      ]);
+      if (reqId !== loadReqIdRef.current) return;
       setBackups(bRes?.backups || []);
-      setSettings(sRes?.settings || null);
-      setRolesData(rRes);
-      setGovRequests(gRes?.requests || []);
+      const loadedSettings = sRes?.settings || null;
+      setSettings(loadedSettings);
+      if (loadedSettings?.sis_config && !sisDirtyRef.current) {
+        setSisProvider(loadedSettings.sis_config.provider || 'none');
+        setSisUrl(loadedSettings.sis_config.api_url || '');
+      }
+      if (rRes && '__error' in rRes) {
+        setRolesData(null);
+        setRolesError(rRes.__error);
+      } else {
+        setRolesData(rRes);
+      }
+      if (gRes && '__error' in gRes) {
+        setGovRequests([]);
+        setGovError(gRes.__error);
+      } else {
+        setGovRequests(gRes?.requests || []);
+      }
       setSisConnectors(sisRes?.connectors || []);
     } catch (err: any) {
+      if (reqId !== loadReqIdRef.current) return;
       setError(err?.message || 'Failed to load governance data.');
     }
-}, [auditModule, auditActor]);
+  }, []);
 
-useEffect(() => { loadAll(); }, [loadAll]);
+  useEffect(() => { loadAll(); }, [loadAll]);
+  useEffect(() => { loadAuditLogs(); }, [loadAuditLogs]);
 
 const handleSaveSettings = async (e: React.FormEvent) => {
   e.preventDefault();
@@ -144,7 +181,20 @@ return (
                     <Card>
                       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                         <h3 className="font-display text-sm font-bold text-white">Backup &amp; Recovery Readiness ({backups.length})</h3>
-                        <Button variant="secondary" onClick={async () => { await api.admin.verifyBackup(); setNotice('Backup snapshot verified.'); loadAll(); }}>
+                        <Button
+                          variant="secondary"
+                          onClick={async () => {
+                            setError('');
+                            setNotice('');
+                            try {
+                              await api.admin.verifyBackup();
+                              setNotice('Backup snapshot verified.');
+                              loadAll();
+                            } catch (err: any) {
+                              setError(err?.message || 'Failed to verify backup snapshot.');
+                            }
+                          }}
+                        >
                           Verify Snapshot
                         </Button>
                       </div>
@@ -197,7 +247,16 @@ return (
                   </Card>
       )}
 
-                        {tab === 'roles' && rolesData && (
+                        {tab === 'roles' && rolesError && (
+                          <Card>
+                            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-red-300">
+                              <span>{rolesError}</span>
+                              <Button variant="secondary" onClick={loadAll}>Retry</Button>
+                            </div>
+                          </Card>
+                        )}
+
+                        {tab === 'roles' && !rolesError && rolesData && (
                           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                             <Card>
                               <h3 className="font-display text-sm font-bold text-white mb-3 flex items-center gap-2"><KeyRound className="h-4 w-4 text-accent" /> Create Custom Institutional Role</h3>
@@ -256,6 +315,12 @@ return (
 
                           <Card>
                             <h3 className="font-display text-sm font-bold text-white mb-3">Governance Request Queue</h3>
+                            {govError ? (
+                              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-300">
+                                <span>{govError}</span>
+                                <Button variant="secondary" onClick={loadAll}>Retry</Button>
+                              </div>
+                            ) : (
                             <div className="space-y-2 text-xs max-h-72 overflow-y-auto">
                               {govRequests.length === 0 ? <p className="text-faint">No governance requests recorded.</p> : govRequests.map((g) => (
                                 <div key={g.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/5 bg-white/[0.02] p-2.5">
@@ -264,17 +329,46 @@ return (
                                     <p className="text-[11px] text-faint">{g.reason || 'No notes'}</p>
                                   </div>
                                   <div className="flex items-center gap-1.5">
-                                    <Badge tone={g.status === 'completed' || g.status === 'approved' ? 'success' : g.status === 'rejected' ? 'danger' : 'warning'}>{g.status}</Badge>
-                                    {g.status === 'pending' && (
+                                    <Badge tone={g.status === 'completed' || g.status === 'approved' ? 'success' : g.status === 'rejected' || g.status === 'failed' ? 'danger' : 'warning'}>{g.status}</Badge>
+                                    {(g.status === 'pending' || g.status === 'failed') && (
                                       <>
-                                        <button onClick={() => api.admin.governance.reviewRequest(g.id, 'approved').then(loadAll)} className="rounded bg-emerald-500/15 px-2 py-0.5 text-emerald-300">Approve</button>
-                                        <button onClick={() => api.admin.governance.reviewRequest(g.id, 'rejected').then(loadAll)} className="rounded bg-red-500/15 px-2 py-0.5 text-red-300">Reject</button>
+                                        <button
+                                          onClick={async () => {
+                                            setError('');
+                                            try {
+                                              await api.admin.governance.reviewRequest(g.id, 'approved');
+                                              setNotice('Governance request approved.');
+                                              loadAll();
+                                            } catch (err: any) {
+                                              setError(err?.message || 'Failed to approve governance request.');
+                                            }
+                                          }}
+                                          className="rounded bg-emerald-500/15 px-2 py-0.5 text-emerald-300"
+                                        >
+                                          Approve
+                                        </button>
+                                        <button
+                                          onClick={async () => {
+                                            setError('');
+                                            try {
+                                              await api.admin.governance.reviewRequest(g.id, 'rejected');
+                                              setNotice('Governance request rejected.');
+                                              loadAll();
+                                            } catch (err: any) {
+                                              setError(err?.message || 'Failed to reject governance request.');
+                                            }
+                                          }}
+                                          className="rounded bg-red-500/15 px-2 py-0.5 text-red-300"
+                                        >
+                                          Reject
+                                        </button>
                                       </>
                                     )}
                                   </div>
                                 </div>
                               ))}
                             </div>
+                            )}
                           </Card>
                         </div>
                       )}
@@ -283,33 +377,49 @@ return (
                         <Card>
                           <h3 className="font-display text-sm font-bold text-white mb-3 flex items-center gap-2"><Plug className="h-4 w-4 text-accent" /> Institutional Integrations (SIS / LMS)</h3>
                           <div className="space-y-3 text-xs max-w-xl">
-                            <select value={sisProvider} onChange={(e) => setSisProvider(e.target.value)} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white">
+                            <select value={sisProvider} onChange={(e) => { sisDirtyRef.current = true; setSisProvider(e.target.value); }} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white">
                               <option value="none">Select SIS Provider...</option>
                               {sisConnectors.map((c: any) => <option key={c.id || c.provider} value={c.id || c.provider}>{c.name || c.provider}</option>)}
                               <option value="oneroster">OneRoster 1.1</option>
                               <option value="canvas">Canvas LMS</option>
                               <option value="moodle">Moodle</option>
                             </select>
-                            <input placeholder="External SIS API Base URL (https://...)" value={sisUrl} onChange={(e) => setSisUrl(e.target.value)} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+                            <input placeholder="External SIS API Base URL (https://...)" value={sisUrl} onChange={(e) => { sisDirtyRef.current = true; setSisUrl(e.target.value); }} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
                             <div className="flex flex-wrap gap-2">
                               <Button
                                 variant="secondary"
+                                disabled={!settings?.code}
                                 onClick={async () => {
-                                  if (!settings?.code) return;
+                                  if (!settings?.code) {
+                                    setError('Institution settings are not loaded yet.');
+                                    return;
+                                  }
+                                  setError('');
                                   try {
                                     await api.enterprise.sisConfigure({ collegeCode: settings.code, provider: sisProvider, apiUrl: sisUrl || undefined, syncEnabled: true });
+                                    sisDirtyRef.current = false;
                                     setNotice('SIS connector configuration saved.');
+                                    loadAll();
                                   } catch (err: any) { setError(err?.message || 'SIS config failed.'); }
                                 }}
                               >
                                 Save SIS Config
                               </Button>
                               <Button
+                                disabled={!settings?.code}
                                 onClick={async () => {
-                                  if (!settings?.code) return;
+                                  if (!settings?.code) {
+                                    setError('Institution settings are not loaded yet.');
+                                    return;
+                                  }
+                                  setError('');
                                   try {
-                                    await api.enterprise.sisSync({ collegeCode: settings.code, provider: sisProvider });
+                                    await api.enterprise.sisSync({
+                                      collegeCode: settings.code,
+                                      ...(sisProvider && sisProvider !== 'none' ? { provider: sisProvider } : {}),
+                                    });
                                     setNotice('SIS synchronisation triggered.');
+                                    loadAll();
                                   } catch (err: any) { setError(err?.message || 'SIS sync failed.'); }
                                 }}
                               >

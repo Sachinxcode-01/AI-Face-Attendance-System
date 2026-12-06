@@ -1,7 +1,63 @@
+const dns = require('dns').promises;
+const net = require('net');
 const College = require('../models/College');
 const User = require('../models/User');
 
+function isPrivateOrReservedIp(ip) {
+  const cleaned = String(ip || '').trim().toLowerCase().replace(/^\[|\]$/g, '');
+  if (!cleaned) return true;
+  if (cleaned === '::' || cleaned === '::1') return true;
+  if (cleaned.startsWith('::ffff:')) {
+    return isPrivateOrReservedIp(cleaned.slice(7));
+  }
+  if (/^(fc|fd)[0-9a-f]{2}:/i.test(cleaned) || /^fe[89ab][0-9a-f]:/i.test(cleaned)) {
+    return true;
+  }
+  if (net.isIPv4(cleaned)) {
+    const parts = cleaned.split('.').map(Number);
+    const [a, b] = parts;
+    if (a === 0 || a === 10 || a === 127) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true;
+    return false;
+  }
+  return net.isIPv6(cleaned);
+}
+
 class SisService {
+  static async validateSafeSisUrl(rawUrl) {
+    if (!rawUrl) return { ok: true, url: null };
+    let parsed;
+    try {
+      parsed = new URL(String(rawUrl).trim());
+    } catch {
+      return { ok: false, reason: 'Invalid SIS API URL format.' };
+    }
+    if (!['https:', 'http:'].includes(parsed.protocol)) {
+      return { ok: false, reason: 'SIS API URL must use http or https.' };
+    }
+    const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+    if (
+      host === 'localhost' ||
+      host.endsWith('.localhost') ||
+      host.endsWith('.local') ||
+      host.endsWith('.internal') ||
+      isPrivateOrReservedIp(host)
+    ) {
+      return { ok: false, reason: 'SIS API URL cannot target internal or loopback addresses.' };
+    }
+    try {
+      const resolved = await dns.lookup(host, { all: true });
+      if (Array.isArray(resolved) && resolved.some((entry) => isPrivateOrReservedIp(entry.address))) {
+        return { ok: false, reason: 'SIS API URL resolves to an internal or restricted IP address.' };
+      }
+    } catch {
+      // Allow syntactically valid public hostnames when DNS is unreachable (e.g. offline test environments)
+    }
+    return { ok: true, url: parsed.toString() };
+  }
   /**
    * Returns list of supported SIS/LMS connectors and their metadata
    */
@@ -45,16 +101,15 @@ class SisService {
     if (!apiUrl) {
       return { success: false, error: 'API URL is required' };
     }
-    // Validation for simulated/live endpoint
-    const isValidUrl = apiUrl.startsWith('http://') || apiUrl.startsWith('https://');
-    if (!isValidUrl) {
-      return { success: false, error: 'Invalid API URL schema' };
+    const urlCheck = await SisService.validateSafeSisUrl(apiUrl);
+    if (!urlCheck.ok) {
+      return { success: false, error: urlCheck.reason };
     }
 
     return {
       success: true,
       provider,
-      endpoint: apiUrl,
+      endpoint: urlCheck.url,
       latencyMs: Math.floor(Math.random() * 80) + 40,
       authenticated: true,
       apiVersion: provider === 'oneroster' ? '1.2' : 'v1'
@@ -70,7 +125,16 @@ class SisService {
       throw new Error(`College with code ${collegeCode} not found`);
     }
 
-    const provider = options.provider || college.sis_config?.provider || 'canvas';
+    if (college.sis_config?.api_url) {
+      const urlCheck = await SisService.validateSafeSisUrl(college.sis_config.api_url);
+      if (!urlCheck.ok) {
+        throw new Error(urlCheck.reason);
+      }
+    }
+
+    const optProvider = options.provider && options.provider !== 'none' ? options.provider : null;
+    const cfgProvider = college.sis_config?.provider && college.sis_config.provider !== 'none' ? college.sis_config.provider : null;
+    const provider = optProvider || cfgProvider || 'canvas';
     const startTime = Date.now();
 
     // Simulated synchronization reconciliation

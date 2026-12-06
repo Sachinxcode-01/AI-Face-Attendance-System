@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Button } from '@/components/ui/Button';
@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
 import { AdminTable, AdminColumn } from '@/features/admin/shared/AdminTable';
 import { DependencyModal } from '@/features/admin/shared/DependencyModal';
+import { EnrolmentConsole, EnrolmentTab } from '@/features/admin/enrolment/components/enrolment-console';
 import { api } from '@/lib/api';
 import {
   UserPlus,
@@ -55,6 +56,7 @@ export default function AdminStudentsPage() {
   const [viewing, setViewing] = useState<any | null>(null);
   const [activityData, setActivityData] = useState<any>(null);
   const [loadingActivity, setLoadingActivity] = useState(false);
+  const activityReqIdRef = useRef(0);
 
   const [transferTarget, setTransferTarget] = useState<any | null>(null);
   const [transferForm, setTransferForm] = useState({ department: '', course: '', semester: '', section: '', academic_year: '', effective_date: '', reason: '' });
@@ -68,7 +70,10 @@ export default function AdminStudentsPage() {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [promoSemester, setPromoSemester] = useState('');
   const [promoPreview, setPromoPreview] = useState<any>(null);
+  const promoReqIdRef = useRef(0);
   const [bulkSection, setBulkSection] = useState('');
+  const [activeTab, setActiveTab] = useState<EnrolmentTab>('registry');
+  const [historyStudentId, setHistoryStudentId] = useState<string | null>(null);
 
   const loadStudents = useCallback(async () => {
     setLoading(true);
@@ -78,15 +83,12 @@ export default function AdminStudentsPage() {
       if (search.trim()) params.q = search.trim();
       if (statusFilter !== 'all') params.account_status = statusFilter;
       if (deptFilter !== 'all') params.department = deptFilter;
+      if (semFilter !== 'all') params.semester = semFilter;
       const [res, deptRes] = await Promise.all([
         api.admin.users(params),
         api.admin.departments.list().catch(() => ({ departments: [] })),
       ]);
-      let rows = res?.users || [];
-      if (semFilter !== 'all') {
-        rows = rows.filter((u: any) => String(u.semester || '') === semFilter);
-      }
-      setStudents(rows);
+      setStudents(res?.users || []);
       setTotal(res?.total || 0);
       setDepartments(deptRes?.departments || []);
     } catch (err: any) {
@@ -181,17 +183,29 @@ export default function AdminStudentsPage() {
     }
   };
 
+  const closeViewProfile = () => {
+    activityReqIdRef.current += 1;
+    setViewing(null);
+    setActivityData(null);
+    setLoadingActivity(false);
+  };
+
   const openViewProfile = async (s: any) => {
+    const reqId = ++activityReqIdRef.current;
     setViewing(s);
     setLoadingActivity(true);
     setActivityData(null);
     try {
       const res = await api.admin.userActivity(s.id);
+      if (activityReqIdRef.current !== reqId) return;
       setActivityData(res);
     } catch (err: any) {
+      if (activityReqIdRef.current !== reqId) return;
       setError(err?.message || 'Failed to load student profile activity.');
     } finally {
-      setLoadingActivity(false);
+      if (activityReqIdRef.current === reqId) {
+        setLoadingActivity(false);
+      }
     }
   };
 
@@ -257,25 +271,56 @@ export default function AdminStudentsPage() {
     }
   };
 
+  const closePromoPreview = () => {
+    promoReqIdRef.current += 1;
+    setPromoPreview(null);
+  };
+
   const handlePreviewPromote = async () => {
-    if (!selectedIds.length || !promoSemester.trim()) return;
+    const capturedSemester = promoSemester.trim();
+    if (!selectedIds.length || !capturedSemester) return;
+    const capturedIds = [...selectedIds];
+    const reqId = ++promoReqIdRef.current;
     setError('');
     try {
-      const res = await api.admin.promotePreview({ student_ids: selectedIds, target_semester: promoSemester.trim() });
-      setPromoPreview(res);
+      const res = await api.admin.promotePreview({ student_ids: capturedIds, target_semester: capturedSemester });
+      if (promoReqIdRef.current !== reqId) return;
+      setPromoPreview({ ...res, capturedIds, capturedSemester });
     } catch (err: any) {
+      if (promoReqIdRef.current !== reqId) return;
       setError(err?.message || 'Promotion preview failed.');
     }
   };
 
   const handleConfirmPromote = async () => {
-    if (!selectedIds.length || !promoSemester.trim()) return;
+    if (!promoPreview) return;
+    const capturedIds: string[] = promoPreview.capturedIds || [];
+    const capturedSemester: string = promoPreview.capturedSemester || '';
+    if (!capturedIds.length || !capturedSemester) return;
+    const inputsMatch =
+      capturedSemester === promoSemester.trim() &&
+      capturedIds.length === selectedIds.length &&
+      capturedIds.every((id, idx) => id === selectedIds[idx]);
+    if (!inputsMatch) {
+      setError('Selected students or target semester changed after preview. Please run Promote Preview again.');
+      closePromoPreview();
+      return;
+    }
+    const eligibleIds = Array.isArray(promoPreview.preview)
+      ? promoPreview.preview.filter((p: any) => p.eligible).map((p: any) => p.id)
+      : capturedIds;
+    if (!eligibleIds.length) {
+      setError('No eligible students in preview to promote.');
+      return;
+    }
+    setError('');
     try {
-      const res = await api.admin.promoteStudents({ student_ids: selectedIds, target_semester: promoSemester.trim() });
-      setNotice(`Promoted ${res.modified_count} student(s) to semester ${promoSemester}.`);
+      const res = await api.admin.promoteStudents({ student_ids: eligibleIds, target_semester: capturedSemester });
+      const skippedText = res.skipped_count ? ` (${res.skipped_count} ineligible skipped)` : '';
+      setNotice(`Promoted ${res.modified_count} student(s) to semester ${capturedSemester}${skippedText}.`);
       setSelectedIds([]);
       setPromoSemester('');
-      setPromoPreview(null);
+      closePromoPreview();
       loadStudents();
     } catch (err: any) {
       setError(err?.message || 'Promotion failed.');
@@ -404,9 +449,14 @@ export default function AdminStudentsPage() {
           {s.account_status === 'archived' ? (
             <button
               onClick={async () => {
-                await api.admin.restoreUser(s.id);
-                setNotice(`Restored ${s.full_name}.`);
-                loadStudents();
+                setError('');
+                try {
+                  await api.admin.restoreUser(s.id);
+                  setNotice(`Restored ${s.full_name}.`);
+                  loadStudents();
+                } catch (err: any) {
+                  setError(err?.message || 'Failed to restore student.');
+                }
               }}
               className="rounded bg-emerald-500/10 px-2 py-1 text-emerald-300 hover:bg-emerald-500/20"
               title="Restore Student"
@@ -445,8 +495,17 @@ export default function AdminStudentsPage() {
       />
 
       {notice && <div className="mb-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-300">{notice}</div>}
+      {error && activeTab !== 'registry' && <div className="mb-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-300">{error}</div>}
 
-      <AdminTable
+      <EnrolmentConsole
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        onNotice={(m) => { setNotice(m); setError(''); }}
+        onError={(m) => setError(m)}
+        inspectedStudentId={historyStudentId}
+        onInspectStudent={setHistoryStudentId}
+        registryContent={
+          <AdminTable
         columns={columns}
         rows={students}
         rowKey={(s) => s.id}
@@ -531,9 +590,11 @@ export default function AdminStudentsPage() {
           </>
         }
       />
+        }
+      />
 
       {/* Profile & Activity Modal */}
-      <Modal open={Boolean(viewing)} onClose={() => setViewing(null)} title="Student Profile & Institutional Activity" wide>
+      <Modal open={Boolean(viewing)} onClose={closeViewProfile} title="Student Profile & Institutional Activity" wide>
         {viewing && (
           <div className="space-y-4 text-xs">
             <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3 grid grid-cols-2 gap-2">
@@ -546,6 +607,9 @@ export default function AdminStudentsPage() {
               <p className="text-faint">Loading authoritative student activity...</p>
             ) : activityData ? (
               <div className="space-y-3">
+                <div className="flex justify-end">
+                  <Button variant="secondary" onClick={() => setHistoryStudentId(viewing.id)}>Open Full Academic Timeline</Button>
+                </div>
                 {activityData.attendance_summary && (
                   <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3 flex flex-wrap gap-4">
                     <span>Attendance: <strong className="text-emerald-300">{activityData.attendance_summary.overall_attendance ?? 0}%</strong></span>
@@ -676,7 +740,7 @@ export default function AdminStudentsPage() {
       </Modal>
 
       {/* Promotion Preview Modal */}
-      <Modal open={Boolean(promoPreview)} onClose={() => setPromoPreview(null)} title="Semester Progression Preview" wide>
+      <Modal open={Boolean(promoPreview)} onClose={closePromoPreview} title="Semester Progression Preview" wide>
         {promoPreview && (
           <div className="space-y-3 text-xs">
             <p className="text-mid">
@@ -691,7 +755,7 @@ export default function AdminStudentsPage() {
               ))}
             </div>
             <div className="flex justify-end gap-2 pt-2">
-              <Button variant="ghost" onClick={() => setPromoPreview(null)}>Cancel</Button>
+              <Button variant="ghost" onClick={closePromoPreview}>Cancel</Button>
               <Button onClick={handleConfirmPromote} disabled={promoPreview.eligible_count === 0}>Confirm Promotion</Button>
             </div>
           </div>

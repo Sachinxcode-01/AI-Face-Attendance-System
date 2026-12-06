@@ -43,13 +43,25 @@ class FaceAiService {
       formData.append('student_email', studentEmail);
 
       // Check for dynamically enrolled biometric vector in MongoDB
+      let profile = null;
       try {
-        const profile = await BiometricProfile.findOne({ user_email: studentEmail.toLowerCase().trim() });
-        if (profile && Array.isArray(profile.embedding) && profile.embedding.length > 0) {
-          formData.append('enrolled_vector', JSON.stringify(profile.embedding));
-        }
+        profile = await BiometricProfile.findOne({ user_email: studentEmail.toLowerCase().trim() });
       } catch (dbErr) {
         // If DB query fails, proceed without enrolled_vector to let AI service check legacy known encodings
+      }
+      if (profile && (profile.status === 'suspended' || profile.status === 'revoked' || profile.consent_given === false)) {
+        return {
+          success: false,
+          matched: false,
+          confidence: 0,
+          status: 403,
+          message: profile.status === 'suspended'
+            ? 'Biometric profile is suspended by an administrator.'
+            : 'Biometric profile is inactive or revoked and requires re-enrolment.'
+        };
+      }
+      if (profile && Array.isArray(profile.embedding) && profile.embedding.length > 0) {
+        formData.append('enrolled_vector', JSON.stringify(profile.embedding));
       }
     }
 

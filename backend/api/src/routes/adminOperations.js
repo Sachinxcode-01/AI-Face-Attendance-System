@@ -36,6 +36,33 @@ const { emitAdminDomainEvent, DOMAIN_EVENTS } = require('../modules/admin/interc
 const ADMIN_ROLES = ['admin', 'super_admin', 'principal', 'management', 'hod'];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+function escapeRegex(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+async function runWithOptionalTransaction(work) {
+  let session = null;
+  try {
+    if (mongoose.connection?.readyState === 1 && typeof mongoose.startSession === 'function') {
+      session = await mongoose.startSession();
+      let result;
+      await session.withTransaction(async () => {
+        result = await work(session);
+      });
+      return { usedTransaction: true, result };
+    }
+  } catch (err) {
+    const msg = String(err?.message || '');
+    const isUnsupported = err?.code === 20 || /transaction|replica set|mongos/i.test(msg);
+    if (!isUnsupported) throw err;
+  } finally {
+    if (session) {
+      await session.endSession().catch(() => { });
+    }
+  }
+  return { usedTransaction: false, result: null };
+}
+
 function csvCell(val) {
   let s = val === null || val === undefined ? '' : String(val);
   if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
@@ -46,6 +73,9 @@ function csvCell(val) {
 router.get('/stats', authenticate, requireRole(ADMIN_ROLES), async (req, res) => {
   try {
     const tenant = await resolveAdminTenant(req);
+    if (!tenant.isSuperAdmin && !tenant.collegeId) {
+      return res.status(403).json({ detail: 'Institution assignment is required for administrative access.' });
+    }
     const extraStudent = { role: 'student' };
     const extraFaculty = { role: { $in: ['teacher', 'faculty'] } };
     if (req.query.department) {
@@ -56,9 +86,24 @@ router.get('/stats', authenticate, requireRole(ADMIN_ROLES), async (req, res) =>
     if (req.query.semester) extraStudent.semester = String(req.query.semester).trim();
     if (req.query.section) extraStudent.section = String(req.query.section).trim();
     if (req.query.academic_year) extraStudent.academic_year = String(req.query.academic_year).trim();
-    if (req.query.campus) extraStudent.campus = String(req.query.campus).trim();
+    const campusFilter = req.query.campus ? String(req.query.campus).trim() : '';
 
     const studentFilter = buildTenantUserFilter(tenant, extraStudent);
+    if (campusFilter) {
+      studentFilter.$and = studentFilter.$and || [];
+      if (campusFilter.toLowerCase() === 'main campus') {
+        studentFilter.$and.push({
+          $or: [
+            { campus: 'Main Campus' },
+            { campus: { $exists: false } },
+            { campus: null },
+            { campus: '' },
+          ],
+        });
+      } else {
+        studentFilter.$and.push({ campus: campusFilter });
+      }
+    }
     const facultyFilter = buildTenantUserFilter(tenant, extraFaculty);
     const guardianFilter = buildTenantUserFilter(tenant, { role: 'parent', account_status: { $ne: 'archived' } });
 
@@ -71,6 +116,12 @@ router.get('/stats', authenticate, requireRole(ADMIN_ROLES), async (req, res) =>
     const studentEmails = students.map((s) => s.email);
     const facultyEmails = faculty.map((f) => f.email);
     const allTenantEmails = [...studentEmails, ...facultyEmails];
+
+    const hasStudentScope = Boolean(
+      tenant.collegeId || tenant.collegeName || req.query.department || req.query.course ||
+      req.query.semester || req.query.section || req.query.academic_year || campusFilter
+    );
+    const hasFacultyScope = Boolean(tenant.collegeId || tenant.collegeName || req.query.department);
 
     const todayStart = new Date();
     todayStart.setUTCHours(0, 0, 0, 0);
@@ -90,11 +141,16 @@ router.get('/stats', authenticate, requireRole(ADMIN_ROLES), async (req, res) =>
     }
 
     const attScope = studentEmails.length > 0 ? { student_email: { $in: studentEmails }, ...dateFilter } : { _id: null };
-    const sessScope = facultyEmails.length > 0 ? { teacher_id: { $in: facultyEmails } } : (tenant.isSuperAdmin ? {} : { _id: null });
+    const sessScope = facultyEmails.length > 0 ? { teacher_id: { $in: facultyEmails } } : (tenant.isSuperAdmin && !hasFacultyScope ? {} : { _id: null });
+    const leaveScope = studentEmails.length > 0 ? { user_id: { $in: studentEmails } } : (tenant.isSuperAdmin && !hasStudentScope ? {} : { _id: null });
+    const disputeScope = studentEmails.length > 0 ? { student_email: { $in: studentEmails } } : (tenant.isSuperAdmin && !hasStudentScope ? {} : { _id: null });
 
     const deptQuery = tenant.collegeId ? { college_id: tenant.collegeId } : {};
     const deviceQuery = tenant.collegeId ? { college_id: tenant.collegeId } : {};
-    const secQuery = tenant.collegeId && !tenant.isSuperAdmin ? { college_id: tenant.collegeId, status: { $in: ['Active', 'Detected', 'Under review', 'Investigating', 'Escalated'] } } : { status: { $in: ['Active', 'Detected', 'Under review', 'Investigating', 'Escalated'] } };
+    const activeThreatStatuses = ['Active', 'Detected', 'Under review', 'Investigating', 'Escalated'];
+    const secQuery = tenant.collegeId
+      ? { college_id: tenant.collegeId, status: { $in: activeThreatStatuses } }
+      : (tenant.isSuperAdmin ? { status: { $in: activeThreatStatuses } } : { _id: null });
 
     const [
       overallAttAgg,
@@ -121,18 +177,18 @@ router.get('/stats', authenticate, requireRole(ADMIN_ROLES), async (req, res) =>
       Session.countDocuments({ ...sessScope, is_active: true }),
       Session.countDocuments({ ...sessScope, status: { $in: ['scheduled', 'ready'] } }),
       Session.countDocuments({ ...sessScope, is_active: false, start_time: { $gte: todayStart } }),
-      Leave.countDocuments({ ...(studentEmails.length > 0 ? { user_id: { $in: studentEmails } } : (tenant.isSuperAdmin ? {} : { _id: null })), status: 'Pending' }),
-      AttendanceDispute.countDocuments({ ...(studentEmails.length > 0 ? { student_email: { $in: studentEmails } } : (tenant.isSuperAdmin ? {} : { _id: null })), status: { $in: ['pending', 'teacher_reviewed', 'escalated', 'Pending'] } }),
+      Leave.countDocuments({ ...leaveScope, status: 'Pending' }),
+      AttendanceDispute.countDocuments({ ...disputeScope, status: { $in: ['pending', 'teacher_reviewed', 'escalated', 'Pending', 'Under Review', 'under_review'] } }),
       SecurityLog.countDocuments(secQuery),
       Department.countDocuments(deptQuery),
       CampusDevice.find(deviceQuery, 'status last_heartbeat').lean(),
       studentEmails.length > 0
         ? Attendance.aggregate([
-            { $match: { student_email: { $in: studentEmails } } },
-            { $group: { _id: '$student_email', total: { $sum: 1 }, present: { $sum: { $cond: [{ $in: ['$status', ['Present', 'Late', 'Excused']] }, 1, 0] } } } },
-          ])
+          { $match: { student_email: { $in: studentEmails } } },
+          { $group: { _id: '$student_email', total: { $sum: 1 }, present: { $sum: { $cond: [{ $in: ['$status', ['Present', 'Late', 'Excused']] }, 1, 0] } } } },
+        ])
         : [],
-      SystemAuditLog.find(tenant.collegeId && !tenant.isSuperAdmin ? { 'details.college_id': tenant.collegeId } : {})
+      SystemAuditLog.find(tenant.collegeId ? { 'details.college_id': tenant.collegeId } : (tenant.isSuperAdmin ? {} : { _id: null }))
         .sort({ created_at: -1 })
         .limit(8)
         .select('action module actor_email created_at entity_id')
@@ -465,15 +521,57 @@ router.post('/parents/link', authenticate, requireRole(['admin', 'super_admin', 
       return res.status(403).json({ detail: 'Forbidden: Cross-institution parent linking denied.' });
     }
 
-    const childSet = new Set([...(parent.children || []), student.email.toLowerCase()]);
-    parent.children = Array.from(childSet);
-    const existingLinked = Array.isArray(parent.linked_children) ? parent.linked_children : [];
-    if (!existingLinked.some((c) => c.email?.toLowerCase() === student.email.toLowerCase())) {
-      existingLinked.push({ email: student.email, full_name: student.full_name, student_id: student.student_id || student.usn || '' });
-    }
-    parent.linked_children = existingLinked;
-    await parent.save();
+      const prevChildren = Array.isArray(parent.children) ? [...parent.children] : [];
+      const prevLinked = Array.isArray(parent.linked_children)
+        ? parent.linked_children.map((c) => (typeof c?.toObject === 'function' ? c.toObject() : { ...c }))
+        : [];
 
+      const childSet = new Set([...prevChildren, student.email.toLowerCase()]);
+      const nextChildren = Array.from(childSet);
+      const nextLinked = [...prevLinked];
+      if (!nextLinked.some((c) => c.email?.toLowerCase() === student.email.toLowerCase())) {
+        nextLinked.push({ email: student.email, full_name: student.full_name, student_id: student.student_id || student.usn || '' });
+      }
+
+              const applyLinkWrites = async (session) => {
+                parent.children = nextChildren;
+                parent.linked_children = nextLinked;
+                await parent.save(session ? { session } : {});
+                await GuardianRelationship.findOneAndUpdate(
+                  { parent_email: parentEmail, student_email: studentEmail },
+                  {
+                    $set: {
+                      college_id: tenant.collegeId || student.college_id || undefined,
+                      relationship_type: relationshipType,
+                      status: 'active',
+                      verification_method: 'admin_approval',
+                      consent_granted: true,
+                      consent_granted_at: new Date(),
+                      consent_granted_by: req.userEmail,
+                      approved_by: req.userEmail,
+                      approved_at: new Date(),
+                      updated_at: new Date(),
+                    },
+                    $push: {
+                      audit_trail: {
+                        action: 'admin_linked',
+                        actor: req.userEmail,
+                        role: req.userRole,
+                        note: `Verified relationship linked by ${req.userEmail}`,
+                        timestamp: new Date(),
+                      },
+                    },
+                  },
+      { upsert: true, returnDocument: 'after', ...(session ? { session } : {}) }
+);
+    };
+
+const tx = await runWithOptionalTransaction(applyLinkWrites);
+if (!tx.usedTransaction) {
+  parent.children = nextChildren;
+  parent.linked_children = nextLinked;
+  await parent.save();
+  try {
     await GuardianRelationship.findOneAndUpdate(
       { parent_email: parentEmail, student_email: studentEmail },
       {
@@ -501,27 +599,34 @@ router.post('/parents/link', authenticate, requireRole(['admin', 'super_admin', 
       },
       { upsert: true, returnDocument: 'after' }
     );
-
-    emitAdminDomainEvent(DOMAIN_EVENTS.GUARDIAN_REVOKED, {
-      collegeId: tenant.collegeId,
-      actorEmail: req.userEmail,
-      resourceType: 'guardian_relationship',
-      resourceId: `${parentEmail}:${studentEmail}`,
-      summary: { action: 'linked', student_email: studentEmail },
-      targetEmails: [parentEmail, studentEmail],
-    });
-
-    await auditService.log('PARENT_STUDENT_LINKED', req.userEmail, req.userRole, {
-      parent_email: parentEmail,
-      student_email: studentEmail,
-      relationship_type: relationshipType,
-      college_id: tenant.collegeId,
-    }, req.ip, { module: 'ADMIN', entityId: parent._id.toString(), collegeId: tenant.collegeId });
-
-    res.json({ success: true, message: 'Parent linked to student.', children: parent.children });
-  } catch (error) {
-    reportInternalError(res, error, 'AdminOps:LinkParent');
+  } catch (relErr) {
+    parent.children = prevChildren;
+    parent.linked_children = prevLinked;
+    await parent.save().catch(() => { });
+    throw relErr;
   }
+}
+
+emitAdminDomainEvent(DOMAIN_EVENTS.GUARDIAN_REVOKED, {
+  collegeId: tenant.collegeId,
+  actorEmail: req.userEmail,
+  resourceType: 'guardian_relationship',
+  resourceId: `${parentEmail}:${studentEmail}`,
+  summary: { action: 'linked', student_email: studentEmail },
+  targetEmails: [parentEmail, studentEmail],
+});
+
+await auditService.log('PARENT_STUDENT_LINKED', req.userEmail, req.userRole, {
+  parent_email: parentEmail,
+  student_email: studentEmail,
+  relationship_type: relationshipType,
+  college_id: tenant.collegeId,
+}, req.ip, { module: 'ADMIN', entityId: parent._id.toString(), collegeId: tenant.collegeId });
+
+res.json({ success: true, message: 'Parent linked to student.', children: parent.children });
+  } catch (error) {
+  reportInternalError(res, error, 'AdminOps:LinkParent');
+}
 });
 
 router.delete('/parents/unlink', authenticate, requireRole(['admin', 'super_admin', 'principal']), async (req, res) => {
@@ -537,51 +642,79 @@ router.delete('/parents/unlink', authenticate, requireRole(['admin', 'super_admi
     if (!isSameTenant(tenant, parent)) {
       return res.status(403).json({ detail: 'Forbidden: Cross-institution parent modification denied.' });
     }
-    parent.children = (parent.children || []).filter((e) => e.toLowerCase() !== studentEmail);
-    parent.linked_children = (parent.linked_children || []).filter((c) => c.email?.toLowerCase() !== studentEmail);
-    await parent.save();
+    const prevChildren = Array.isArray(parent.children) ? [...parent.children] : [];
+    const prevLinked = Array.isArray(parent.linked_children)
+      ? parent.linked_children.map((c) => (typeof c?.toObject === 'function' ? c.toObject() : { ...c }))
+      : [];
+    const nextChildren = prevChildren.filter((e) => e.toLowerCase() !== studentEmail);
+    const nextLinked = prevLinked.filter((c) => c.email?.toLowerCase() !== studentEmail);
+    const relUpdate = {
+      $set: {
+        status: 'revoked',
+        revoked_by: req.userEmail,
+        revoked_at: new Date(),
+        revocation_reason: String(req.body.reason || 'Revoked by administrator').slice(0, 300),
+        updated_at: new Date(),
+      },
+      $push: {
+        audit_trail: {
+          action: 'admin_revoked',
+          actor: req.userEmail,
+          role: req.userRole,
+          note: String(req.body.reason || 'Guardian relationship revoked by admin'),
+          timestamp: new Date(),
+        },
+      },
+    };
 
-    await GuardianRelationship.findOneAndUpdate(
-      { parent_email: parentEmail, student_email: studentEmail },
-      {
-        $set: {
-          status: 'revoked',
-          revoked_by: req.userEmail,
-          revoked_at: new Date(),
-          revocation_reason: String(req.body.reason || 'Revoked by administrator').slice(0, 300),
-          updated_at: new Date(),
-        },
-        $push: {
-          audit_trail: {
-            action: 'admin_revoked',
-            actor: req.userEmail,
-            role: req.userRole,
-            note: String(req.body.reason || 'Guardian relationship revoked by admin'),
-            timestamp: new Date(),
-          },
-        },
+        const applyUnlinkWrites = async (session) => {
+          parent.children = nextChildren;
+          parent.linked_children = nextLinked;
+          await parent.save(session ? { session } : {});
+          await GuardianRelationship.findOneAndUpdate(
+            { parent_email: parentEmail, student_email: studentEmail },
+            relUpdate,
+            session ? { session } : {}
+          );
+        };
+
+        const tx = await runWithOptionalTransaction(applyUnlinkWrites);
+        if(!tx.usedTransaction) {
+      parent.children = nextChildren;
+      parent.linked_children = nextLinked;
+      await parent.save();
+      try {
+        await GuardianRelationship.findOneAndUpdate(
+          { parent_email: parentEmail, student_email: studentEmail },
+          relUpdate
+        );
+      } catch (relErr) {
+        parent.children = prevChildren;
+        parent.linked_children = prevLinked;
+        await parent.save().catch(() => { });
+        throw relErr;
       }
-    );
+    }
 
-    emitAdminDomainEvent(DOMAIN_EVENTS.GUARDIAN_REVOKED, {
-      collegeId: tenant.collegeId,
-      actorEmail: req.userEmail,
-      resourceType: 'guardian_relationship',
-      resourceId: `${parentEmail}:${studentEmail}`,
-      summary: { action: 'revoked', student_email: studentEmail },
-      targetEmails: [parentEmail, studentEmail],
-    });
+emitAdminDomainEvent(DOMAIN_EVENTS.GUARDIAN_REVOKED, {
+  collegeId: tenant.collegeId,
+  actorEmail: req.userEmail,
+  resourceType: 'guardian_relationship',
+  resourceId: `${parentEmail}:${studentEmail}`,
+  summary: { action: 'revoked', student_email: studentEmail },
+  targetEmails: [parentEmail, studentEmail],
+});
 
-    await auditService.log('PARENT_STUDENT_UNLINKED', req.userEmail, req.userRole, {
-      parent_email: parentEmail,
-      student_email: studentEmail,
-      college_id: tenant.collegeId,
-    }, req.ip, { module: 'ADMIN', entityId: parent._id.toString(), collegeId: tenant.collegeId });
+await auditService.log('PARENT_STUDENT_UNLINKED', req.userEmail, req.userRole, {
+  parent_email: parentEmail,
+  student_email: studentEmail,
+  college_id: tenant.collegeId,
+}, req.ip, { module: 'ADMIN', entityId: parent._id.toString(), collegeId: tenant.collegeId });
 
-    res.json({ success: true, message: 'Parent-student link revoked.' });
+res.json({ success: true, message: 'Parent-student link revoked.' });
   } catch (error) {
-    reportInternalError(res, error, 'AdminOps:UnlinkParent');
-  }
+  reportInternalError(res, error, 'AdminOps:UnlinkParent');
+}
 });
 
 // ─── 4. Academic Infrastructure (Departments, Courses, Sections, Semesters, Holidays) ─
@@ -611,6 +744,8 @@ router.post('/departments', authenticate, requireRole(['admin', 'super_admin', '
       name,
       code,
       hod_email: req.body.hod_email ? String(req.body.hod_email).trim().toLowerCase() : null,
+      ...(typeof req.body.description === 'string' ? { description: req.body.description.trim() } : {}),
+      ...(typeof req.body.campus === 'string' && req.body.campus.trim() ? { campus: req.body.campus.trim() } : {}),
     });
     await auditService.log('DEPARTMENT_CREATED', req.userEmail, req.userRole, { name, code, college_id: tenant.collegeId }, req.ip, { module: 'ACADEMIC', entityId: dept._id.toString(), collegeId: tenant.collegeId });
     res.status(201).json({ success: true, department: { ...dept.toObject(), id: dept._id.toString() } });
@@ -633,6 +768,8 @@ router.patch('/departments/:id', authenticate, requireRole(['admin', 'super_admi
     if (typeof req.body.name === 'string' && req.body.name.trim()) dept.name = req.body.name.trim();
     if (typeof req.body.code === 'string' && req.body.code.trim()) dept.code = req.body.code.trim().toUpperCase();
     if (req.body.hod_email !== undefined) dept.hod_email = req.body.hod_email ? String(req.body.hod_email).trim().toLowerCase() : null;
+    if (req.body.description !== undefined) dept.description = typeof req.body.description === 'string' ? req.body.description.trim() : '';
+    if (typeof req.body.campus === 'string' && req.body.campus.trim()) dept.campus = req.body.campus.trim();
     await dept.save();
     await auditService.log('DEPARTMENT_UPDATED', req.userEmail, req.userRole, {
       department_id: id,
@@ -686,7 +823,7 @@ router.get('/courses', authenticate, requireRole(ADMIN_ROLES), async (req, res) 
 
 router.post('/courses', authenticate, requireRole(['admin', 'super_admin', 'principal']), async (req, res) => {
   try {
-    const { department_id, name, code, credits } = req.body;
+    const { department_id, name, code, credits, duration_years, total_semesters } = req.body;
     if (!mongoose.Types.ObjectId.isValid(department_id) || !name || !code) {
       return res.status(400).json({ detail: 'department_id, name, and code are required.' });
     }
@@ -700,7 +837,9 @@ router.post('/courses', authenticate, requireRole(['admin', 'super_admin', 'prin
       department_id,
       name: String(name).trim(),
       code: String(code).trim().toUpperCase(),
-      credits: Number(credits) || 3,
+      credits: credits !== undefined && credits !== '' && Number.isFinite(Number(credits)) ? Number(credits) : 3,
+      ...(duration_years !== undefined && duration_years !== '' && Number.isFinite(Number(duration_years)) ? { duration_years: Number(duration_years) } : {}),
+      ...(total_semesters !== undefined && total_semesters !== '' && Number.isFinite(Number(total_semesters)) ? { total_semesters: Number(total_semesters) } : {}),
     });
     res.status(201).json({ success: true, course: { ...course.toObject(), id: course._id.toString() } });
   } catch (error) {
@@ -863,15 +1002,20 @@ router.get('/holidays', authenticate, requireRole(ADMIN_ROLES), async (req, res)
 
 router.post('/holidays', authenticate, requireRole(['admin', 'super_admin', 'principal']), async (req, res) => {
   try {
-    const { name, title, date, description } = req.body;
+    const { name, title, date, description, type } = req.body;
     const resolvedTitle = String(title || name || '').trim();
     if (!resolvedTitle || !date) return res.status(400).json({ detail: 'Holiday title/name and date are required.' });
     const parsedDate = new Date(date);
     if (Number.isNaN(parsedDate.getTime())) return res.status(400).json({ detail: 'Invalid holiday date.' });
     const tenant = await resolveAdminTenant(req);
+    if (!tenant.isSuperAdmin && !tenant.collegeId) {
+      return res.status(403).json({ detail: 'Institution assignment is required for administrative access.' });
+    }
+    const resolvedType = typeof type === 'string' && type.trim() ? type.trim().slice(0, 60) : 'institutional';
     const holiday = await Holiday.create({
       title: resolvedTitle,
       date: parsedDate,
+      type: resolvedType,
       college_id: tenant.collegeId || null,
       description: description ? String(description).trim() : '',
     });
@@ -1002,25 +1146,35 @@ router.patch('/devices/:id', authenticate, requireRole(['admin', 'super_admin', 
     const { id } = req.params;
     if (!mongoose.Types.ObjectId.isValid(id)) return res.status(400).json({ detail: 'Invalid device ID.' });
     const tenant = await resolveAdminTenant(req);
+    if (!tenant.isSuperAdmin && !tenant.collegeId) {
+      return res.status(403).json({ detail: 'Institution assignment is required for administrative access.' });
+    }
     const device = await CampusDevice.findById(id);
     if (!device) return res.status(404).json({ detail: 'Device not found.' });
-    if (!tenant.isSuperAdmin && tenant.collegeId && device.college_id !== tenant.collegeId) {
-      return res.status(403).json({ detail: 'Forbidden: Cross-institution device access denied.' });
-    }
-    for (const f of ['name', 'campus', 'classroom', 'software_version', 'status']) {
-      if (req.body[f] !== undefined) device[f] = String(req.body[f]).trim();
-    }
-    await device.save();
-    await auditService.log('CAMPUS_DEVICE_UPDATED', req.userEmail, req.userRole, {
-      device_id: device.device_id,
-      status: device.status,
-      college_id: tenant.collegeId,
-    }, req.ip, { module: 'ADMIN', entityId: id, collegeId: tenant.collegeId });
-    res.json({ success: true, device: { ...device.toObject(), id: device._id.toString(), credential_hash: undefined } });
-  } catch (error) {
-    reportInternalError(res, error, 'AdminOps:UpdateDevice');
-  }
-});
+      if (!tenant.isSuperAdmin && (!device.college_id || device.college_id !== tenant.collegeId)) {
+        return res.status(403).json({ detail: 'Forbidden: Cross-institution device access denied.' });
+      }
+        if (req.body.status !== undefined) {
+          const nextStatus = String(req.body.status).trim().toLowerCase();
+          if (device.status === 'revoked' && nextStatus === 'active') {
+            return res.status(409).json({ detail: 'Revoked devices cannot be reactivated directly. Re-provision device credentials first.' });
+          }
+          device.status = nextStatus;
+        }
+        for (const f of ['name', 'campus', 'classroom', 'software_version']) {
+          if (req.body[f] !== undefined) device[f] = String(req.body[f]).trim();
+        }
+        await device.save();
+        await auditService.log('CAMPUS_DEVICE_UPDATED', req.userEmail, req.userRole, {
+          device_id: device.device_id,
+          status: device.status,
+          college_id: tenant.collegeId,
+        }, req.ip, { module: 'ADMIN', entityId: id, collegeId: tenant.collegeId });
+        res.json({ success: true, device: { ...device.toObject(), id: device._id.toString(), credential_hash: undefined } });
+      } catch (error) {
+        reportInternalError(res, error, 'AdminOps:UpdateDevice');
+      }
+    });
 
 router.post('/devices/:id/rotate-credential', authenticate, requireRole(['admin', 'super_admin', 'principal']), async (req, res) => {
   try {
@@ -1159,9 +1313,11 @@ router.post('/announcements', authenticate, requireRole(['admin', 'super_admin',
     const resolvedCategory = validCategories.includes(String(category || '').toLowerCase()) ? String(category).toLowerCase() : 'general';
     const validPriorities = { low: 'Low', normal: 'Normal', high: 'High', critical: 'Critical' };
     const resolvedPriority = validPriorities[String(priority || 'normal').toLowerCase()] || 'Normal';
-    const resolvedRole = ['all', 'student', 'teacher', 'parent'].includes(String(target_role || 'all').toLowerCase())
-      ? String(target_role || 'all').toLowerCase()
-      : 'all';
+    const rawTargetRole = target_role !== undefined ? String(target_role).trim().toLowerCase() : 'all';
+    if (!['all', 'student', 'teacher', 'parent'].includes(rawTargetRole)) {
+      return res.status(400).json({ detail: 'Invalid target_role. Allowed values: all, student, teacher, parent.' });
+    }
+    const resolvedRole = rawTargetRole;
     const resolvedStatus = ['draft', 'scheduled', 'published'].includes(String(status || 'published').toLowerCase())
       ? String(status || 'published').toLowerCase()
       : 'published';
@@ -1285,7 +1441,33 @@ router.get('/audit-logs', authenticate, requireRole(['admin', 'super_admin', 'pr
 router.get('/backups', authenticate, requireRole(['admin', 'super_admin', 'principal']), async (req, res) => {
   try {
     const tenant = await resolveAdminTenant(req);
-    const filter = !tenant.isSuperAdmin && tenant.collegeId ? { college_id: tenant.collegeId } : {};
+    if (!tenant.isSuperAdmin && !tenant.collegeId) {
+      return res.status(403).json({ detail: 'Institution assignment is required for administrative access.' });
+    }
+    let filter = {};
+    if (tenant.collegeId) {
+      const legacyOr = [];
+      if (tenant.collegeCode) {
+        legacyOr.push({ storage_location: { $regex: new RegExp(`^institution://${escapeRegex(tenant.collegeCode)}/`, 'i') } });
+      }
+      legacyOr.push({ storage_location: { $regex: new RegExp(`^institution://${escapeRegex(tenant.collegeId)}/`, 'i') } });
+      if (tenant.collegeName) {
+        legacyOr.push({ notes: { $regex: new RegExp(`\\bfor\\s+${escapeRegex(tenant.collegeName)}$`, 'i') } });
+      }
+      filter = {
+        $or: [
+          { college_id: tenant.collegeId },
+          {
+            $and: [
+              { $or: [{ college_id: null }, { college_id: { $exists: false } }] },
+              { $or: legacyOr },
+            ],
+          },
+        ],
+      };
+    } else if (!tenant.isSuperAdmin) {
+      filter = { _id: null };
+    }
     const backups = await BackupMetadata.find(filter).sort({ created_at: -1 }).limit(20).lean();
     res.json({
       success: true,
@@ -1332,9 +1514,9 @@ router.get('/sessions', authenticate, requireRole(ADMIN_ROLES), async (req, res)
     const sessionIds = sessions.map((s) => s._id.toString());
     const counts = sessionIds.length > 0
       ? await Attendance.aggregate([
-          { $match: { session_id: { $in: sessionIds } } },
-          { $group: { _id: '$session_id', count: { $sum: 1 } } },
-        ])
+        { $match: { session_id: { $in: sessionIds } } },
+        { $group: { _id: '$session_id', count: { $sum: 1 } } },
+      ])
       : [];
     const countMap = new Map(counts.map((c) => [c._id, c.count]));
     res.json({
@@ -1372,39 +1554,39 @@ router.patch('/sessions/:id/status', authenticate, requireRole(['admin', 'super_
     if (!isSameTenant(tenant, teacher || { college_id: sess.college_id })) {
       return res.status(403).json({ detail: 'Forbidden: Cross-institution session access denied.' });
     }
-    if (sess.status === 'finalised' && isActive) {
-      return res.status(409).json({ detail: 'Finalised sessions cannot be silently reopened. Use the attendance correction workflow instead.' });
+      if (sess.status === 'finalised') {
+        return res.status(409).json({ detail: 'Finalised sessions cannot be modified or reopened via status toggle. Use the attendance correction workflow instead.' });
+      }
+      const prevActive = Boolean(sess.is_active);
+      sess.is_active = isActive;
+      sess.status = isActive ? 'active' : 'closed';
+      if (!isActive && !sess.closed_at) sess.closed_at = new Date();
+      if (isActive) sess.resumed_at = new Date();
+      await sess.save();
+
+      emitAdminDomainEvent(DOMAIN_EVENTS.SESSION_CLOSED, {
+        collegeId: tenant.collegeId,
+        actorEmail: req.userEmail,
+        resourceType: 'session',
+        resourceId: id,
+        summary: { status: sess.status, reason },
+        targetEmails: sess.teacher_id ? [sess.teacher_id] : [],
+      });
+
+      await auditService.log(isActive ? 'SESSION_REOPENED' : 'SESSION_CLOSED', req.userEmail, req.userRole, {
+        session_id: id,
+        subject: sess.subject,
+        previous_active: prevActive,
+        new_active: isActive,
+        reason,
+        college_id: tenant.collegeId,
+      }, req.ip, { module: 'ATTENDANCE', entityId: id, collegeId: tenant.collegeId });
+
+      res.json({ success: true, id, is_active: sess.is_active, status: sess.status });
+    } catch (error) {
+      reportInternalError(res, error, 'AdminOps:SessionStatus');
     }
-    const prevActive = Boolean(sess.is_active);
-    sess.is_active = isActive;
-    sess.status = isActive ? 'active' : 'closed';
-    if (!isActive && !sess.closed_at) sess.closed_at = new Date();
-    if (isActive) sess.resumed_at = new Date();
-    await sess.save();
-
-    emitAdminDomainEvent(DOMAIN_EVENTS.SESSION_CLOSED, {
-      collegeId: tenant.collegeId,
-      actorEmail: req.userEmail,
-      resourceType: 'session',
-      resourceId: id,
-      summary: { status: sess.status, reason },
-      targetEmails: sess.teacher_id ? [sess.teacher_id] : [],
-    });
-
-    await auditService.log(isActive ? 'SESSION_REOPENED' : 'SESSION_CLOSED', req.userEmail, req.userRole, {
-      session_id: id,
-      subject: sess.subject,
-      previous_active: prevActive,
-      new_active: isActive,
-      reason,
-      college_id: tenant.collegeId,
-    }, req.ip, { module: 'ATTENDANCE', entityId: id, collegeId: tenant.collegeId });
-
-    res.json({ success: true, id, is_active: sess.is_active, status: sess.status });
-  } catch (error) {
-    reportInternalError(res, error, 'AdminOps:SessionStatus');
-  }
-});
+  });
 
 router.get('/settings', authenticate, requireRole(['admin', 'super_admin', 'principal']), async (req, res) => {
   try {
@@ -1432,6 +1614,14 @@ router.get('/settings', authenticate, requireRole(['admin', 'super_admin', 'prin
         attendance_policy: c.attendance_policy || {},
         governance_config: c.governance_config || {},
         biometric_config: c.biometric_config || {},
+        sis_config: {
+          provider: c.sis_config?.provider || 'none',
+          api_url: c.sis_config?.api_url || null,
+          sync_enabled: Boolean(c.sis_config?.sync_enabled),
+          last_sync_at: c.sis_config?.last_sync_at || null,
+          last_sync_status: c.sis_config?.last_sync_status || 'idle',
+          auto_sync_frequency_hours: c.sis_config?.auto_sync_frequency_hours ?? 24,
+        },
       },
     });
   } catch (error) {

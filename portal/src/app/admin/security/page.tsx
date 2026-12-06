@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Card } from '@/components/ui/Card';
@@ -22,24 +22,33 @@ export default function AdminSecurityPage() {
   const [notes, setNotes] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [filterReady, setFilterReady] = useState(false);
+  const logsReqIdRef = useRef(0);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const st = new URLSearchParams(window.location.search).get('status');
       if (st) setStatusFilter(st);
     }
+    setFilterReady(true);
   }, []);
 
   const loadLogs = useCallback(async () => {
+    const reqId = ++logsReqIdRef.current;
     try {
       const res = await api.admin.security.logs(statusFilter);
+      if (reqId !== logsReqIdRef.current) return;
       setLogs(Array.isArray(res) ? res : []);
     } catch (err: any) {
+      if (reqId !== logsReqIdRef.current) return;
       setError(err?.message || 'Failed to load security incidents.');
     }
   }, [statusFilter]);
 
-  useEffect(() => { loadLogs(); }, [loadLogs]);
+  useEffect(() => {
+    if (!filterReady) return;
+    loadLogs();
+  }, [filterReady, loadLogs]);
 
   const handleSave = async () => {
     if (!selected) return;

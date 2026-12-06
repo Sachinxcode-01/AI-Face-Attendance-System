@@ -57,6 +57,7 @@ async function evaluateDependencies(resourceType, resourceId, tenant) {
     if (leaveCount > 0) blockingReasons.push(`${leaveCount} leave application(s)`);
     if (disputeCount > 0) blockingReasons.push(`${disputeCount} attendance dispute(s)`);
     if (guardianLinksCount > 0) blockingReasons.push(`${guardianLinksCount} active guardian relationship(s)`);
+    if (timetableSlotsCount > 0) blockingReasons.push(`${timetableSlotsCount} assigned timetable slot(s)`);
     if (activeSessionCount > 0) blockingReasons.push(`${activeSessionCount} currently active attendance session(s)`);
 
     return {
@@ -73,7 +74,7 @@ async function evaluateDependencies(resourceType, resourceId, tenant) {
         timetable_slots: timetableSlotsCount,
       },
       blockingReasons,
-      safeToDelete: historicalRecords === 0 && guardianLinksCount === 0,
+      safeToDelete: historicalRecords === 0 && guardianLinksCount === 0 && timetableSlotsCount === 0,
       safeToArchive: activeSessionCount === 0,
       recommendedAction: historicalRecords > 0 ? 'archive' : 'delete',
     };
@@ -125,9 +126,10 @@ async function evaluateDependencies(resourceType, resourceId, tenant) {
     if (!tenant.isSuperAdmin && tenant.collegeId && (!dept || dept.college_id.toString() !== tenant.collegeId)) {
       return { found: true, forbidden: true };
     }
-    const [sectionsCount, subjectsCount, studentsCount] = await Promise.all([
+    const [sectionsCount, activeSectionsCount, subjectsCount, studentsCount] = await Promise.all([
+      Section.countDocuments({ course_id: resourceId }),
       Section.countDocuments({ course_id: resourceId, status: { $ne: 'archived' } }),
-      Subject.countDocuments({ course_id: resourceId, status: { $ne: 'archived' } }),
+      Subject.countDocuments({ course_id: resourceId }),
       User.countDocuments(buildTenantUserFilter(tenant, { course: course.code, role: 'student', account_status: { $ne: 'archived' } })),
     ]);
 
@@ -140,10 +142,10 @@ async function evaluateDependencies(resourceType, resourceId, tenant) {
       found: true,
       resourceType: 'course',
       resourceLabel: `${course.code} — ${course.name}`,
-      summary: { sections: sectionsCount, subjects: subjectsCount, students: studentsCount },
+      summary: { sections: sectionsCount, active_sections: activeSectionsCount, subjects: subjectsCount, students: studentsCount },
       blockingReasons,
       safeToDelete: sectionsCount === 0 && subjectsCount === 0 && studentsCount === 0,
-      safeToArchive: studentsCount === 0 && sectionsCount === 0,
+      safeToArchive: studentsCount === 0 && activeSectionsCount === 0,
       recommendedAction: blockingReasons.length > 0 ? 'archive' : 'delete',
     };
   }
@@ -155,8 +157,17 @@ async function evaluateDependencies(resourceType, resourceId, tenant) {
       return { found: true, forbidden: true };
     }
     const collegeIdStr = subject.college_id.toString();
+    const subjectIdStr = subject._id.toString();
     const [timetableCount, sessionsCount, attendanceCount] = await Promise.all([
-      Timetable.countDocuments({ college_id: collegeIdStr, subject: subject.name, status: { $ne: 'archived' } }),
+      Timetable.countDocuments({
+        college_id: collegeIdStr,
+        status: { $ne: 'archived' },
+        $or: [
+          { subject_id: subjectIdStr },
+          { subject_id: { $in: [null, ''] }, subject: subject.name },
+          { subject_id: { $exists: false }, subject: subject.name },
+        ],
+      }),
       Session.countDocuments({ college_id: collegeIdStr, subject: subject.name }),
       Attendance.countDocuments({ college_id: collegeIdStr, subject: subject.name }),
     ]);

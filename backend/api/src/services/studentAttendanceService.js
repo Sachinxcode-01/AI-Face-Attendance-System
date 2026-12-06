@@ -266,9 +266,12 @@ async function getStudentAttendanceSummary(email, { targetPercentage } = {}) {
   const holidayDates = holidays.map((h) => toDateKey(h.date)).filter(Boolean);
   const holidaySet = new Set(holidayDates);
 
+  // Exclude attendance records tied to cancelled sessions so cancelled classes do not skew shortages
+  const activeRecords = records.filter((r) => sessionById.get(String(r.session_id))?.status !== 'cancelled');
+
   // Enrich records and group by subject
   const subjectGroups = new Map();
-  const enrichedRecords = records.map((r, idx) => {
+  const enrichedRecords = activeRecords.map((r, idx) => {
     const sess = sessionById.get(String(r.session_id));
     const subjectName = r.subject || sess?.subject || 'Class Session';
     const facultyEmail = sess?.teacher_id || '';
@@ -326,7 +329,7 @@ async function getStudentAttendanceSummary(email, { targetPercentage } = {}) {
   }
 
   // Overall tally & subject breakdown
-  const overallTally = tallyRecords(records, policy);
+  const overallTally = tallyRecords(activeRecords, policy);
   const remainingTotal = countRemainingScheduledClasses(timetableSlots, holidayDates, policy.semesterEndDate);
   const overallForecast = calculateTargetMetrics({
     attended: overallTally.attended,

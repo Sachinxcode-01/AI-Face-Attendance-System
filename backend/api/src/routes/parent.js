@@ -510,6 +510,7 @@ router.get('/child/dashboard/:email', authenticate, requireRole(['parent', 'admi
     const announcementsRaw = await Announcement.find(annFilter).sort({ pinned: -1, created_at: -1 }).limit(10).lean();
     const announcements = announcementsRaw.filter((a) => {
       if (a.department && studentUser.department && a.department.toLowerCase() !== studentUser.department.toLowerCase()) return false;
+      if (a.target_course && (!studentUser.course || a.target_course.toLowerCase() !== studentUser.course.toLowerCase())) return false;
       if (a.target_section && studentUser.section && a.target_section.toLowerCase() !== studentUser.section.toLowerCase()) return false;
       return true;
     }).map((a) => ({

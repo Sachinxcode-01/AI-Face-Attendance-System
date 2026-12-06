@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Card } from '@/components/ui/Card';
@@ -36,8 +36,13 @@ export default function AdminFacultyParentsPage() {
   const [assignTarget, setAssignTarget] = useState<any | null>(null);
   const [assignDept, setAssignDept] = useState('');
   const [assignSubjects, setAssignSubjects] = useState<string[]>([]);
-  const [assignSections, setAssignSections] = useState<string[]>([]);
+  const [assignSectionsText, setAssignSectionsText] = useState('');
   const [workload, setWorkload] = useState<any>(null);
+  const loadReqIdRef = useRef(0);
+  const workloadReqIdRef = useRef(0);
+
+  const parseSections = (raw: string) =>
+    Array.from(new Set(raw.split(',').map((s) => s.trim()).filter(Boolean)));
 
   const [depTarget, setDepTarget] = useState<{ item: any; mode: 'archive' | 'delete' } | null>(null);
 
@@ -51,6 +56,7 @@ export default function AdminFacultyParentsPage() {
   const [permFlags, setPermFlags] = useState<Record<string, boolean>>({});
 
   const loadData = useCallback(async () => {
+    const reqId = ++loadReqIdRef.current;
     setLoading(true);
     setError('');
     try {
@@ -64,6 +70,7 @@ export default function AdminFacultyParentsPage() {
         api.admin.subjects.list({ status: 'active' }).catch(() => ({ subjects: [] })),
         api.admin.sections.list().catch(() => ({ sections: [] })),
       ]);
+      if (loadReqIdRef.current !== reqId) return;
       setFaculty(facRes?.users || []);
       setFacTotal(facRes?.total || 0);
       setParents(parRes?.parents || []);
@@ -71,9 +78,12 @@ export default function AdminFacultyParentsPage() {
       setSubjects(subRes?.subjects || []);
       setSections(secRes?.sections || []);
     } catch (err: any) {
+      if (loadReqIdRef.current !== reqId) return;
       setError(err?.message || 'Failed to load faculty and parents.');
     } finally {
-      setLoading(false);
+      if (loadReqIdRef.current === reqId) {
+        setLoading(false);
+      }
     }
   }, [facPage, facSearch, facStatus]);
 
@@ -108,14 +118,22 @@ export default function AdminFacultyParentsPage() {
     }
   };
 
+  const closeAssignModal = () => {
+    workloadReqIdRef.current += 1;
+    setAssignTarget(null);
+    setWorkload(null);
+  };
+
   const openAssignModal = async (f: any) => {
+    const reqId = ++workloadReqIdRef.current;
     setAssignTarget(f);
     setAssignDept(f.department || '');
     setAssignSubjects(f.assigned_subjects || []);
-    setAssignSections(f.assigned_sections || []);
+    setAssignSectionsText((f.assigned_sections || []).join(', '));
     setWorkload(null);
     try {
       const wl = await api.admin.teacherWorkload(f.id);
+      if (workloadReqIdRef.current !== reqId) return;
       setWorkload(wl);
     } catch { /* optional */ }
   };
@@ -124,14 +142,15 @@ export default function AdminFacultyParentsPage() {
     e.preventDefault();
     if (!assignTarget) return;
     setError('');
+    const parsedSections = parseSections(assignSectionsText);
     try {
       await api.admin.assignTeacher(assignTarget.id, {
         department: assignDept,
         assigned_subjects: assignSubjects,
-        assigned_sections: assignSections,
+        assigned_sections: parsedSections,
       });
       setNotice(`Updated teaching assignments for ${assignTarget.full_name}.`);
-      setAssignTarget(null);
+      closeAssignModal();
       loadData();
     } catch (err: any) {
       setError(err?.message || 'Failed to assign subjects/sections.');
@@ -269,8 +288,14 @@ export default function AdminFacultyParentsPage() {
           </button>
           <button
             onClick={async () => {
-              const res = await api.admin.inviteUser(f.id);
-              setNotice(res.message || `Invitation sent to ${f.email}`);
+              setError('');
+              try {
+                const res = await api.admin.inviteUser(f.id);
+                setNotice(res.message || `Invitation sent to ${f.email}`);
+                loadData();
+              } catch (err: any) {
+                setError(err?.message || 'Failed to send invitation.');
+              }
             }}
             className="rounded bg-white/5 px-2 py-1 text-emerald-300 hover:bg-white/10"
             title="Invite Faculty"
@@ -290,7 +315,16 @@ export default function AdminFacultyParentsPage() {
           </button>
           {f.account_status === 'archived' ? (
             <button
-              onClick={async () => { await api.admin.restoreUser(f.id); loadData(); }}
+              onClick={async () => {
+                setError('');
+                try {
+                  await api.admin.restoreUser(f.id);
+                  setNotice(`Restored ${f.full_name}.`);
+                  loadData();
+                } catch (err: any) {
+                  setError(err?.message || 'Failed to restore faculty member.');
+                }
+              }}
               className="rounded bg-emerald-500/10 px-2 py-1 text-emerald-300"
               title="Restore"
             >
@@ -482,7 +516,7 @@ export default function AdminFacultyParentsPage() {
       </Modal>
 
       {/* Assign Subjects & Workload Modal */}
-      <Modal open={Boolean(assignTarget)} onClose={() => setAssignTarget(null)} title="Faculty Assignments & Workload" wide>
+      <Modal open={Boolean(assignTarget)} onClose={closeAssignModal} title="Faculty Assignments & Workload" wide>
         {assignTarget && (
           <form onSubmit={handleSaveAssignments} className="space-y-4 text-xs">
             {workload && (
@@ -514,8 +548,9 @@ export default function AdminFacultyParentsPage() {
             <div>
               <p className="font-semibold text-gray-300 mb-1.5">Assigned Sections (comma-separated or pick)</p>
               <input
-                value={assignSections.join(', ')}
-                onChange={(e) => setAssignSections(e.target.value.split(',').map((s) => s.trim()).filter(Boolean))}
+                value={assignSectionsText}
+                onChange={(e) => setAssignSectionsText(e.target.value)}
+                onBlur={() => setAssignSectionsText(parseSections(assignSectionsText).join(', '))}
                 placeholder="e.g. A, B"
                 className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white"
               />
@@ -525,7 +560,12 @@ export default function AdminFacultyParentsPage() {
                     <button
                       key={sec.id}
                       type="button"
-                      onClick={() => setAssignSections((prev) => prev.includes(sec.name) ? prev : [...prev, sec.name])}
+                      onClick={() => {
+                        const current = parseSections(assignSectionsText);
+                        if (!current.includes(sec.name)) {
+                          setAssignSectionsText([...current, sec.name].join(', '));
+                        }
+                      }}
                       className="rounded bg-white/5 px-2 py-0.5 text-[11px] text-mid hover:text-white"
                     >
                       + {sec.name} (Sem {sec.semester})
@@ -535,7 +575,7 @@ export default function AdminFacultyParentsPage() {
               )}
             </div>
             <div className="flex justify-end gap-2 pt-2">
-              <Button type="button" variant="ghost" onClick={() => setAssignTarget(null)}>Cancel</Button>
+              <Button type="button" variant="ghost" onClick={closeAssignModal}>Cancel</Button>
               <Button type="submit">Save Assignments</Button>
             </div>
           </form>

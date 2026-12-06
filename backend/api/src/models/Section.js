@@ -58,6 +58,11 @@ const sectionSchema = new mongoose.Schema({
     type: Number,
     default: 60
   },
+  enrolled_count: {
+    type: Number,
+    default: 0,
+    min: 0
+  },
   status: {
     type: String,
     enum: ['active', 'inactive', 'archived'],

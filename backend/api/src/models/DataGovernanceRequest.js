@@ -16,7 +16,7 @@ const dataGovernanceRequestSchema = new mongoose.Schema({
   reason: { type: String, default: '' },
   status: {
     type: String,
-    enum: ['pending', 'approved', 'rejected', 'completed'],
+    enum: ['pending', 'processing', 'approved', 'rejected', 'completed', 'failed'],
     default: 'pending',
     index: true,
   },

@@ -8,31 +8,6 @@ const { resolveAdminTenant } = require('../utils/tenantScope');
 const auditService = require('../services/auditService');
 const reportInternalError = require('../utils/httpError');
 
-function validateSafeSisUrl(rawUrl) {
-  if (!rawUrl) return { ok: true, url: null };
-  try {
-    const parsed = new URL(String(rawUrl).trim());
-    if (!['https:', 'http:'].includes(parsed.protocol)) {
-      return { ok: false, reason: 'SIS API URL must use http or https.' };
-    }
-    const host = parsed.hostname.toLowerCase();
-    if (
-      host === 'localhost' ||
-      host === '127.0.0.1' ||
-      host === '::1' ||
-      host === '169.254.169.254' ||
-      /^10\./.test(host) ||
-      /^192\.168\./.test(host) ||
-      /^172\.(1[6-9]|2\d|3[01])\./.test(host)
-    ) {
-      return { ok: false, reason: 'SIS API URL cannot target internal or loopback addresses.' };
-    }
-    return { ok: true, url: parsed.toString() };
-  } catch {
-    return { ok: false, reason: 'Invalid SIS API URL format.' };
-  }
-}
-
 // ─── GET /sis/connectors ──────────────────────────────────────────────
 router.get('/connectors', authenticate, requireRole(['super_admin', 'admin', 'principal']), (req, res) => {
   try {
@@ -47,7 +22,7 @@ router.get('/connectors', authenticate, requireRole(['super_admin', 'admin', 'pr
 router.post('/test-connection', authenticate, requireRole(['super_admin', 'admin']), requireEntitlement('sis_sync'), async (req, res) => {
   try {
     const { provider, apiUrl, apiKey } = req.body;
-    const urlCheck = validateSafeSisUrl(apiUrl);
+    const urlCheck = await SisService.validateSafeSisUrl(apiUrl);
     if (!urlCheck.ok) {
       return res.status(400).json({ success: false, detail: urlCheck.reason });
     }
@@ -79,10 +54,17 @@ router.post('/configure', authenticate, requireRole(['super_admin', 'admin']), r
       return res.status(400).json({ success: false, detail: 'collegeCode is required' });
     }
 
-    const urlCheck = validateSafeSisUrl(apiUrl);
+    const urlCheck = await SisService.validateSafeSisUrl(apiUrl);
     if (!urlCheck.ok) {
       return res.status(400).json({ success: false, detail: urlCheck.reason });
     }
+
+    const parsedSyncEnabled =
+      syncEnabled === undefined
+        ? true
+        : typeof syncEnabled === 'string'
+          ? !['false', '0', 'no', ''].includes(syncEnabled.trim().toLowerCase())
+          : Boolean(syncEnabled);
 
     const updated = await College.findOneAndUpdate(
       { code: effectiveCode.toUpperCase() },
@@ -90,7 +72,7 @@ router.post('/configure', authenticate, requireRole(['super_admin', 'admin']), r
         $set: {
           'sis_config.provider': provider || 'none',
           'sis_config.api_url': urlCheck.url,
-          'sis_config.sync_enabled': syncEnabled !== undefined ? Boolean(syncEnabled) : true,
+          'sis_config.sync_enabled': parsedSyncEnabled,
           'sis_config.auto_sync_frequency_hours': Math.max(1, Math.min(168, Number(autoSyncFrequencyHours) || 24))
         }
       },
@@ -124,21 +106,29 @@ router.post('/sync', authenticate, requireRole(['super_admin', 'admin']), async 
     const tenant = await resolveAdminTenant(req);
     const requestedCode = collegeCode ? String(collegeCode).trim().toUpperCase() : null;
 
-    if (!tenant.isSuperAdmin && requestedCode && tenant.collegeCode && requestedCode !== tenant.collegeCode.toUpperCase()) {
-      return res.status(403).json({ success: false, detail: 'Forbidden: Cross-institution SIS sync denied.' });
+    if (!tenant.isSuperAdmin) {
+      if (!tenant.collegeCode) {
+        return res.status(403).json({ success: false, detail: 'Institution record required for SIS synchronization.' });
+      }
+      if (requestedCode && requestedCode !== tenant.collegeCode.toUpperCase()) {
+        return res.status(403).json({ success: false, detail: 'Forbidden: Cross-institution SIS sync denied.' });
+      }
     }
 
-    const targetCode = tenant.isSuperAdmin ? (requestedCode || tenant.collegeCode || req.user?.college) : (tenant.collegeCode || req.user?.college);
+    const targetCode = tenant.isSuperAdmin ? (requestedCode || tenant.collegeCode) : tenant.collegeCode;
     if (!targetCode) {
       return res.status(400).json({ success: false, detail: 'College code is required' });
     }
 
+    const targetCollege = await College.findOne({ code: String(targetCode).toUpperCase() }, '_id').lean();
+    const auditCollegeId = targetCollege?._id?.toString() || tenant.collegeId;
+
     const summary = await SisService.syncRoster(targetCode, { provider, forceFullSync });
     await auditService.log('SIS_SYNC_EXECUTED', req.userEmail, req.userRole, {
       target_code: targetCode,
-      provider: provider || 'configured',
-      college_id: tenant.collegeId,
-    }, req.ip, { module: 'ADMIN', collegeId: tenant.collegeId });
+      provider: summary.provider || 'configured',
+      college_id: auditCollegeId,
+    }, req.ip, { module: 'ADMIN', entityId: auditCollegeId, collegeId: auditCollegeId });
 
     res.json({ success: true, message: 'SIS roster synchronization completed', summary });
   } catch (err) {

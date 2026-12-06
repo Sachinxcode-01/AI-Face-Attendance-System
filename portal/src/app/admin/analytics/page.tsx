@@ -15,6 +15,7 @@ export default function AdminAnalyticsReportsPage() {
   const [health, setHealth] = useState<any>(null);
   const [risk, setRisk] = useState<any>(null);
   const [jobs, setJobs] = useState<any[]>([]);
+  const [jobsError, setJobsError] = useState('');
   const [category, setCategory] = useState('student_attendance');
   const [format, setFormat] = useState<'csv' | 'excel' | 'json'>('csv');
   const [generating, setGenerating] = useState(false);
@@ -22,17 +23,23 @@ export default function AdminAnalyticsReportsPage() {
   const [error, setError] = useState('');
 
   const loadData = useCallback(async () => {
+    setJobsError('');
     try {
       const [s, h, r, j] = await Promise.all([
         api.admin.principalSummary(),
         api.admin.healthScore(),
         api.admin.riskCritical(),
-        api.admin.reports.jobs().catch(() => ({ jobs: [] })),
+        api.admin.reports.jobs().catch((err: any) => ({ __error: err?.message || 'Failed to load generated reports.' })),
       ]);
       setSummary(s);
       setHealth(h);
       setRisk(r);
-      setJobs(j?.jobs || []);
+      if (j && '__error' in j) {
+        setJobs([]);
+        setJobsError(j.__error);
+      } else {
+        setJobs(j?.jobs || []);
+      }
     } catch (err: any) {
       setError(err?.message || 'Failed to load institutional analytics.');
     }
@@ -137,7 +144,12 @@ export default function AdminAnalyticsReportsPage() {
           <Button type="submit" loading={generating}>Generate Report</Button>
         </form>
         <div className="space-y-2 text-xs">
-          {jobs.length === 0 ? <p className="text-faint">No generated reports yet.</p> : jobs.map((j) => (
+          {jobsError ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-red-300">
+              <span>{jobsError}</span>
+              <Button variant="secondary" onClick={loadData}>Retry</Button>
+            </div>
+          ) : jobs.length === 0 ? <p className="text-faint">No generated reports yet.</p> : jobs.map((j) => (
             <div key={j.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/5 bg-white/[0.02] p-2.5">
               <div>
                 <p className="font-semibold text-white capitalize">{String(j.category).replace(/_/g, ' ')}</p>
@@ -146,7 +158,21 @@ export default function AdminAnalyticsReportsPage() {
               <div className="flex items-center gap-2">
                 <Badge tone={j.status === 'completed' ? 'success' : 'warning'}>{j.status}</Badge>
                 <button onClick={() => api.admin.reports.download(j.id, j.format)} className="rounded bg-white/5 px-2.5 py-1 text-accent hover:bg-white/10"><Download className="h-3.5 w-3.5 inline mr-1" />Download</button>
-                <button onClick={async () => { await api.admin.reports.remove(j.id); loadData(); }} className="rounded bg-red-500/10 p-1 text-red-300"><Trash2 className="h-3.5 w-3.5" /></button>
+                <button
+                  onClick={async () => {
+                    setError('');
+                    try {
+                      await api.admin.reports.remove(j.id);
+                      setNotice('Report removed.');
+                      loadData();
+                    } catch (err: any) {
+                      setError(err?.message || 'Failed to delete report.');
+                    }
+                  }}
+                  className="rounded bg-red-500/10 p-1 text-red-300"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
               </div>
             </div>
           ))}

@@ -225,6 +225,9 @@ router.get('/users/:id', authenticate, requireRole(ADMIN_ROLES), async (req, res
 
 router.patch('/users/:id', authenticate, requireRole(['admin', 'super_admin', 'principal', 'hod']), async (req, res) => {
   try {
+    if (req.body?.assigned_subjects !== undefined || req.body?.assigned_sections !== undefined) {
+      return res.status(400).json({ detail: 'Faculty subject and section assignments must use the dedicated /teachers/:id/assign endpoint.' });
+    }
     const tenant = await resolveAdminTenant(req);
     const outcome = await usersModule.updateUserProfile({
       id: req.params.id,
@@ -409,7 +412,7 @@ async function handleUserInvite(req, res) {
     let emailSent = false;
     if (typeof EmailService?.sendInvitationEmail === 'function') {
       emailSent = await EmailService.sendInvitationEmail(user.email, user.full_name, rawToken, tenant.collegeName || 'SmartFace')
-        .then(() => true)
+        .then((result) => Boolean(result && (typeof result === 'object' ? result.success !== false : result)))
         .catch(() => false);
     }
 
@@ -486,6 +489,29 @@ router.post('/users/:id/transfer', authenticate, requireRole(WRITE_ROLES), async
     if (!isSameTenant(tenant, user)) return res.status(403).json({ detail: 'Forbidden: Cross-institution transfer denied.' });
 
     const { department, course, semester, section, academic_year, effective_date, reason } = req.body || {};
+    if (effective_date !== undefined && effective_date !== null && String(effective_date).trim() !== '') {
+      const rawEff = String(effective_date).trim();
+      const todayStr = new Date().toISOString().slice(0, 10);
+      let effStr = null;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(rawEff)) {
+        const parsed = new Date(`${rawEff}T00:00:00.000Z`);
+        if (!Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === rawEff) {
+          effStr = rawEff;
+        }
+      } else {
+        const parsed = new Date(rawEff);
+        if (!Number.isNaN(parsed.getTime())) {
+          effStr = parsed.toISOString().slice(0, 10);
+        }
+      }
+      if (!effStr) {
+        return res.status(400).json({ detail: 'Invalid effective_date.' });
+      }
+      if (effStr > todayStr) {
+        return res.status(400).json({ detail: 'Future-dated transfers are not supported yet; provide today or an earlier effective_date.' });
+      }
+    }
+
     const prev = {
       department: user.department || '',
       course: user.course || '',
@@ -556,18 +582,34 @@ router.get('/users/:id/activity', authenticate, requireRole(ADMIN_ROLES), async 
     if (!user) return res.status(404).json({ detail: 'User not found.' });
     if (!isSameTenant(tenant, user)) return res.status(403).json({ detail: 'Forbidden: Cross-institution access denied.' });
 
+    const callerRole = String(req.userRole || '').toLowerCase();
+    if (callerRole === 'hod') {
+      const staff = await User.findOne({ email: req.userEmail }, 'department').lean();
+      if (!staff?.department || user.department?.toLowerCase() !== staff.department.toLowerCase()) {
+        return res.status(403).json({ detail: 'Forbidden: HOD cannot view activity outside their department.' });
+      }
+    }
+
+    const canViewAuditEvents = ['admin', 'super_admin', 'principal'].includes(callerRole);
     const email = user.email.toLowerCase();
     const [attendanceSummary, leaves, disputes, auditEvents, guardianLinks, teacherSessions] = await Promise.all([
       user.role === 'student' ? getStudentAttendanceSummary(email).catch(() => null) : Promise.resolve(null),
       Leave.find({ user_id: email }).sort({ created_at: -1 }).limit(15).lean(),
       AttendanceDispute.find({ student_email: email }).sort({ created_at: -1 }).limit(15).lean(),
-      SystemAuditLog.find({ $or: [{ entity_id: id }, { actor_email: email }, { 'details.target_email': email }] })
-        .sort({ created_at: -1 })
-        .limit(20)
-        .lean(),
+      canViewAuditEvents
+        ? SystemAuditLog.find({ $or: [{ entity_id: id }, { actor_email: email }, { 'details.target_email': email }] })
+            .select('action module actor_email entity_id description created_at')
+            .sort({ created_at: -1 })
+            .limit(20)
+            .lean()
+        : Promise.resolve([]),
       GuardianRelationship.find({ $or: [{ student_email: email }, { parent_email: email }] }).lean(),
       ['teacher', 'hod'].includes(user.role)
-        ? Session.find({ teacher_id: email }).sort({ start_time: -1 }).limit(15).lean()
+        ? Session.find({ teacher_id: email })
+            .select('subject subject_code section semester academic_year room status is_active start_time closed_at duration_minutes')
+            .sort({ start_time: -1 })
+            .limit(15)
+            .lean()
         : Promise.resolve([]),
     ]);
 
@@ -612,13 +654,32 @@ router.post('/users/bulk-status', authenticate, requireRole(WRITE_ROLES), async 
       role: { $nin: req.userRole === 'super_admin' ? [] : ['admin', 'super_admin'] },
     });
 
-    const targets = await User.find(filter, 'email').lean();
+    const targets = await User.find(filter, 'email full_name role').lean();
     const emails = targets.map((t) => t.email.toLowerCase());
+    if (targetStatus === 'archived' && emails.length > 0) {
+      const activeSessions = await Session.find(
+        { teacher_id: { $in: emails }, is_active: true },
+        'teacher_id subject'
+      ).lean();
+      if (activeSessions.length > 0) {
+        const blockedEmails = [...new Set(activeSessions.map((s) => String(s.teacher_id || '').toLowerCase()))];
+        const blockedUsers = targets
+          .filter((t) => blockedEmails.includes(t.email.toLowerCase()))
+          .map((t) => ({ id: t._id.toString(), email: t.email, full_name: t.full_name, role: t.role }));
+        return res.status(409).json({
+          detail: `Close active teaching/attendance sessions before archiving: ${blockedEmails.join(', ')}`,
+          blocked_users: blockedUsers,
+          blocked_emails: blockedEmails,
+        });
+      }
+    }
+
     const result = await User.updateMany(filter, {
       $set: {
         account_status: targetStatus,
         ...(targetStatus === 'archived' ? { archived_at: new Date(), archived_by: req.userEmail } : {}),
         ...(targetStatus === 'suspended' ? { suspended_reason: String(reason || '').slice(0, 300) } : {}),
+        ...(targetStatus === 'active' ? { archived_at: null, archived_by: null, suspended_reason: null } : {}),
       },
       $inc: { version: 1 },
     });
@@ -735,33 +796,45 @@ router.post('/teachers/:id/assign', authenticate, requireRole(WRITE_ROLES), asyn
     }
 
     const { department, assigned_subjects, assigned_sections } = req.body || {};
-    if (Array.isArray(assigned_subjects) && assigned_subjects.length > 0 && tenant.collegeId) {
+    const normalizedSubjects = Array.isArray(assigned_subjects)
+      ? [...new Set(assigned_subjects.map((s) => String(s).trim()).filter(Boolean))]
+      : null;
+    const normalizedSections = Array.isArray(assigned_sections)
+      ? [...new Set(assigned_sections.map((s) => String(s).trim()).filter(Boolean))]
+      : null;
+    const targetCollegeId = tenant.collegeId || (teacher.college_id ? String(teacher.college_id) : null);
+
+    if (normalizedSubjects && normalizedSubjects.length > 0 && targetCollegeId) {
       const inactiveSubjects = await Subject.find({
-        college_id: tenant.collegeId,
-        name: { $in: assigned_subjects },
+        college_id: targetCollegeId,
+        name: { $in: normalizedSubjects },
         status: { $ne: 'active' },
       }, 'name status').lean();
       if (inactiveSubjects.length > 0) {
         return res.status(400).json({ detail: `Cannot assign inactive/archived subject(s): ${inactiveSubjects.map((s) => s.name).join(', ')}` });
       }
     }
-    if (Array.isArray(assigned_sections) && assigned_sections.length > 0) {
-      const inactiveSections = await Section.find({
-        name: { $in: assigned_sections },
-        status: { $ne: 'active' },
-      }, 'name status').lean();
-      if (inactiveSections.length > 0) {
-        return res.status(400).json({ detail: `Cannot assign inactive/archived section(s): ${inactiveSections.map((s) => s.name).join(', ')}` });
+    if (normalizedSections && normalizedSections.length > 0 && targetCollegeId) {
+      const Department = require('../../../models/Department');
+      const Course = require('../../../models/Course');
+      const deptIds = await Department.find({ college_id: targetCollegeId }).distinct('_id');
+      const courseIds = deptIds.length > 0 ? await Course.find({ department_id: { $in: deptIds } }).distinct('_id') : [];
+      if (courseIds.length > 0) {
+        const matchedSections = await Section.find({
+          course_id: { $in: courseIds },
+          name: { $in: normalizedSections },
+        }, 'name status').lean();
+        const activeNames = new Set(matchedSections.filter((s) => s.status === 'active').map((s) => s.name));
+        const inactiveNames = [...new Set(matchedSections.filter((s) => s.status !== 'active' && !activeNames.has(s.name)).map((s) => s.name))];
+        if (inactiveNames.length > 0) {
+          return res.status(400).json({ detail: `Cannot assign inactive/archived section(s): ${inactiveNames.join(', ')}` });
+        }
       }
     }
 
     if (typeof department === 'string' && department.trim()) teacher.department = department.trim();
-    if (Array.isArray(assigned_subjects)) {
-      teacher.assigned_subjects = [...new Set(assigned_subjects.map((s) => String(s).trim()).filter(Boolean))];
-    }
-    if (Array.isArray(assigned_sections)) {
-      teacher.assigned_sections = [...new Set(assigned_sections.map((s) => String(s).trim()).filter(Boolean))];
-    }
+    if (normalizedSubjects) teacher.assigned_subjects = normalizedSubjects;
+    if (normalizedSections) teacher.assigned_sections = normalizedSections;
     teacher.version = (teacher.version || 1) + 1;
     await teacher.save();
 
@@ -814,7 +887,7 @@ router.get('/teachers/:id/workload', authenticate, requireRole(ADMIN_ROLES), asy
     const Timetable = require('../../../models/Timetable');
     const [slots, totalSessions, activeSessions] = await Promise.all([
       Timetable.find({ teacher_email: email, status: { $ne: 'archived' } }).lean(),
-      Session.countDocuments({ teacher_id: email }),
+      Session.countDocuments({ teacher_id: email, status: { $nin: ['scheduled', 'ready', 'cancelled'] } }),
       Session.countDocuments({ teacher_id: email, is_active: true }),
     ]);
 
@@ -839,9 +912,12 @@ router.get('/parents/relationships', authenticate, requireRole(ADMIN_ROLES), asy
     const tenant = await resolveAdminTenant(req);
     const filter = tenant.isSuperAdmin && !tenant.collegeId ? {} : (tenant.collegeId ? { college_id: tenant.collegeId } : { _id: null });
     if (req.query.status && req.query.status !== 'all') filter.status = String(req.query.status);
+    const invFilter = tenant.isSuperAdmin && !tenant.collegeId
+      ? { status: 'active' }
+      : (tenant.collegeId ? { college_id: tenant.collegeId, status: 'active' } : { _id: null });
     const [relationships, invitations] = await Promise.all([
       GuardianRelationship.find(filter).sort({ updated_at: -1 }).limit(150).lean(),
-      GuardianInvitation.find({ ...(tenant.collegeId ? { college_id: tenant.collegeId } : {}), status: 'active' }).sort({ created_at: -1 }).limit(50).lean(),
+      GuardianInvitation.find(invFilter).sort({ created_at: -1 }).limit(50).lean(),
     ]);
     res.json({
       success: true,
@@ -889,8 +965,23 @@ router.patch('/parents/relationships/:id', authenticate, requireRole(WRITE_ROLES
     const tenant = await resolveAdminTenant(req);
     const rel = await GuardianRelationship.findById(id);
     if (!rel) return res.status(404).json({ detail: 'Guardian relationship not found.' });
-    if (!tenant.isSuperAdmin && tenant.collegeId && rel.college_id && rel.college_id !== tenant.collegeId) {
-      return res.status(403).json({ detail: 'Forbidden: Cross-institution relationship access denied.' });
+    if (!tenant.isSuperAdmin) {
+      if (!tenant.collegeId) {
+        return res.status(403).json({ detail: 'Forbidden: Cross-institution relationship access denied.' });
+      }
+      if (rel.college_id) {
+        if (String(rel.college_id) !== tenant.collegeId) {
+          return res.status(403).json({ detail: 'Forbidden: Cross-institution relationship access denied.' });
+        }
+      } else {
+        const [student, parent] = await Promise.all([
+          User.findOne({ email: rel.student_email }, 'college college_id').lean(),
+          User.findOne({ email: rel.parent_email }, 'college college_id').lean(),
+        ]);
+        if (!student || !parent || !isSameTenant(tenant, student) || !isSameTenant(tenant, parent)) {
+          return res.status(403).json({ detail: 'Forbidden: Cross-institution relationship access denied.' });
+        }
+      }
     }
 
     const { action, permissions, reason } = req.body || {};
