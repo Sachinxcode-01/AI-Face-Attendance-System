@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { FacultyDashboardPanel } from './faculty-dashboard';
 import { AssignmentsPanel } from './assignments-panel';
 import { SubstitutesTransfersPanel } from './substitutes-transfers-panel';
@@ -40,23 +40,43 @@ export function FacultyConsole({
   const [metrics, setMetrics] = useState<Record<string, any>>({});
   const [conflicts, setConflicts] = useState<any[]>([]);
   const [dashLoading, setDashLoading] = useState(false);
+  const [metricsError, setMetricsError] = useState('');
+  const [conflictsError, setConflictsError] = useState('');
+  const dashReqIdRef = useRef(0);
 
   const loadDashboard = useCallback(async () => {
+    const reqId = ++dashReqIdRef.current;
     setDashLoading(true);
+    setMetricsError('');
+    setConflictsError('');
     try {
-      const [dRes, cRes] = await Promise.all([
-        facultyApi.dashboard().catch(() => ({ metrics: {} })),
-        facultyApi.conflicts().catch(() => ({ conflicts: [] })),
-      ]);
-      setMetrics(dRes?.metrics || {});
-      setConflicts(cRes?.conflicts || []);
+      const [dRes, cRes] = await Promise.allSettled([
+          facultyApi.dashboard(),
+          facultyApi.conflicts(),
+        ]);
+      if (reqId !== dashReqIdRef.current) return;
+      if (dRes.status === 'fulfilled') {
+        setMetrics(dRes.value?.metrics || {});
+      } else {
+        setMetrics({});
+        setMetricsError((dRes.reason as any)?.message || 'Failed to load faculty workload metrics.');
+      }
+      if (cRes.status === 'fulfilled') {
+        setConflicts(cRes.value?.conflicts || []);
+      } else {
+        setConflicts([]);
+        setConflictsError((cRes.reason as any)?.message || 'Failed to run faculty conflict scan.');
+      }
     } finally {
-      setDashLoading(false);
+      if (reqId === dashReqIdRef.current) setDashLoading(false);
     }
   }, []);
 
   useEffect(() => {
     if (!['faculty', 'parents'].includes(activeTab)) loadDashboard();
+    return () => {
+      dashReqIdRef.current += 1;
+    };
   }, [activeTab, loadDashboard]);
 
   const TABS: Array<{ id: FacultyTab; label: string }> = [
@@ -75,11 +95,10 @@ export function FacultyConsole({
             key={t.id}
             type="button"
             onClick={() => onTabChange(t.id)}
-            className={`rounded-xl px-3 py-1.5 text-xs font-medium transition ${
-              activeTab === t.id
+            className={`rounded-xl px-3 py-1.5 text-xs font-medium transition ${activeTab === t.id
                 ? 'bg-accent/20 text-accent border border-accent/40'
                 : 'bg-white/5 text-faint hover:bg-white/10 hover:text-white'
-            }`}
+              }`}
           >
             {t.label}
           </button>
@@ -92,8 +111,11 @@ export function FacultyConsole({
           metrics={metrics}
           conflicts={conflicts}
           loading={dashLoading}
+          metricsError={metricsError}
+          conflictsError={conflictsError}
           onRefresh={loadDashboard}
-          onNavigateTab={(t) => onTabChange(t as FacultyTab)}
+          onNavigateTab={onTabChange}
+          onError={onError}
         />
       )}
       {activeTab === 'assignments' && (

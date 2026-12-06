@@ -733,6 +733,9 @@ router.use('/enrolment', require('../api/v1/admin/enrolment'));
 // Mount Faculty Assignment & Workload v1 sub-router
 router.use('/faculty', require('../api/v1/admin/faculty'));
 
+// Mount Intelligent Timetable & Scheduling v1 sub-router
+router.use('/timetable', require('../api/v1/admin/timetable'));
+
 // Mount extended Admin Operations sub-router
 const adminOperationsRouter = require('./adminOperations');
 router.use('/', adminOperationsRouter);

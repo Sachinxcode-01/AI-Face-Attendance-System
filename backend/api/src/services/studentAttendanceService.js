@@ -220,9 +220,16 @@ async function getStudentAttendanceSummary(email, { targetPercentage } = {}) {
   const effectiveTarget = targetPercentage != null ? Number(targetPercentage) : policy.minPercentage;
   const ttKeys = buildTimetableKeys(user);
 
-  const ttQuery = ttKeys.length > 0
-    ? { user_id: { $in: ttKeys } }
-    : { user_id: cleanEmail.toUpperCase() };
+  const ttTenant = user.college_id ? { college_id: { $in: [String(user.college_id), '', null] } } : {};
+  const ttPublish = { $or: [{ status: 'published' }, { status: { $exists: false } }, { status: null }, { status: '' }] };
+  const ttQuery = {
+    ...(ttKeys.length > 0 ? { user_id: { $in: ttKeys } } : { user_id: cleanEmail.toUpperCase() }),
+    ...ttPublish,
+    ...ttTenant,
+  };
+  const holidayFilter = user.college_id
+    ? { $or: [{ college_id: String(user.college_id) }, { college_id: null }, { college_id: { $exists: false } }] }
+    : { $or: [{ college_id: null }, { college_id: { $exists: false } }] };
 
   const [
     records,
@@ -239,7 +246,7 @@ async function getStudentAttendanceSummary(email, { targetPercentage } = {}) {
     Leave.find({ user_id: cleanEmail }).sort({ created_at: -1 }).lean(),
     Notification.countDocuments({ user_id: cleanEmail, is_read: { $ne: true } }),
     Timetable.find(ttQuery).lean(),
-    Holiday.find({}).sort({ date: 1 }).lean(),
+    Holiday.find(holidayFilter).sort({ date: 1 }).lean(),
     BiometricProfile.findOne({ user_email: cleanEmail }, '-embedding').lean(),
     FaceRecognitionMetrics.findOne(user.college_id ? { college_id: user.college_id } : {}).sort({ created_at: -1 }).lean().catch(() => null),
   ]);

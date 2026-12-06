@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -27,7 +27,17 @@ export function SubstitutesTransfersPanel({ onNotice, onError, onRefreshDashboar
   });
 
   const [subForm, setSubForm] = useState({ original_faculty_id: '', substitute_faculty_id: '', subject_name: '', substitute_date: new Date().toISOString().slice(0, 10), start_time: '09:00', end_time: '10:00', reason: '' });
+  const subFormRef = useRef(subForm);
   const [subPrev, setSubPrev] = useState<any>(null);
+
+  const updateSubForm = (patch: Partial<typeof subForm>) => {
+    setSubForm((prev) => {
+      const next = { ...prev, ...patch };
+      subFormRef.current = next;
+      return next;
+    });
+    setSubPrev(null);
+  };
 
   const [hodForm, setHodForm] = useState({ faculty_user_id: '', role_type: 'hod', is_primary: true, reason: '' });
   const [availForm, setAvailForm] = useState({ faculty_user_id: '', working_days: 'Mon,Tue,Wed,Thu,Fri', unavail_day: 'Fri', unavail_start: '14:00', unavail_end: '16:00' });
@@ -58,20 +68,27 @@ export function SubstitutesTransfersPanel({ onNotice, onError, onRefreshDashboar
         <Card className="p-4 space-y-2.5">
           <h3 className="text-sm font-semibold text-white">Substitute Teacher Allocation</h3>
           <div className="grid grid-cols-2 gap-2">
-            <input placeholder="Original Faculty Email/ID *" value={subForm.original_faculty_id} onChange={(e) => setSubForm({ ...subForm, original_faculty_id: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-            <input placeholder="Substitute Faculty Email/ID *" value={subForm.substitute_faculty_id} onChange={(e) => setSubForm({ ...subForm, substitute_faculty_id: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input placeholder="Original Faculty Email/ID *" value={subForm.original_faculty_id} onChange={(e) => updateSubForm({ original_faculty_id: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input placeholder="Substitute Faculty Email/ID *" value={subForm.substitute_faculty_id} onChange={(e) => updateSubForm({ substitute_faculty_id: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
           </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <input placeholder="Subject *" value={subForm.subject_name} onChange={(e) => setSubForm({ ...subForm, subject_name: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-            <input type="date" value={subForm.substitute_date} onChange={(e) => setSubForm({ ...subForm, substitute_date: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-            <input placeholder="09:00" value={subForm.start_time} onChange={(e) => setSubForm({ ...subForm, start_time: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-            <input placeholder="10:00" value={subForm.end_time} onChange={(e) => setSubForm({ ...subForm, end_time: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input placeholder="Subject *" value={subForm.subject_name} onChange={(e) => updateSubForm({ subject_name: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input type="date" value={subForm.substitute_date} onChange={(e) => updateSubForm({ substitute_date: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input placeholder="09:00" value={subForm.start_time} onChange={(e) => updateSubForm({ start_time: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input placeholder="10:00" value={subForm.end_time} onChange={(e) => updateSubForm({ end_time: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
           </div>
-          <input placeholder="Reason *" value={subForm.reason} onChange={(e) => setSubForm({ ...subForm, reason: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+          <input placeholder="Reason *" value={subForm.reason} onChange={(e) => updateSubForm({ reason: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" onClick={async () => {
-              try { setSubPrev(await facultyApi.substitutions.preview(subForm)); }
-              catch (err: any) { onError(err?.message || 'Substitution preview failed.'); }
+              const snapshot = { ...subForm };
+              const snapshotKey = JSON.stringify(snapshot);
+              try {
+                const res = await facultyApi.substitutions.preview(snapshot);
+                if (JSON.stringify(subFormRef.current) !== snapshotKey) return;
+                setSubPrev(res);
+              } catch (err: any) {
+                if (JSON.stringify(subFormRef.current) === snapshotKey) onError(err?.message || 'Substitution preview failed.');
+              }
             }}>Preview Compatibility</Button>
             <Button onClick={async () => {
               try {
@@ -135,9 +152,21 @@ export function SubstitutesTransfersPanel({ onNotice, onError, onRefreshDashboar
           </div>
           <Button disabled={!availForm.faculty_user_id} onClick={async () => {
             try {
+              const existingRes = await facultyApi.availability.get(availForm.faculty_user_id);
+              const existingSlots: Array<{ day: string; start_time: string; end_time: string }> = existingRes?.availability?.unavailable_slots || [];
+              const newDay = availForm.unavail_day.trim();
+              const newStart = availForm.unavail_start.trim();
+              const newEnd = availForm.unavail_end.trim();
+              const mergedSlots = [...existingSlots];
+              if (newDay && newStart && newEnd) {
+                const alreadyExists = mergedSlots.some(
+                  (s) => String(s.day).trim().toLowerCase() === newDay.toLowerCase() && s.start_time === newStart && s.end_time === newEnd
+                );
+                if (!alreadyExists) mergedSlots.push({ day: newDay, start_time: newStart, end_time: newEnd });
+              }
               await facultyApi.availability.save(availForm.faculty_user_id, {
                 working_days: availForm.working_days.split(',').map((s) => s.trim()).filter(Boolean),
-                unavailable_slots: [{ day: availForm.unavail_day, start_time: availForm.unavail_start, end_time: availForm.unavail_end }],
+                unavailable_slots: mergedSlots,
               });
               onNotice('Faculty availability saved.');
             } catch (err: any) { onError(err?.message || 'Failed to save availability.'); }
@@ -189,7 +218,10 @@ export function SubstitutesTransfersPanel({ onNotice, onError, onRefreshDashboar
                   <Badge tone={s.status === 'approved' || s.status === 'completed' ? 'success' : 'warning'} className="ml-2">{s.status}</Badge>
                 </div>
                 {['pending', 'approved', 'scheduled'].includes(s.status) && (
-                  <Button variant="ghost" onClick={async () => { await facultyApi.substitutions.action(s.id, 'cancel'); load(); }}>Cancel</Button>
+                  <Button variant="ghost" onClick={async () => {
+                    try { await facultyApi.substitutions.action(s.id, 'cancel'); load(); }
+                    catch (err: any) { onError(err?.message || 'Failed to cancel substitution.'); }
+                  }}>Cancel</Button>
                 )}
               </div>
             ))}
@@ -207,8 +239,20 @@ export function SubstitutesTransfersPanel({ onNotice, onError, onRefreshDashboar
                   <Badge tone={d.status === 'active' ? 'success' : 'neutral'} className="ml-2">{d.status}</Badge>
                 </div>
                 {d.status === 'active' && (
-                  <Button variant="ghost" onClick={async () => { await facultyApi.departments.revoke(d.id, 'Admin removed'); load(); }}>Revoke</Button>
+                  <Button variant="ghost" onClick={async () => {
+                    try { await facultyApi.departments.revoke(d.id, 'Admin removed'); load(); }
+                    catch (err: any) { onError(err?.message || 'Failed to revoke department assignment.'); }
+                  }}>Revoke</Button>
                 )}
+              </div>
+            ))}
+            {transfers.slice(0, 15).map((t) => (
+              <div key={t.id} className="flex items-center justify-between rounded-xl border border-white/10 bg-[#08080c] px-3 py-2">
+                <div>
+                  <span className="font-semibold text-white">{t.faculty_email}</span>
+                  <span className="ml-2 text-faint">Transfer ({t.effective_date ? new Date(t.effective_date).toLocaleDateString() : '—'}){t.reason ? ` — ${t.reason}` : ''}</span>
+                  <Badge tone={t.status === 'executed' ? 'success' : 'warning'} className="ml-2">{t.status}</Badge>
+                </div>
               </div>
             ))}
           </div>

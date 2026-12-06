@@ -79,9 +79,9 @@ router.get('/relationships', authenticate, requireRole(['parent', 'student', 'ad
     const studentEmails = [...new Set(rels.map((r) => r.student_email))];
     const students = studentEmails.length
       ? await User.find(
-          { email: { $in: studentEmails } },
-          'email full_name student_id roll_number department semester college'
-        ).lean()
+        { email: { $in: studentEmails } },
+        'email full_name student_id roll_number department semester college'
+      ).lean()
       : [];
     const stMap = new Map(students.map((s) => [s.email.toLowerCase(), s]));
 
@@ -464,9 +464,13 @@ router.get('/child/dashboard/:email', authenticate, requireRole(['parent', 'admi
 
     const policy = await getInstitutionPolicy(studentUser);
     const keys = buildTimetableKeys(studentUser);
+    const tenantCol = studentUser.college_id || studentUser.college || null;
+    const ttPublishFilter = { $or: [{ status: 'published' }, { status: { $exists: false } }, { status: null }, { status: '' }] };
+    const ttTenantFilter = tenantCol ? { college_id: { $in: [String(tenantCol), '', null] } } : {};
+    const holidayFilter = tenantCol ? { $or: [{ college_id: String(tenantCol) }, { college_id: null }, { college_id: { $exists: false } }] } : { college_id: null };
     const [slots, holidays] = await Promise.all([
-      Timetable.find({ user_id: { $in: keys } }).lean(),
-      Holiday.find().sort({ date: 1 }).lean(),
+      Timetable.find({ user_id: { $in: keys }, ...ttPublishFilter, ...ttTenantFilter }).lean(),
+      Holiday.find(holidayFilter).sort({ date: 1 }).lean(),
     ]);
 
     const now = new Date();
@@ -663,9 +667,13 @@ router.get('/child/timetable/:email', authenticate, requireRole(['parent', 'admi
 
     const policy = await getInstitutionPolicy(student);
     const keys = buildTimetableKeys(student);
+    const tenantCol = student.college_id || student.college || null;
+    const ttPublishFilter = { $or: [{ status: 'published' }, { status: { $exists: false } }, { status: null }, { status: '' }] };
+    const ttTenantFilter = tenantCol ? { college_id: { $in: [String(tenantCol), '', null] } } : {};
+    const holidayFilter = tenantCol ? { $or: [{ college_id: String(tenantCol) }, { college_id: null }, { college_id: { $exists: false } }] } : { college_id: null };
     const [slots, holidays] = await Promise.all([
-      Timetable.find({ user_id: { $in: keys } }).lean(),
-      Holiday.find().sort({ date: 1 }).lean(),
+      Timetable.find({ user_id: { $in: keys }, ...ttPublishFilter, ...ttTenantFilter }).lean(),
+      Holiday.find(holidayFilter).sort({ date: 1 }).lean(),
     ]);
 
     res.json({

@@ -1,6 +1,6 @@
 # FRONTEND CONTROL INVENTORY
 
-**Primary Route:** [page.tsx](file:///c:/Users/kalin/OneDrive/Documents/Projects/SmartFace-attendance/portal/src/app/admin/faculty/page.tsx)  
+**Primary Route:** [page.tsx](../../../../portal/src/app/admin/faculty/page.tsx)  
 **Feature Module:** `portal/src/features/admin/faculty/`
 
 ---

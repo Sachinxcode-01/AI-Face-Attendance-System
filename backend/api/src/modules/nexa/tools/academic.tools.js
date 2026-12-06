@@ -210,34 +210,100 @@ function registerAcademicTools(registry) {
       const FacultyTeachingAssignment = require('../../../models/FacultyTeachingAssignment');
       const FacultySubstitution = require('../../../models/FacultySubstitution');
       const { calculateFacultyWorkload } = require('../../faculty/faculty.workload');
+      const { resolveAdminTenant, isSameTenant } = require('../../../utils/tenantScope');
 
       const role = String(authCtx.userRole || 'teacher').toLowerCase();
+      const callerTenant = authCtx.tenant || await resolveAdminTenant({
+        userEmail: authCtx.userEmail,
+        userRole: role,
+      });
+      if (!callerTenant?.collegeId) {
+        return { available: false, reason: 'Verified institution scope is required.' };
+      }
+
       let targetEmail = authCtx.userEmail.toLowerCase();
       if (['hod', 'principal', 'management', 'admin'].includes(role) && args.facultyEmail) {
         targetEmail = args.facultyEmail.toLowerCase();
       }
 
-      const fac = await User.findOne({ email: targetEmail, role: { $in: ['teacher', 'hod'] } }, '_id email full_name college_id department').lean();
+      const fac = await User.findOne({ email: targetEmail, role: { $in: ['teacher', 'hod'] } }, '_id email full_name college_id college department').lean();
       if (!fac) return { available: false, reason: 'Faculty member not found.' };
 
-      const caller = await User.findOne({ email: authCtx.userEmail.toLowerCase() }, 'college_id').lean();
-      if (caller?.college_id && fac.college_id && String(caller.college_id) !== String(fac.college_id)) {
-        return { available: false, reason: 'Cross-institution access denied.' };
-      }
+        const tenant = {
+          isSuperAdmin: false,
+          collegeId: callerTenant.collegeId,
+          collegeName: callerTenant.collegeName || null,
+          collegeDoc: callerTenant.collegeDoc || null,
+        };
+        if (!isSameTenant(tenant, fac)) {
+          return { available: false, reason: 'Cross-institution access denied.' };
+        }
 
-      const tenant = { collegeId: fac.college_id || caller?.college_id };
-      const [assigns, subs, wlRes] = await Promise.all([
-        FacultyTeachingAssignment.find({ faculty_user_id: fac._id, status: 'active' }, 'subject_name section_name responsibility weekly_hours').lean(),
-        FacultySubstitution.find({ substitute_faculty_id: fac._id, status: { $in: ['approved', 'scheduled', 'active'] } }, 'subject_name substitute_date start_time end_time').lean(),
-        calculateFacultyWorkload(tenant, fac._id.toString()).catch(() => null),
+        const [assigns, subs, wlRes] = await Promise.all([
+          FacultyTeachingAssignment.find({ college_id: callerTenant.collegeId, faculty_user_id: fac._id, status: 'active' }, 'subject_name section_name responsibility weekly_hours').lean(),
+          FacultySubstitution.find({ college_id: callerTenant.collegeId, substitute_faculty_id: fac._id, status: { $in: ['approved', 'scheduled', 'active'] } }, 'subject_name substitute_date start_time end_time').lean(),
+          calculateFacultyWorkload(tenant, fac._id.toString()).catch(() => null),
+        ]);
+
+        return {
+          available: true,
+          faculty: { email: fac.email, full_name: fac.full_name, department: fac.department || null },
+          active_assignments: assigns,
+          active_substitutions: subs,
+          workload: wlRes?.status === 200 ? wlRes.body.workload : null,
+        };
+      },
+    });
+
+  registry.register({
+    name: 'get_timetable_schedule_intelligence',
+    description: 'Query authoritative published timetable versions, upcoming/rescheduled/cancelled occurrences, classroom availability, and schedule conflicts (read-only).',
+    allowedRoles: ['student', 'parent', 'teacher', 'hod', 'principal', 'management', 'admin'],
+    schema: z.object({
+      date: z.string().optional(),
+      day: z.string().optional(),
+      includeConflicts: z.boolean().optional(),
+    }),
+    async execute(args, authCtx) {
+      if (mongoose.connection.readyState !== 1) return { available: false };
+      const User = require('../../../models/User');
+      const ScheduledOccurrence = require('../../../models/ScheduledOccurrence');
+      const Classroom = require('../../../models/Classroom');
+      const ttModule = require('../../timetable');
+
+      const caller = await User.findOne({ email: authCtx.userEmail.toLowerCase() }, 'college_id department semester section').lean();
+      if (!caller?.college_id) return { available: false, reason: 'Institution scope unavailable.' };
+
+      const targetDate = args.date || new Date().toISOString().slice(0, 10);
+      const role = String(authCtx.userRole || 'student').toLowerCase();
+      const occFilter = { college_id: caller.college_id, date: targetDate, status: { $ne: 'archived' } };
+      if (role === 'teacher') occFilter.teacher_email = authCtx.userEmail.toLowerCase();
+
+      const [occurrences, rooms] = await Promise.all([
+        ScheduledOccurrence.find(occFilter).sort({ start_time: 1 }).limit(30).lean(),
+        Classroom.find({ college_id: caller.college_id, availability: 'available' }, 'name room_number category capacity').lean(),
       ]);
+
+      let conflictsSummary = null;
+      if (args.includeConflicts && ['hod', 'principal', 'management', 'admin'].includes(role)) {
+        const cRes = await ttModule.detectVersionConflicts({ collegeId: caller.college_id }, null, {});
+        conflictsSummary = { total_conflicts: cRes.body.total_conflicts, hard_violations: cRes.body.hard_violations };
+      }
 
       return {
         available: true,
-        faculty: { email: fac.email, full_name: fac.full_name, department: fac.department || null },
-        active_assignments: assigns,
-        active_substitutions: subs,
-        workload: wlRes?.status === 200 ? wlRes.body.workload : null,
+        date: targetDate,
+        occurrences: occurrences.map((o) => ({
+          id: o._id.toString(),
+          subject: o.subject,
+          time: o.time,
+          room: o.room,
+          teacher_email: o.teacher_email,
+          substitute_faculty: o.substitute_faculty || null,
+          status: o.status,
+        })),
+        available_classrooms_count: rooms.length,
+        conflicts_summary: conflictsSummary,
       };
     },
   });

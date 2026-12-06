@@ -1249,6 +1249,115 @@ export const api = {
       importConfirm: (rows: Record<string, unknown>[]) =>
         apiFetch<any>('/management/faculty/import/confirm', { method: 'POST', body: JSON.stringify({ rows }) }),
     },
+    timetableV1: {
+      dashboard: () => apiFetch<any>('/management/timetable/dashboard'),
+      view: (params: Record<string, string | number> = {}) => {
+        const qs = new URLSearchParams(Object.entries(params).reduce<Record<string, string>>((a, [k, v]) => {
+          if (v !== undefined && v !== null && v !== '' && (k === 'q' || v !== 'all')) a[k] = String(v);
+          return a;
+        }, {})).toString();
+        return apiFetch<any>(`/management/timetable/view${qs ? `?${qs}` : ''}`);
+      },
+      analytics: () => apiFetch<any>('/management/timetable/analytics'),
+      availableResources: (params: Record<string, string | number> = {}) => {
+        const qs = new URLSearchParams(Object.entries(params).reduce<Record<string, string>>((a, [k, v]) => {
+          if (v !== undefined && v !== null && v !== '' && v !== 'all') a[k] = String(v);
+          return a;
+        }, {})).toString();
+        return apiFetch<any>(`/management/timetable/resources/available${qs ? `?${qs}` : ''}`);
+      },
+      roomImpact: (room: string) => apiFetch<any>(`/management/timetable/classrooms/${encodeURIComponent(room)}/impact`),
+      conflicts: (params: Record<string, string> = {}) => {
+        const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v && v !== 'all')).toString();
+        return apiFetch<any>(`/management/timetable/conflicts${qs ? `?${qs}` : ''}`);
+      },
+      slots: {
+        list: (params: Record<string, string> = {}) => {
+          const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v && v !== 'all')).toString();
+          return apiFetch<any>(`/management/timetable/slots${qs ? `?${qs}` : ''}`);
+        },
+        create: (data: Record<string, unknown>) =>
+          apiFetch<any>('/management/timetable/slots', { method: 'POST', body: JSON.stringify(data) }),
+        update: (id: string, data: Record<string, unknown>) =>
+          apiFetch<any>(`/management/timetable/slots/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(data) }),
+        action: (id: string, act: string) =>
+          apiFetch<any>(`/management/timetable/slots/${encodeURIComponent(id)}/${encodeURIComponent(act)}`, { method: 'POST' }),
+        remove: (id: string) =>
+          apiFetch<any>(`/management/timetable/slots/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+      },
+      constraints: {
+        list: () => apiFetch<any>('/management/timetable/constraints'),
+        save: (data: Record<string, unknown>) =>
+          apiFetch<any>('/management/timetable/constraints', { method: 'POST', body: JSON.stringify(data) }),
+      },
+      generation: {
+        listJobs: () => apiFetch<any>('/management/timetable/generation/jobs'),
+        start: (data: Record<string, unknown>) =>
+          apiFetch<any>('/management/timetable/generation/jobs', { method: 'POST', body: JSON.stringify(data) }),
+        getJob: (jobId: string) =>
+          apiFetch<any>(`/management/timetable/generation/jobs/${encodeURIComponent(jobId)}`),
+        cancel: (jobId: string) =>
+          apiFetch<any>(`/management/timetable/generation/jobs/${encodeURIComponent(jobId)}/cancel`, { method: 'POST' }),
+        selectCandidate: (jobId: string, data: Record<string, unknown>) =>
+          apiFetch<any>(`/management/timetable/generation/jobs/${encodeURIComponent(jobId)}/select`, { method: 'POST', body: JSON.stringify(data) }),
+      },
+      versions: {
+        list: (params: Record<string, string> = {}) => {
+          const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v && v !== 'all')).toString();
+          return apiFetch<any>(`/management/timetable/versions${qs ? `?${qs}` : ''}`);
+        },
+        detail: (id: string) => apiFetch<any>(`/management/timetable/versions/${encodeURIComponent(id)}`),
+        create: (data: Record<string, unknown>) =>
+          apiFetch<any>('/management/timetable/versions', { method: 'POST', body: JSON.stringify(data) }),
+        action: (id: string, act: string, data: Record<string, unknown> = {}) =>
+          apiFetch<any>(`/management/timetable/versions/${encodeURIComponent(id)}/${encodeURIComponent(act)}`, { method: 'POST', body: JSON.stringify(data) }),
+        compare: (base_version_id: string, target_version_id: string) =>
+          apiFetch<any>('/management/timetable/versions/compare', { method: 'POST', body: JSON.stringify({ base_version_id, target_version_id }) }),
+        remove: (id: string) =>
+          apiFetch<any>(`/management/timetable/versions/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+        addRule: (versionId: string, data: Record<string, unknown>) =>
+          apiFetch<any>(`/management/timetable/versions/${encodeURIComponent(versionId)}/rules`, { method: 'POST', body: JSON.stringify(data) }),
+      },
+      rules: {
+        preview: (id: string) => apiFetch<any>(`/management/timetable/rules/${encodeURIComponent(id)}/preview`),
+        update: (id: string, data: Record<string, unknown>) =>
+          apiFetch<any>(`/management/timetable/rules/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(data) }),
+        duplicate: (id: string) =>
+          apiFetch<any>(`/management/timetable/rules/${encodeURIComponent(id)}/duplicate`, { method: 'POST' }),
+        remove: (id: string) =>
+          apiFetch<any>(`/management/timetable/rules/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+      },
+      exceptions: {
+        list: (params: Record<string, string> = {}) => {
+          const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v && v !== 'all')).toString();
+          return apiFetch<any>(`/management/timetable/exceptions${qs ? `?${qs}` : ''}`);
+        },
+        reschedule: (occId: string, data: Record<string, unknown>) =>
+          apiFetch<any>(`/management/timetable/occurrences/${encodeURIComponent(occId)}/reschedule`, { method: 'POST', body: JSON.stringify(data) }),
+        cancel: (occId: string, data: Record<string, unknown> = {}) =>
+          apiFetch<any>(`/management/timetable/occurrences/${encodeURIComponent(occId)}/cancel`, { method: 'POST', body: JSON.stringify(data) }),
+        restore: (occId: string, data: Record<string, unknown> = {}) =>
+          apiFetch<any>(`/management/timetable/occurrences/${encodeURIComponent(occId)}/restore`, { method: 'POST', body: JSON.stringify(data) }),
+        substitute: (occId: string, data: Record<string, unknown>) =>
+          apiFetch<any>(`/management/timetable/occurrences/${encodeURIComponent(occId)}/substitute`, { method: 'POST', body: JSON.stringify(data) }),
+        bulk: (data: Record<string, unknown>) =>
+          apiFetch<any>('/management/timetable/occurrences/bulk', { method: 'POST', body: JSON.stringify(data) }),
+        makeup: (data: Record<string, unknown>) =>
+          apiFetch<any>('/management/timetable/makeup', { method: 'POST', body: JSON.stringify(data) }),
+        emergencyClosure: (data: Record<string, unknown>) =>
+          apiFetch<any>('/management/timetable/emergency-closure', { method: 'POST', body: JSON.stringify(data) }),
+      },
+      importTemplate: () => apiDownload('/management/timetable/import/template', 'smartface_timetable_import_template.csv'),
+      importPreview: (rows: Record<string, unknown>[]) =>
+        apiFetch<any>('/management/timetable/import/preview', { method: 'POST', body: JSON.stringify({ rows }) }),
+      importConfirm: (data: Record<string, unknown>) =>
+        apiFetch<any>('/management/timetable/import/confirm', { method: 'POST', body: JSON.stringify(data) }),
+      exportFile: (format: 'csv' | 'excel' | 'ics' = 'csv', params: Record<string, string> = {}) => {
+        const qs = new URLSearchParams({ format, ...Object.fromEntries(Object.entries(params).filter(([, v]) => v)) }).toString();
+        const ext = format === 'ics' ? 'ics' : format === 'excel' ? 'xls' : 'csv';
+        return apiDownload(`/management/timetable/export?${qs}`, `smartface_timetable.${ext}`);
+      },
+    },
     riskCritical: () => apiFetch<any>('/management/risk/critical'),
     healthScore: () => apiFetch<any>('/management/health-score'),
     principalSummary: () => apiFetch<any>('/management/principal/summary'),

@@ -5,6 +5,7 @@ const Otp = require('../models/Otp');
 const Announcement = require('../models/Announcement');
 const AttendanceAuditLog = require('../models/AttendanceAuditLog');
 const teacherService = require('../services/teacherService');
+const { processDueFacultyTransfers } = require('../modules/faculty/faculty.substitutions');
 
 async function processDueScheduledAnnouncements(now = new Date()) {
   const candidates = await Announcement.find({
@@ -74,14 +75,19 @@ function initScheduledJobs() {
     }
   });
 
-  // 3. Deliver due scheduled announcements every minute
+  // 3. Deliver due scheduled announcements and execute due faculty transfers every minute
   cron.schedule('* * * * *', async () => {
     try {
       await processDueScheduledAnnouncements();
     } catch (err) {
       console.error('[Cron] Scheduled announcement delivery error:', err);
     }
+    try {
+      await processDueFacultyTransfers();
+    } catch (err) {
+      console.error('[Cron] Scheduled faculty transfer error:', err);
+    }
   });
 }
 
-module.exports = { initScheduledJobs, processDueScheduledAnnouncements };
+module.exports = { initScheduledJobs, processDueScheduledAnnouncements, processDueFacultyTransfers };

@@ -106,16 +106,19 @@ router.get('/timetable', authenticate, async (req, res) => {
     let queryIds = [email.toUpperCase()];
 
     if (req.userRole === 'student') {
-      const user = await User.findOne({ email }).select('email department semester section').lean();
+      const user = await User.findOne({ email }).select('email department semester section college_id college').lean();
       const keys = buildTimetableKeys(user);
       if (keys.length > 0) queryIds = keys;
+      req._studentTenantCol = user?.college_id || user?.college || null;
     }
 
-    const cacheKey = cache.tenantKey(req.userCollegeId || 'global', 'timetable', queryIds.join(','));
+    const colScope = req._studentTenantCol || req.userCollegeId || null;
+    const tenantFilter = colScope ? { college_id: { $in: [String(colScope), '', null] } } : {};
+    const cacheKey = cache.tenantKey(colScope || 'global', 'timetable', queryIds.join(','));
     const formatted = await cache.getOrLoad(
       cacheKey,
       async () => {
-        const timetable = await Timetable.find({ user_id: { $in: queryIds }, ...PUBLISHED_SLOT_FILTER }).lean();
+        const timetable = await Timetable.find({ user_id: { $in: queryIds }, ...PUBLISHED_SLOT_FILTER, ...tenantFilter }).lean();
         return timetable.map(item => {
           const out = { ...item, id: item._id.toString() };
           delete out._id;
@@ -145,9 +148,10 @@ router.get('/timetable/summary', authenticate, async (req, res) => {
     const holidayFilter = user.college_id
       ? { $or: [{ college_id: user.college_id }, { college_id: null }, { college_id: { $exists: false } }] }
       : { $or: [{ college_id: null }, { college_id: { $exists: false } }] };
+    const slotTenantFilter = user.college_id ? { college_id: { $in: [String(user.college_id), '', null] } } : {};
 
     const [slots, holidays] = await Promise.all([
-      Timetable.find({ user_id: { $in: queryIds }, ...PUBLISHED_SLOT_FILTER }).lean(),
+      Timetable.find({ user_id: { $in: queryIds }, ...PUBLISHED_SLOT_FILTER, ...slotTenantFilter }).lean(),
       cache.getOrLoad(
         cache.tenantKey(user.college_id || 'global', 'holidays_all'),
         () => Holiday.find(holidayFilter).sort({ date: 1 }).lean(),
@@ -373,6 +377,15 @@ router.post('/timetable', authenticate, requireRole(['admin', 'teacher', 'super_
     }
     const callerCollege = tenant.collegeId || tenant.collegeName || "";
     const slotCollege = req.userRole === 'super_admin' ? (typeof college_id === 'string' && college_id.trim() ? college_id.trim() : callerCollege) : callerCollege;
+    const { parseTimeSlotRange, timeRangesOverlap, resolveCollegeContext } = require('../modules/faculty/faculty.helpers');
+    let slotCollegeCtx = slotCollege ? await resolveCollegeContext({ collegeId: slotCollege, collegeDoc: slotCollege === tenant.collegeId ? tenant.collegeDoc : undefined }) : null;
+    if (!slotCollegeCtx && slotCollege) {
+      const College = require('../models/College');
+      const cDoc = await College.findOne({ name: slotCollege }).lean();
+      if (cDoc) slotCollegeCtx = { collegeId: cDoc._id, collegeIdStr: cDoc._id.toString(), collegeDoc: cDoc };
+    }
+    const availCollegeId = slotCollegeCtx?.collegeId || null;
+
     const cleanUserId = user_id.trim().toUpperCase();
     const cleanDay = day.trim();
     const cleanTime = time.trim();
@@ -388,10 +401,9 @@ router.post('/timetable', authenticate, requireRole(['admin', 'teacher', 'super_
       if (!tenant.isSuperAdmin && !isSameTenant(tenant, teacherDoc)) {
         return res.status(403).json({ detail: 'Forbidden: Cannot assign faculty from another institution.' });
       }
-      if (tenant.collegeId) {
+      if (availCollegeId) {
         const FacultyAvailability = require('../models/FacultyAvailability');
-        const { parseTimeSlotRange, timeRangesOverlap } = require('../modules/faculty/faculty.helpers');
-        const avail = await FacultyAvailability.findOne({ college_id: tenant.collegeId, faculty_user_id: teacherDoc._id }).lean();
+        const avail = await FacultyAvailability.findOne({ college_id: availCollegeId, faculty_user_id: teacherDoc._id }).lean();
         if (avail) {
           const dayPrefix = String(cleanDay).slice(0, 3).toLowerCase();
           if ((avail.working_days || []).length > 0 && !avail.working_days.some((d) => String(d).slice(0, 3).toLowerCase() === dayPrefix)) {
@@ -688,18 +700,37 @@ router.post('/timetable/bulk', authenticate, requireRole(['admin', 'super_admin'
         const trimmed = typeof s.college_id === 'string' ? s.college_id.trim() : "";
         slotCollege = trimmed || targetCollege;
       }
+      const cleanU = s.user_id.trim().toUpperCase();
+      const cleanD = s.day.trim();
+      const cleanT = s.time.trim();
+      const cleanR = typeof s.room === 'string' ? s.room.trim() : "";
+      const cleanFac = typeof s.teacher_email === 'string' ? s.teacher_email.trim().toLowerCase() : "";
+      const conflict = await findTimetableConflict({
+        slotCollege,
+        userId: cleanU,
+        day: cleanD,
+        time: cleanT,
+        room: cleanR,
+        teacherEmail: cleanFac,
+        academicYear: typeof s.academic_year === 'string' ? s.academic_year.trim() : "",
+      });
+      if (conflict) {
+        return res.status(409).json({ detail: `Bulk conflict on "${s.subject}" (${cleanD} ${cleanT}): overlaps with "${conflict.subject}" (${conflict.user_id}).` });
+      }
       validSlots.push({
-        user_id: s.user_id.trim().toUpperCase(),
+        user_id: cleanU,
         subject: s.subject.trim(),
-        day: s.day.trim(),
-        time: s.time.trim(),
-        room: typeof s.room === 'string' ? s.room.trim() : "",
+        day: cleanD,
+        time: cleanT,
+        room: cleanR,
         college_id: slotCollege,
-        teacher_email: typeof s.teacher_email === 'string' ? s.teacher_email.trim() : ""
+        teacher_email: cleanFac,
+        status: ['draft', 'published'].includes(s.status) ? s.status : 'draft',
       });
     }
 
     const inserted = await Timetable.insertMany(validSlots);
+    cache.invalidate('t:');
     res.status(201).json({
       success: true,
       count: inserted.length,
@@ -731,44 +762,31 @@ router.get('/timetable/conflicts', authenticate, requireRole(['admin', 'teacher'
       filter.day = day.trim();
     }
 
+    filter.status = { $ne: 'archived' };
+    filter.is_cancelled = { $ne: true };
     const allSlots = await Timetable.find(filter).lean();
     const roomConflicts = [];
     const teacherConflicts = [];
+    const sectionConflicts = [];
 
-    // Group by room & day
-    const roomMap = new Map();
-    const teacherMap = new Map();
-
-    for (const slot of allSlots) {
-      // Room conflict check
-      if (slot.room && slot.room.trim()) {
-        const roomKey = `${slot.day}_${slot.room.trim().toUpperCase()}_${slot.time.trim()}`;
-        if (roomMap.has(roomKey)) {
-          roomConflicts.push({
-            type: "room_double_booked",
-            room: slot.room,
-            day: slot.day,
-            time: slot.time,
-            slots: [roomMap.get(roomKey), { id: slot._id.toString(), subject: slot.subject, class: slot.user_id }]
-          });
-        } else {
-          roomMap.set(roomKey, { id: slot._id.toString(), subject: slot.subject, class: slot.user_id });
+    for (let i = 0; i < allSlots.length; i++) {
+      for (let j = i + 1; j < allSlots.length; j++) {
+        const a = allSlots[i];
+        const b = allSlots[j];
+        if (String(a.day).trim().toLowerCase() !== String(b.day).trim().toLowerCase()) continue;
+        if (!timesOverlap(a.time, b.time)) continue;
+        const pair = [
+          { id: a._id.toString(), subject: a.subject, class: a.user_id, time: a.time },
+          { id: b._id.toString(), subject: b.subject, class: b.user_id, time: b.time },
+        ];
+        if (a.room && b.room && a.room.trim().toUpperCase() === b.room.trim().toUpperCase()) {
+          roomConflicts.push({ type: "room_double_booked", room: a.room, day: a.day, time: `${a.time} / ${b.time}`, slots: pair });
         }
-      }
-
-      // Teacher conflict check
-      if (slot.teacher_email && slot.teacher_email.trim()) {
-        const teacherKey = `${slot.day}_${slot.teacher_email.trim().toLowerCase()}_${slot.time.trim()}`;
-        if (teacherMap.has(teacherKey)) {
-          teacherConflicts.push({
-            type: "teacher_double_booked",
-            teacher_email: slot.teacher_email,
-            day: slot.day,
-            time: slot.time,
-            slots: [teacherMap.get(teacherKey), { id: slot._id.toString(), subject: slot.subject, class: slot.user_id }]
-          });
-        } else {
-          teacherMap.set(teacherKey, { id: slot._id.toString(), subject: slot.subject, class: slot.user_id });
+        if (a.teacher_email && b.teacher_email && a.teacher_email.trim().toLowerCase() === b.teacher_email.trim().toLowerCase()) {
+          teacherConflicts.push({ type: "teacher_double_booked", teacher_email: a.teacher_email, day: a.day, time: `${a.time} / ${b.time}`, slots: pair });
+        }
+        if (a.user_id && b.user_id && a.user_id === b.user_id && (!a.batch_group || !b.batch_group || a.batch_group === b.batch_group)) {
+          sectionConflicts.push({ type: "section_overlap", user_id: a.user_id, day: a.day, time: `${a.time} / ${b.time}`, slots: pair });
         }
       }
     }
@@ -776,9 +794,10 @@ router.get('/timetable/conflicts', authenticate, requireRole(['admin', 'teacher'
     res.json({
       success: true,
       total_slots_checked: allSlots.length,
-      conflicts_found: roomConflicts.length + teacherConflicts.length,
+      conflicts_found: roomConflicts.length + teacherConflicts.length + sectionConflicts.length,
       room_conflicts: roomConflicts,
-      teacher_conflicts: teacherConflicts
+      teacher_conflicts: teacherConflicts,
+      section_conflicts: sectionConflicts,
     });
   } catch (error) {
     res.status(500).json({ detail: error.message });

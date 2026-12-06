@@ -19,4 +19,5 @@
 ## 2. Backward Compatibility Notes
 
 - Zero destructive migrations were executed against existing `users`, `timetables`, `sessions`, or `attendances` documents.
+- `migrations/002_faculty_partial_unique_indexes.js` (`npm run migrate`) creates the partial unique indexes for `FacultyDepartmentAssignment` (`faculty_department_assignments`) and `FacultySubjectEligibility` (`faculty_subject_eligibility`) ahead of application writes on fresh/empty databases, and `connectDB()` awaits `createIndexes()` for both models upon connecting.
 - `evaluateFacultySessionAuthority` intentionally falls back (`legacyFallback: true`) only when a teacher account has zero `FacultyTeachingAssignment` and zero `FacultySubstitution` documents, preventing regressions in existing unit tests (`test_teacher_lifecycle_qr.js`, etc.).

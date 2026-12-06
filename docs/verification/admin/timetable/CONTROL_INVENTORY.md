@@ -1,0 +1,11 @@
+# FRONTEND TIMETABLE CONTROL INVENTORY
+
+**Primary Route:** [page.tsx](file:///c:/Users/kalin/OneDrive/Documents/Projects/SmartFace-attendance/portal/src/app/admin/academics/page.tsx) (`Timetable` tab)  
+**Feature Root:** `portal/src/features/admin/timetable/`
+
+| Sub-Tab / Component | Implemented UI Controls | Backend Route Binding (`timetableApi`) | Status |
+| :--- | :--- | :--- | :---: |
+| **`SchedulerBoard` (`board`)** | Version switcher, 8-mode View selector, Date picker + Prev/Next/Today, Search filter, `New Draft`, `Add Lecture / Lab` (with batch group + `Free Rooms & Staff` lookup), Drag-and-Drop day relocation with revert on `409`, Lock/Unlock/Duplicate/Delete draft rule, `Validate`, `Publish Version`, `Duplicate Draft`, `Print`, `ICS Export`, Occurrences ledger (`Reschedule`, `Substitute`, `Cancel`, `Restore`, `Add Makeup Class`). | `versions.{list, create, addRule, action}`, `view`, `availableResources`, `rules.{update, duplicate, remove}`, `exceptions.{reschedule, substitute, cancel, restore, makeup}`, `exportFile('ics')` | `VERIFIED_BUILD` |
+| **`TimetableDashboardPanel` (`dashboard`)** | 15 interactive KPI cards navigating directly to filtered sub-tabs, Analytics breakdown cards, `Export CSV`, `Export ICS`, `Refresh`, `Emergency Closure & Holiday Schedule Exceptions` preview & confirm. | `dashboard()`, `analytics()`, `exportFile`, `exceptions.emergencyClosure` | `VERIFIED_BUILD` |
+| **`SolverStudioPanel` (`solver`)** | Hard rule toggles (`Lab Facility`, `Room Capacity`, `Faculty Availability`, `Workload Limit`, `Transition Buffer`), Soft preference weights, Recent Solver Jobs list, `Generate Candidate Timetables`, Proven Feasibility Shortages viewer, Multi-candidate comparison cards + `Save Candidate as Draft`. | `constraints.save`, `generation.{listJobs, start, selectCandidate}` | `VERIFIED_BUILD` |
+| **`SlotsConflictsVersionsPanel` (`versions` / `slots`)** | Institutional Time Slot create + toggle active/inactive, Unified Conflict Management Centre + `Revalidate`, Version Diff Comparison (`Compare Versions`), CSV Import (`Template CSV`, `Validate & Preview`, `Import as Draft`). | `slots.{list, create, action}`, `conflicts`, `versions.{list, compare}`, `importTemplate`, `importPreview`, `importConfirm` | `VERIFIED_BUILD` |

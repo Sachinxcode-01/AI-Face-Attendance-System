@@ -85,6 +85,20 @@ const DOMAIN_EVENTS = Object.freeze({
   FACULTY_SUBSTITUTE_COMPLETED: 'faculty.substitute.completed',
   FACULTY_TEMPORARY_ACTIVATED: 'faculty.temporary-assignment.activated',
   FACULTY_REPLACEMENT_COMPLETED: 'faculty.replacement.completed',
+  TIMETABLE_CREATED: 'timetable.created',
+  TIMETABLE_DRAFT_UPDATED: 'timetable.draft.updated',
+  TIMETABLE_GENERATION_COMPLETED: 'timetable.generation.completed',
+  TIMETABLE_VALIDATED: 'timetable.validated',
+  TIMETABLE_PUBLISHED: 'timetable.published',
+  TIMETABLE_VERSION_SUPERSEDED: 'timetable.version.superseded',
+  LECTURE_CREATED: 'lecture.created',
+  LECTURE_RESCHEDULED: 'lecture.rescheduled',
+  LECTURE_CANCELLED: 'lecture.cancelled',
+  LECTURE_RESTORED: 'lecture.restored',
+  LECTURE_CLASSROOM_CHANGED: 'lecture.classroom.changed',
+  LECTURE_SUBSTITUTE_ASSIGNED: 'lecture.substitute.assigned',
+  SCHEDULE_EXCEPTION_CREATED: 'schedule.exception.created',
+  TIMETABLE_ARCHIVED: 'timetable.archived',
 });
 
 class DomainEventBus extends EventEmitter {

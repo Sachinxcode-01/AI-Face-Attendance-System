@@ -102,42 +102,85 @@ async function assertFacultyInTenant(tenant, facultyIdentifier) {
  * the denormalized User document so Teacher/Student portals remain synchronised while
  * preserving full assignment history.
  */
-async function syncUserFacultySnapshot(facultyUserId, collegeId) {
-  const user = await User.findById(facultyUserId);
+async function syncUserFacultySnapshot(facultyUserId, collegeId, opts = {}) {
+  const session = opts?.session || null;
+  const userQuery = User.findById(facultyUserId);
+  if (session) userQuery.session(session);
+  const user = await userQuery;
   if (!user) return null;
 
   const now = new Date();
-  const [activeDepts, activeAssigns] = await Promise.all([
-    FacultyDepartmentAssignment.find({ college_id: collegeId, faculty_user_id: user._id, status: 'active' }).lean(),
-    FacultyTeachingAssignment.find({
-      college_id: collegeId,
-      faculty_user_id: user._id,
-      status: 'active',
-      effective_start_date: { $lte: now },
-      $or: [{ effective_end_date: null }, { effective_end_date: { $gte: now } }],
-    }).lean(),
-  ]);
+  const deptQuery = FacultyDepartmentAssignment.find({ college_id: collegeId, faculty_user_id: user._id, status: 'active' }).lean();
+  const assignQuery = FacultyTeachingAssignment.find({
+    college_id: collegeId,
+    faculty_user_id: user._id,
+    status: 'active',
+    effective_start_date: { $lte: now },
+    $or: [{ effective_end_date: null }, { effective_end_date: { $gte: now } }],
+  }).lean();
+  if (session) {
+    deptQuery.session(session);
+    assignQuery.session(session);
+  }
+  const [activeDepts, activeAssigns] = await Promise.all([deptQuery, assignQuery]);
 
   const primaryDept = activeDepts.find((d) => d.is_primary) || activeDepts[0] || null;
+  let resolvedDepartment = null;
   if (primaryDept?.department_id) {
-    const dDoc = await Department.findById(primaryDept.department_id, 'name').lean();
-    if (dDoc?.name) user.department = dDoc.name;
+    const dDocQuery = Department.findById(primaryDept.department_id, 'name').lean();
+    if (session) dDocQuery.session(session);
+    const dDoc = await dDocQuery;
+    if (dDoc?.name) resolvedDepartment = dDoc.name;
   }
+  user.department = resolvedDepartment;
 
   user.assigned_subjects = [...new Set(activeAssigns.map((a) => a.subject_name).filter(Boolean))];
   user.assigned_sections = [...new Set(activeAssigns.map((a) => a.section_name).filter(Boolean))];
 
   if (Array.isArray(user.institutions)) {
     const m = user.institutions.find((inst) => String(inst.college_id) === String(collegeId));
-    if (m && user.department) {
-      m.department = user.department;
+    if (m) {
+      m.department = resolvedDepartment;
       m.updated_at = now;
     }
   }
 
   user.version = (user.version || 1) + 1;
-  await user.save();
+  await user.save(session ? { session } : undefined);
   return user;
+}
+
+function withKeyLock(locksMap, key, fn) {
+  const prev = locksMap.get(key) || Promise.resolve();
+  const next = prev.then(fn, fn);
+  const tail = next.catch(() => { });
+  locksMap.set(key, tail);
+  return next.finally(() => {
+    if (locksMap.get(key) === tail) locksMap.delete(key);
+  });
+}
+
+async function runWithOptionalTransaction(work) {
+  let session = null;
+  try {
+    if (mongoose.connection?.readyState === 1 && typeof mongoose.startSession === 'function') {
+      session = await mongoose.startSession();
+      let result;
+      await session.withTransaction(async () => {
+        result = await work(session);
+      });
+      return { usedTransaction: true, result };
+    }
+  } catch (err) {
+    const msg = String(err?.message || '');
+    const isUnsupported = err?.code === 20 || /transaction|replica set|mongos/i.test(msg);
+    if (!isUnsupported) throw err;
+  } finally {
+    if (session) {
+      await session.endSession().catch(() => { });
+    }
+  }
+  return { usedTransaction: false, result: null };
 }
 
 async function logFacultyAuditAndEvent({ action, domainEvent, actorEmail, actorRole, ip, collegeId, entityId, details = {}, targetEmails = [] }) {
@@ -173,4 +216,6 @@ module.exports = {
   assertFacultyInTenant,
   syncUserFacultySnapshot,
   logFacultyAuditAndEvent,
+  withKeyLock,
+  runWithOptionalTransaction,
 };

@@ -20,9 +20,126 @@ const {
   serializeDoc,
   syncUserFacultySnapshot,
   logFacultyAuditAndEvent,
+  withKeyLock,
+  runWithOptionalTransaction,
 } = require('./faculty.helpers');
 const { calculateFacultyWorkload } = require('./faculty.workload');
 const { DOMAIN_EVENTS } = require('../admin/interconnection.service');
+
+const COORDINATOR_RESPONSIBILITIES = ['class_coordinator', 'assistant_coordinator', 'academic_coordinator'];
+const facultyAssignLocks = new Map();
+
+function buildActiveEligibilityFilter(now = new Date()) {
+  return {
+    $and: [
+      { $or: [{ effective_from: null }, { effective_from: { $lte: now } }] },
+      { $or: [{ effective_to: null }, { effective_to: { $gte: now } }] },
+    ],
+  };
+}
+
+async function syncAssignmentActiveProjections(assignment, opts = {}) {
+  const session = opts?.session || null;
+  const queryOpts = session ? { session } : undefined;
+  if (assignment.subject_offering_id && assignment.responsibility === 'primary_lecturer') {
+    await SubjectOffering.updateOne(
+      { _id: assignment.subject_offering_id },
+      { $set: { teacher_email: assignment.faculty_email.toLowerCase() } },
+      queryOpts
+    );
+  }
+  if (assignment.section_id && assignment.responsibility === 'class_coordinator') {
+    await Section.updateOne(
+      { _id: assignment.section_id },
+      { $set: { coordinator_email: assignment.faculty_email.toLowerCase() } },
+      queryOpts
+    );
+  }
+  await syncUserFacultySnapshot(assignment.faculty_user_id, assignment.college_id, opts);
+}
+
+async function validateAssignmentEligibilityAndCapacity({
+  tenant,
+  collegeId,
+  faculty,
+  subjectDoc,
+  subjectOfferingId,
+  sectionId,
+  responsibility,
+  labGroup,
+  weeklyHours,
+  excludeAssignmentId = null,
+  allowExceptionalEligibility = false,
+  overrideWorkloadLimit = false,
+}) {
+  const isCoordinator = COORDINATOR_RESPONSIBILITIES.includes(responsibility);
+  const now = new Date();
+
+  if (!isCoordinator && subjectDoc && !allowExceptionalEligibility) {
+    const eligDateFilter = buildActiveEligibilityFilter(now);
+    const eligExistsForSub = await FacultySubjectEligibility.exists({
+      college_id: collegeId,
+      subject_id: subjectDoc._id,
+      status: 'active',
+      ...eligDateFilter,
+    });
+    if (eligExistsForSub) {
+      const hasElig = await FacultySubjectEligibility.exists({
+        college_id: collegeId,
+        faculty_user_id: faculty._id,
+        subject_id: subjectDoc._id,
+        status: 'active',
+        ...eligDateFilter,
+      });
+      if (!hasElig) {
+        return {
+          ok: false,
+          status: 409,
+          detail: `Faculty "${faculty.full_name}" does not hold active subject eligibility for "${subjectDoc.name}". Grant eligibility first or supply exceptional approval.`,
+        };
+      }
+    }
+  }
+
+  if (!isCoordinator && weeklyHours > 0 && !overrideWorkloadLimit) {
+    const scopedTenant = { ...tenant, collegeId: String(collegeId) };
+    const wlRes = await calculateFacultyWorkload(scopedTenant, faculty._id.toString());
+    if (wlRes.status === 200) {
+      const { workload, policy } = wlRes.body;
+      const projectedAssigned = (workload.assigned_weekly_hours || 0) + weeklyHours;
+      const projectedCommitted = +(Math.max(workload.scheduled_teaching_hours || 0, projectedAssigned) + (workload.admin_responsibility_hours || 0)).toFixed(2);
+      if (projectedCommitted > policy.max_weekly_hours) {
+        return {
+          ok: false,
+          status: 409,
+          detail: `Assignment adds ${weeklyHours}h, pushing workload (${projectedCommitted}h) above institutional limit (${policy.max_weekly_hours}h).`,
+        };
+      }
+    }
+  }
+
+  const dupFilter = {
+    college_id: collegeId,
+    faculty_user_id: faculty._id,
+    subject_id: subjectDoc?._id || null,
+    subject_offering_id: subjectOfferingId || null,
+    section_id: sectionId || null,
+    responsibility,
+    lab_group: String(labGroup || '').trim(),
+    status: { $in: ['active', 'scheduled'] },
+  };
+  if (excludeAssignmentId) dupFilter._id = { $ne: excludeAssignmentId };
+  const dup = await FacultyTeachingAssignment.findOne(dupFilter).lean();
+  if (dup) {
+    return {
+      ok: false,
+      status: 409,
+      detail: 'Duplicate active/scheduled teaching assignment exists for this faculty member and responsibility.',
+    };
+  }
+
+  return { ok: true };
+}
 
 // ─── Department & HOD Appointments ──────────────────────────────────────────
 async function listDepartmentAssignments(tenant, query = {}) {
@@ -66,31 +183,53 @@ async function assignDepartment(tenant, facultyIdentifier, body, actor) {
   const effFrom = body.effective_from ? new Date(body.effective_from) : new Date();
   const isFuture = effFrom > new Date(Date.now() + 60000);
   const targetStatus = isFuture ? 'scheduled' : 'active';
+  const shouldClearExistingPrimary = Boolean(body.is_primary) && targetStatus === 'active';
 
-  if (body.is_primary) {
-    await FacultyDepartmentAssignment.updateMany(
-      { college_id: ctx.collegeId, faculty_user_id: faculty._id, is_primary: true, status: 'active' },
-      { $set: { is_primary: false } }
-    );
-  }
+  const assignmentPayload = {
+    college_id: ctx.collegeId,
+    faculty_user_id: faculty._id,
+    faculty_email: faculty.email.toLowerCase(),
+    department_id: body.department_id,
+    campus_id: body.campus_id || null,
+    is_primary: Boolean(body.is_primary),
+    role_type: roleType,
+    effective_from: effFrom,
+    effective_to: body.effective_to ? new Date(body.effective_to) : null,
+    status: targetStatus,
+    reason: String(body.reason || 'Department assignment').slice(0, 300),
+    approved_by: actor.email,
+    created_by: actor.email,
+  };
 
   let created;
   try {
-    created = await FacultyDepartmentAssignment.create({
-      college_id: ctx.collegeId,
-      faculty_user_id: faculty._id,
-      faculty_email: faculty.email.toLowerCase(),
-      department_id: body.department_id,
-      campus_id: body.campus_id || null,
-      is_primary: Boolean(body.is_primary),
-      role_type: roleType,
-      effective_from: effFrom,
-      effective_to: body.effective_to ? new Date(body.effective_to) : null,
-      status: targetStatus,
-      reason: String(body.reason || 'Department assignment').slice(0, 300),
-      approved_by: actor.email,
-      created_by: actor.email,
+    const txRes = await runWithOptionalTransaction(async (session) => {
+      if (shouldClearExistingPrimary) {
+        await FacultyDepartmentAssignment.updateMany(
+          { college_id: ctx.collegeId, faculty_user_id: faculty._id, is_primary: true, status: 'active' },
+          { $set: { is_primary: false } },
+          { session }
+        );
+      }
+      const [doc] = await FacultyDepartmentAssignment.create([assignmentPayload], { session });
+      return doc;
     });
+    if (txRes.usedTransaction) {
+      created = txRes.result;
+    } else {
+      created = await FacultyDepartmentAssignment.create(assignmentPayload);
+      if (shouldClearExistingPrimary) {
+        try {
+          await FacultyDepartmentAssignment.updateMany(
+            { _id: { $ne: created._id }, college_id: ctx.collegeId, faculty_user_id: faculty._id, is_primary: true, status: 'active' },
+            { $set: { is_primary: false } }
+          );
+        } catch (updErr) {
+          await FacultyDepartmentAssignment.deleteOne({ _id: created._id }).catch(() => { });
+          throw updErr;
+        }
+      }
+    }
   } catch (err) {
     if (err.code === 11000) return { status: 409, body: { detail: 'Faculty already holds an active/scheduled assignment of this role in the department.' } };
     throw err;
@@ -126,15 +265,37 @@ async function revokeDepartmentAssignment(tenant, id, body, actor) {
   if (!doc) return { status: 404, body: { detail: 'Department assignment not found.' } };
   if (!tenant.isSuperAdmin && doc.college_id.toString() !== ctx.collegeIdStr) return { status: 403, body: { detail: 'Forbidden.' } };
 
+  const wasActive = doc.status === 'active';
   doc.status = 'revoked';
   doc.effective_to = new Date();
   doc.reason = String(body.reason || 'Revoked by administrator').slice(0, 300);
   await doc.save();
 
-  if (['hod', 'acting_hod'].includes(doc.role_type)) {
-    await Department.updateOne({ _id: doc.department_id, hod_email: doc.faculty_email }, { $set: { hod_email: null } });
+  if (wasActive && ['hod', 'acting_hod'].includes(doc.role_type)) {
+    const otherActiveHod = await FacultyDepartmentAssignment.exists({
+      _id: { $ne: doc._id },
+      college_id: doc.college_id,
+      department_id: doc.department_id,
+      faculty_email: doc.faculty_email,
+      role_type: { $in: ['hod', 'acting_hod'] },
+      status: 'active',
+    });
+    if (!otherActiveHod) {
+      await Department.updateOne({ _id: doc.department_id, hod_email: doc.faculty_email }, { $set: { hod_email: null } });
+    }
   }
-  await syncUserFacultySnapshot(doc.faculty_user_id, ctx.collegeId);
+  await syncUserFacultySnapshot(doc.faculty_user_id, doc.college_id);
+  await logFacultyAuditAndEvent({
+    action: 'FACULTY_DEPARTMENT_REVOKED',
+    domainEvent: DOMAIN_EVENTS.FACULTY_DEPARTMENT_ASSIGNED,
+    actorEmail: actor.email,
+    actorRole: actor.role,
+    ip: actor.ip,
+    collegeId: doc.college_id.toString(),
+    entityId: doc._id.toString(),
+    details: { faculty_email: doc.faculty_email, department_id: doc.department_id?.toString(), role_type: doc.role_type, reason: doc.reason },
+    targetEmails: [doc.faculty_email],
+  });
   return { status: 200, body: { success: true, assignment: serializeDoc(doc) } };
 }
 
@@ -209,6 +370,17 @@ async function removeSubjectEligibility(tenant, id, actor) {
   doc.status = 'ended';
   doc.effective_to = new Date();
   await doc.save();
+  await logFacultyAuditAndEvent({
+    action: 'FACULTY_SUBJECT_ELIGIBILITY_REMOVED',
+    domainEvent: DOMAIN_EVENTS.FACULTY_SUBJECT_ELIGIBILITY_UPDATED,
+    actorEmail: actor.email,
+    actorRole: actor.role,
+    ip: actor.ip,
+    collegeId: doc.college_id.toString(),
+    entityId: doc._id.toString(),
+    details: { faculty_email: doc.faculty_email, subject_id: doc.subject_id?.toString(), subject_name: doc.subject_name },
+    targetEmails: [doc.faculty_email],
+  });
   return { status: 200, body: { success: true, eligibility: serializeDoc(doc) } };
 }
 
@@ -252,22 +424,31 @@ async function createAssignment(tenant, facultyIdentifier, body, actor) {
     offering = await SubjectOffering.findOne({ _id: body.subject_offering_id, college_id: ctx.collegeId }).lean();
     if (!offering) return { status: 404, body: { detail: 'Subject offering not found.' } };
     if (offering.status !== 'active') return { status: 409, body: { detail: `Subject offering is currently "${offering.status}".` } };
+
+    for (const field of ['programme_id', 'subject_id', 'section_id', 'term_id']) {
+      if (body[field] && offering[field] && String(body[field]) !== String(offering[field])) {
+        return { status: 400, body: { detail: `Supplied ${field} does not match the selected subject_offering_id.` } };
+      }
+    }
   }
+
+  const programmeId = offering?.programme_id || body.programme_id || null;
+  const subjectId = offering?.subject_id || body.subject_id || null;
+  const sectionId = offering?.section_id || body.section_id || null;
+  const termId = offering?.term_id || body.term_id || null;
 
   const refCheck = await validateRelationshipRefs(tenant, {
     campus_id: body.campus_id,
     department_id: body.department_id,
-    programme_id: body.programme_id || offering?.programme_id,
-    subject_id: body.subject_id || offering?.subject_id,
-    section_id: body.section_id || offering?.section_id,
-    term_id: body.term_id || offering?.term_id,
+    programme_id: programmeId,
+    subject_id: subjectId,
+    section_id: sectionId,
+    term_id: termId,
   });
   if (!refCheck.ok) return { status: refCheck.status, body: { detail: refCheck.detail } };
 
-  const subjectId = body.subject_id || offering?.subject_id || null;
-  const sectionId = body.section_id || offering?.section_id || null;
   const responsibility = body.responsibility || 'primary_lecturer';
-  const isCoordinator = ['class_coordinator', 'assistant_coordinator', 'academic_coordinator'].includes(responsibility);
+  const isCoordinator = COORDINATOR_RESPONSIBILITIES.includes(responsibility);
 
   const [subDoc, secDoc] = await Promise.all([
     subjectId ? Subject.findById(subjectId, 'name code theory_hours practical_hours').lean() : null,
@@ -278,27 +459,11 @@ async function createAssignment(tenant, facultyIdentifier, body, actor) {
     return { status: 400, body: { detail: 'subject_id or subject_offering_id is required for teaching assignments.' } };
   }
 
-  // Enforce Subject Eligibility if eligibility records have been configured for this subject or teacher unless explicitly approved exceptional
-  if (!isCoordinator && subDoc && !body.allow_exceptional_eligibility) {
-    const eligExistsForSub = await FacultySubjectEligibility.exists({ college_id: ctx.collegeId, subject_id: subDoc._id, status: 'active' });
-    if (eligExistsForSub) {
-      const hasElig = await FacultySubjectEligibility.exists({
-        college_id: ctx.collegeId,
-        faculty_user_id: faculty._id,
-        subject_id: subDoc._id,
-        status: 'active',
-      });
-      if (!hasElig) {
-        return {
-          status: 409,
-          body: { detail: `Faculty "${faculty.full_name}" does not hold active subject eligibility for "${subDoc.name}". Grant eligibility first or supply exceptional approval.` },
-        };
-      }
-    }
-  }
-
   const effStart = body.effective_start_date ? new Date(body.effective_start_date) : new Date();
   const effEnd = body.effective_end_date ? new Date(body.effective_end_date) : null;
+  if (Number.isNaN(effStart.getTime()) || (effEnd && Number.isNaN(effEnd.getTime()))) {
+    return { status: 400, body: { detail: 'Invalid effective date.' } };
+  }
   if (effEnd && effEnd < effStart) {
     return { status: 400, body: { detail: 'effective_end_date cannot precede effective_start_date.' } };
   }
@@ -307,99 +472,79 @@ async function createAssignment(tenant, facultyIdentifier, body, actor) {
   const practicalH = body.practical_hours !== undefined ? Number(body.practical_hours) : (subDoc?.practical_hours || (responsibility === 'lab_instructor' ? 2 : 0));
   const weeklyH = body.weekly_hours !== undefined ? Number(body.weekly_hours) : (theoryH + practicalH);
 
-  // Enforce maximum workload limit unless explicitly overridden
-  if (!isCoordinator && weeklyH > 0 && !body.override_workload_limit) {
-    const wlRes = await calculateFacultyWorkload(tenant, faculty._id.toString());
-    if (wlRes.status === 200) {
-      const { workload, policy } = wlRes.body;
-      if (workload.total_committed_hours + weeklyH > policy.max_weekly_hours) {
-        return {
-          status: 409,
-          body: {
-            detail: `Assignment adds ${weeklyH}h, pushing workload (${workload.total_committed_hours + weeklyH}h) above institutional limit (${policy.max_weekly_hours}h).`,
-          },
-        };
-      }
-    }
-  }
-
-  // Duplicate active assignment check
-  const dup = await FacultyTeachingAssignment.findOne({
-    college_id: ctx.collegeId,
-    faculty_user_id: faculty._id,
-    subject_id: subDoc?._id || null,
-    subject_offering_id: offering?._id || null,
-    section_id: sectionId,
-    responsibility,
-    lab_group: String(body.lab_group || '').trim(),
-    status: { $in: ['active', 'scheduled'] },
-  }).lean();
-  if (dup) {
-    return { status: 409, body: { detail: 'Duplicate active/scheduled teaching assignment exists for this faculty member and responsibility.' } };
-  }
-
-  const isFuture = effStart > new Date(Date.now() + 60000);
-  const status = body.draft ? 'draft' : isFuture ? 'scheduled' : 'active';
-
-  const assignment = await FacultyTeachingAssignment.create({
-    college_id: ctx.collegeId,
-    faculty_user_id: faculty._id,
-    faculty_email: faculty.email.toLowerCase(),
-    campus_id: body.campus_id || null,
-    department_id: body.department_id || null,
-    programme_id: body.programme_id || offering?.programme_id || null,
-    subject_id: subDoc?._id || null,
-    subject_offering_id: offering?._id || null,
-    section_id: sectionId,
-    term_id: body.term_id || offering?.term_id || null,
-    academic_year: String(body.academic_year || offering?.academic_year || secDoc?.academic_year || '2026-2027'),
-    subject_name: subDoc?.name || body.subject_name || '',
-    subject_code: subDoc?.code || '',
-    section_name: secDoc?.name || body.section_name || '',
-    lab_group: String(body.lab_group || '').trim(),
-    responsibility,
-    assignment_type: body.assignment_type || (isCoordinator ? 'coordinator' : effEnd ? 'temporary' : 'regular'),
-    theory_hours: theoryH,
-    practical_hours: practicalH,
-    weekly_hours: weeklyH,
-    effective_start_date: effStart,
-    effective_end_date: effEnd,
-    status,
-    reason: String(body.reason || 'Administrative assignment').slice(0, 300),
-    approved_by: status !== 'draft' ? actor.email : null,
-    approved_at: status !== 'draft' ? new Date() : null,
-    created_by: actor.email,
-  });
-
-  if (status === 'active') {
-    if (offering && responsibility === 'primary_lecturer') {
-      await SubjectOffering.updateOne({ _id: offering._id }, { $set: { teacher_email: faculty.email.toLowerCase() } });
-    }
-    if (sectionId && responsibility === 'class_coordinator') {
-      await Section.updateOne({ _id: sectionId }, { $set: { coordinator_email: faculty.email.toLowerCase() } });
-    }
-    await syncUserFacultySnapshot(faculty._id, ctx.collegeId);
-  }
-
-  await logFacultyAuditAndEvent({
-    action: isCoordinator ? 'FACULTY_COORDINATOR_ASSIGNED' : 'FACULTY_TEACHING_ASSIGNED',
-    domainEvent: isCoordinator ? DOMAIN_EVENTS.FACULTY_COORDINATOR_ASSIGNED : DOMAIN_EVENTS.FACULTY_ASSIGNMENT_ACTIVATED,
-    actorEmail: actor.email,
-    actorRole: actor.role,
-    ip: actor.ip,
-    collegeId: ctx.collegeIdStr,
-    entityId: assignment._id.toString(),
-    details: {
-      faculty_email: faculty.email,
-      subject_name: assignment.subject_name,
-      section_name: assignment.section_name,
+  return withKeyLock(facultyAssignLocks, `${ctx.collegeIdStr}:${faculty._id}`, async () => {
+    const check = await validateAssignmentEligibilityAndCapacity({
+      tenant,
+      collegeId: ctx.collegeId,
+      faculty,
+      subjectDoc: subDoc,
+      subjectOfferingId: offering?._id || null,
+      sectionId,
       responsibility,
-      status,
-    },
-    targetEmails: [faculty.email],
-  });
+      labGroup: body.lab_group,
+      weeklyHours: weeklyH,
+      allowExceptionalEligibility: Boolean(body.allow_exceptional_eligibility),
+      overrideWorkloadLimit: Boolean(body.override_workload_limit),
+    });
+    if (!check.ok) return { status: check.status, body: { detail: check.detail } };
 
-  return { status: 201, body: { success: true, assignment: serializeDoc(assignment) } };
+    const isFuture = effStart > new Date(Date.now() + 60000);
+    const status = body.draft ? 'draft' : isFuture ? 'scheduled' : 'active';
+
+    const assignment = await FacultyTeachingAssignment.create({
+      college_id: ctx.collegeId,
+      faculty_user_id: faculty._id,
+      faculty_email: faculty.email.toLowerCase(),
+      campus_id: body.campus_id || null,
+      department_id: body.department_id || null,
+      programme_id: programmeId,
+      subject_id: subDoc?._id || null,
+      subject_offering_id: offering?._id || null,
+      section_id: sectionId,
+      term_id: termId,
+      academic_year: String(body.academic_year || offering?.academic_year || secDoc?.academic_year || '2026-2027'),
+      subject_name: subDoc?.name || body.subject_name || '',
+      subject_code: subDoc?.code || '',
+      section_name: secDoc?.name || body.section_name || '',
+      lab_group: String(body.lab_group || '').trim(),
+      responsibility,
+      assignment_type: body.assignment_type || (isCoordinator ? 'coordinator' : effEnd ? 'temporary' : 'regular'),
+      theory_hours: theoryH,
+      practical_hours: practicalH,
+      weekly_hours: weeklyH,
+      effective_start_date: effStart,
+      effective_end_date: effEnd,
+      status,
+      reason: String(body.reason || 'Administrative assignment').slice(0, 300),
+      approved_by: status !== 'draft' ? actor.email : null,
+      approved_at: status !== 'draft' ? new Date() : null,
+      created_by: actor.email,
+    });
+
+    if (status === 'active') {
+      await syncAssignmentActiveProjections(assignment);
+    }
+
+    await logFacultyAuditAndEvent({
+      action: isCoordinator ? 'FACULTY_COORDINATOR_ASSIGNED' : 'FACULTY_TEACHING_ASSIGNED',
+      domainEvent: isCoordinator ? DOMAIN_EVENTS.FACULTY_COORDINATOR_ASSIGNED : DOMAIN_EVENTS.FACULTY_ASSIGNMENT_ACTIVATED,
+      actorEmail: actor.email,
+      actorRole: actor.role,
+      ip: actor.ip,
+      collegeId: ctx.collegeIdStr,
+      entityId: assignment._id.toString(),
+      details: {
+        faculty_email: faculty.email,
+        subject_name: assignment.subject_name,
+        section_name: assignment.section_name,
+        responsibility,
+        status,
+      },
+      targetEmails: [faculty.email],
+    });
+
+    return { status: 201, body: { success: true, assignment: serializeDoc(assignment) } };
+  });
 }
 
 async function getAssignmentDependencies(tenant, id) {
@@ -410,12 +555,15 @@ async function getAssignmentDependencies(tenant, id) {
   if (!a) return { status: 404, body: { detail: 'Assignment not found.' } };
   if (!tenant.isSuperAdmin && a.college_id.toString() !== ctx.collegeIdStr) return { status: 403, body: { detail: 'Forbidden.' } };
 
+  const targetCollegeId = a.college_id;
+  const targetCollegeIdStr = a.college_id.toString();
+
   const [timetableSlots, activeSessions, conductedSessions, enrolledStudents, pendingDisputes] = await Promise.all([
-    Timetable.countDocuments({ college_id: ctx.collegeIdStr, teacher_email: a.faculty_email, ...(a.subject_name ? { subject: a.subject_name } : {}), is_cancelled: { $ne: true } }),
-    Session.countDocuments({ college_id: ctx.collegeIdStr, teacher_id: a.faculty_email, is_active: true }),
-    Session.countDocuments({ college_id: ctx.collegeIdStr, teacher_id: a.faculty_email, ...(a.subject_name ? { subject: a.subject_name } : {}), status: { $nin: ['scheduled', 'ready', 'cancelled'] } }),
-    a.section_id ? AcademicEnrolment.countDocuments({ college_id: ctx.collegeId, section_id: a.section_id, status: 'active' }) : 0,
-    AttendanceDispute.countDocuments({ college_id: ctx.collegeIdStr, subject: a.subject_name || undefined, status: 'pending' }),
+    Timetable.countDocuments({ college_id: targetCollegeIdStr, teacher_email: a.faculty_email, ...(a.subject_name ? { subject: a.subject_name } : {}), is_cancelled: { $ne: true } }),
+    Session.countDocuments({ college_id: targetCollegeIdStr, teacher_id: a.faculty_email, is_active: true }),
+    Session.countDocuments({ college_id: targetCollegeIdStr, teacher_id: a.faculty_email, ...(a.subject_name ? { subject: a.subject_name } : {}), status: { $nin: ['scheduled', 'ready', 'cancelled'] } }),
+    a.section_id ? AcademicEnrolment.countDocuments({ college_id: targetCollegeId, section_id: a.section_id, status: 'active' }) : 0,
+    AttendanceDispute.countDocuments({ college_id: targetCollegeIdStr, ...(a.subject_name ? { subject: a.subject_name } : {}), status: 'pending' }),
   ]);
 
   return {
@@ -447,19 +595,45 @@ async function transitionAssignment(tenant, id, action, body, actor) {
     if (!['draft', 'pending_approval', 'scheduled', 'temporarily_suspended'].includes(a.status)) {
       return { status: 409, body: { detail: `Cannot activate assignment from status "${a.status}".` } };
     }
-    a.status = 'active';
-    a.approved_by = actor.email;
-    a.approved_at = new Date();
-    a.version += 1;
-    await a.save();
-    await syncUserFacultySnapshot(a.faculty_user_id, ctx.collegeId);
+    return withKeyLock(facultyAssignLocks, `${a.college_id}:${a.faculty_user_id}`, async () => {
+      const facCheck = await assertFacultyInTenant({ ...tenant, collegeId: a.college_id.toString() }, a.faculty_user_id.toString());
+      if (!facCheck.ok) return { status: facCheck.status, body: { detail: facCheck.detail } };
+      const faculty = facCheck.faculty;
+      if ((faculty.account_status || 'active') !== 'active') {
+        return { status: 409, body: { detail: 'Cannot activate assignment for a suspended or archived faculty member.' } };
+      }
+      const subDoc = a.subject_id ? await Subject.findById(a.subject_id, 'name code').lean() : null;
+      const check = await validateAssignmentEligibilityAndCapacity({
+        tenant,
+        collegeId: a.college_id,
+        faculty,
+        subjectDoc: subDoc,
+        subjectOfferingId: a.subject_offering_id,
+        sectionId: a.section_id,
+        responsibility: a.responsibility,
+        labGroup: a.lab_group,
+        weeklyHours: Number(a.weekly_hours || (a.theory_hours || 0) + (a.practical_hours || 0)),
+        excludeAssignmentId: a._id,
+        allowExceptionalEligibility: Boolean(body.allow_exceptional_eligibility),
+        overrideWorkloadLimit: Boolean(body.override_workload_limit),
+      });
+      if (!check.ok) return { status: check.status, body: { detail: check.detail } };
+
+      a.status = 'active';
+      a.approved_by = actor.email;
+      a.approved_at = new Date();
+      a.version += 1;
+      await a.save();
+      await syncAssignmentActiveProjections(a);
+      return { status: 200, body: { success: true, assignment: serializeDoc(a) } };
+    });
   } else if (action === 'suspend') {
     if (a.status !== 'active') return { status: 409, body: { detail: 'Only active assignments can be suspended.' } };
     a.status = 'temporarily_suspended';
     a.revocation_reason = String(body.reason || 'Temporarily suspended').slice(0, 300);
     a.version += 1;
     await a.save();
-    await syncUserFacultySnapshot(a.faculty_user_id, ctx.collegeId);
+    await syncUserFacultySnapshot(a.faculty_user_id, a.college_id);
   } else if (action === 'revoke' || action === 'complete') {
     if (!['active', 'scheduled', 'temporarily_suspended', 'pending_approval'].includes(a.status)) {
       return { status: 409, body: { detail: `Cannot ${action} assignment from status "${a.status}".` } };
@@ -469,10 +643,33 @@ async function transitionAssignment(tenant, id, action, body, actor) {
     a.revocation_reason = String(body.reason || `${action}d by administrator`).slice(0, 300);
     a.version += 1;
     await a.save();
-    if (a.section_id && a.responsibility === 'class_coordinator') {
-      await Section.updateOne({ _id: a.section_id, coordinator_email: a.faculty_email }, { $set: { coordinator_email: null } });
+    if (a.subject_offering_id && a.responsibility === 'primary_lecturer') {
+      const remainingPrimary = await FacultyTeachingAssignment.findOne({
+        college_id: a.college_id,
+        subject_offering_id: a.subject_offering_id,
+        responsibility: 'primary_lecturer',
+        status: 'active',
+      }).sort({ effective_start_date: -1, created_at: -1 }).lean();
+      const nextTeacherEmail = remainingPrimary ? remainingPrimary.faculty_email.toLowerCase() : null;
+      await SubjectOffering.updateOne(
+        { _id: a.subject_offering_id, teacher_email: a.faculty_email.toLowerCase() },
+        { $set: { teacher_email: nextTeacherEmail } }
+      );
     }
-    await syncUserFacultySnapshot(a.faculty_user_id, ctx.collegeId);
+    if (a.section_id && a.responsibility === 'class_coordinator') {
+      const remainingCoord = await FacultyTeachingAssignment.findOne({
+        college_id: a.college_id,
+        section_id: a.section_id,
+        responsibility: 'class_coordinator',
+        status: 'active',
+      }).sort({ effective_start_date: -1, created_at: -1 }).lean();
+      const nextCoordEmail = remainingCoord ? remainingCoord.faculty_email.toLowerCase() : null;
+      await Section.updateOne(
+        { _id: a.section_id, coordinator_email: a.faculty_email.toLowerCase() },
+        { $set: { coordinator_email: nextCoordEmail } }
+      );
+    }
+    await syncUserFacultySnapshot(a.faculty_user_id, a.college_id);
 
     await logFacultyAuditAndEvent({
       action: action === 'revoke' ? 'FACULTY_ASSIGNMENT_REVOKED' : 'FACULTY_ASSIGNMENT_COMPLETED',
@@ -480,74 +677,161 @@ async function transitionAssignment(tenant, id, action, body, actor) {
       actorEmail: actor.email,
       actorRole: actor.role,
       ip: actor.ip,
-      collegeId: ctx.collegeIdStr,
+      collegeId: a.college_id.toString(),
       entityId: a._id.toString(),
       details: { faculty_email: a.faculty_email, subject_name: a.subject_name, reason: a.revocation_reason },
       targetEmails: [a.faculty_email],
     });
   } else if (action === 'replace') {
+    if (!['active', 'scheduled'].includes(a.status)) {
+      return { status: 409, body: { detail: `Cannot replace assignment from status "${a.status}". Only active or scheduled assignments can be replaced.` } };
+    }
     if (!body.replacement_faculty_id) return { status: 400, body: { detail: 'replacement_faculty_id is required.' } };
-    const repCheck = await assertFacultyInTenant(tenant, body.replacement_faculty_id);
+    const effDate = body.effective_date ? new Date(body.effective_date) : new Date();
+    if (Number.isNaN(effDate.getTime())) return { status: 400, body: { detail: 'Invalid effective_date.' } };
+    if (effDate > new Date(Date.now() + 60000)) {
+      return { status: 400, body: { detail: 'Future-dated replacement handoff is not supported; supply a current effective_date or revoke separately.' } };
+    }
+    const repCheck = await assertFacultyInTenant({ ...tenant, collegeId: a.college_id.toString() }, body.replacement_faculty_id);
     if (!repCheck.ok) return { status: repCheck.status, body: { detail: repCheck.detail } };
     const repFac = repCheck.faculty;
     if ((repFac.account_status || 'active') !== 'active') return { status: 409, body: { detail: 'Replacement faculty account is not active.' } };
     if (repFac._id.toString() === a.faculty_user_id.toString()) return { status: 400, body: { detail: 'Replacement faculty must differ from current assignee.' } };
 
-    const newAssignRes = await createAssignment(
-      tenant,
-      repFac._id.toString(),
-      {
-        campus_id: a.campus_id,
-        department_id: a.department_id,
-        programme_id: a.programme_id,
-        subject_id: a.subject_id,
-        subject_offering_id: a.subject_offering_id,
-        section_id: a.section_id,
-        term_id: a.term_id,
-        academic_year: a.academic_year,
-        subject_name: a.subject_name,
-        section_name: a.section_name,
-        lab_group: a.lab_group,
-        responsibility: a.responsibility,
-        assignment_type: 'replacement',
-        theory_hours: a.theory_hours,
-        practical_hours: a.practical_hours,
-        weekly_hours: a.weekly_hours,
-        effective_start_date: body.effective_date || new Date(),
-        allow_exceptional_eligibility: Boolean(body.allow_exceptional_eligibility),
-        override_workload_limit: Boolean(body.override_workload_limit),
-        reason: body.reason || `Replacement for ${a.faculty_email}`,
-      },
-      actor
-    );
-    if (newAssignRes.status >= 300) return newAssignRes;
+    const lockKeys = [a.faculty_user_id.toString(), repFac._id.toString()].sort();
+    return withKeyLock(facultyAssignLocks, `${a.college_id}:${lockKeys[0]}`, () =>
+      withKeyLock(facultyAssignLocks, `${a.college_id}:${lockKeys[1]}`, async () => {
+        const subDoc = a.subject_id ? await Subject.findById(a.subject_id, 'name code').lean() : null;
+        let existingSuccessor = await FacultyTeachingAssignment.findOne({
+          college_id: a.college_id,
+          previous_assignment_id: a._id,
+          faculty_user_id: repFac._id,
+          status: { $in: ['active', 'scheduled'] },
+        });
+        if (!existingSuccessor) {
+          const check = await validateAssignmentEligibilityAndCapacity({
+            tenant,
+            collegeId: a.college_id,
+            faculty: repFac,
+            subjectDoc: subDoc,
+            subjectOfferingId: a.subject_offering_id,
+            sectionId: a.section_id,
+            responsibility: a.responsibility,
+            labGroup: a.lab_group,
+            weeklyHours: Number(a.weekly_hours || (a.theory_hours || 0) + (a.practical_hours || 0)),
+            allowExceptionalEligibility: Boolean(body.allow_exceptional_eligibility),
+            overrideWorkloadLimit: Boolean(body.override_workload_limit),
+          });
+          if (!check.ok) return { status: check.status, body: { detail: check.detail } };
+        }
 
-    await FacultyTeachingAssignment.updateOne(
-      { _id: newAssignRes.body.assignment.id },
-      { $set: { previous_assignment_id: a._id, replaced_faculty_email: a.faculty_email } }
-    );
-    a.status = 'replaced';
-    a.effective_end_date = body.effective_date ? new Date(body.effective_date) : new Date();
-    a.revocation_reason = String(body.reason || `Replaced by ${repFac.email}`).slice(0, 300);
-    a.version += 1;
-    await a.save();
-    await syncUserFacultySnapshot(a.faculty_user_id, ctx.collegeId);
+        const isCoord = COORDINATOR_RESPONSIBILITIES.includes(a.responsibility);
+        const successorPayload = {
+          college_id: a.college_id,
+          faculty_user_id: repFac._id,
+          faculty_email: repFac.email.toLowerCase(),
+          campus_id: a.campus_id || null,
+          department_id: a.department_id || null,
+          programme_id: a.programme_id || null,
+          subject_id: a.subject_id || null,
+          subject_offering_id: a.subject_offering_id || null,
+          section_id: a.section_id || null,
+          term_id: a.term_id || null,
+          academic_year: a.academic_year || '2026-2027',
+          subject_name: a.subject_name || '',
+          subject_code: a.subject_code || '',
+          section_name: a.section_name || '',
+          lab_group: String(a.lab_group || '').trim(),
+          responsibility: a.responsibility,
+          assignment_type: 'replacement',
+          theory_hours: a.theory_hours || 0,
+          practical_hours: a.practical_hours || 0,
+          weekly_hours: a.weekly_hours || 0,
+          effective_start_date: effDate,
+          effective_end_date: null,
+          previous_assignment_id: a._id,
+          replaced_faculty_email: a.faculty_email,
+          status: 'active',
+          reason: String(body.reason || `Replacement for ${a.faculty_email}`).slice(0, 300),
+          approved_by: actor.email,
+          approved_at: new Date(),
+          created_by: actor.email,
+        };
 
-    await logFacultyAuditAndEvent({
-      action: 'FACULTY_ASSIGNMENT_REPLACED',
-      domainEvent: DOMAIN_EVENTS.FACULTY_REPLACEMENT_COMPLETED,
-      actorEmail: actor.email,
-      actorRole: actor.role,
-      ip: actor.ip,
-      collegeId: ctx.collegeIdStr,
-      entityId: a._id.toString(),
-      details: { previous_faculty: a.faculty_email, replacement_faculty: repFac.email, subject_name: a.subject_name },
-      targetEmails: [a.faculty_email, repFac.email],
-    });
-    return { status: 200, body: { success: true, replaced_assignment: serializeDoc(a), new_assignment: newAssignRes.body.assignment } };
+        let successor;
+        const txRes = await runWithOptionalTransaction(async (session) => {
+          const [createdDoc] = await FacultyTeachingAssignment.create([successorPayload], { session });
+          a.status = 'replaced';
+          a.effective_end_date = effDate;
+          a.revocation_reason = String(body.reason || `Replaced by ${repFac.email}`).slice(0, 300);
+          a.version += 1;
+          await a.save({ session });
+          await syncAssignmentActiveProjections(createdDoc, { session });
+          await syncUserFacultySnapshot(a.faculty_user_id, a.college_id, { session });
+          return createdDoc;
+        });
+
+        if (txRes.usedTransaction) {
+          successor = txRes.result;
+        } else {
+          successor = existingSuccessor || await FacultyTeachingAssignment.create(successorPayload);
+          const serializedId = serializeDoc(successor)?.id;
+          if (!serializedId || String(successor.previous_assignment_id) !== String(a._id)) {
+            const linkRes = await FacultyTeachingAssignment.updateOne(
+              { _id: successor._id },
+              { $set: { previous_assignment_id: a._id, replaced_faculty_email: a.faculty_email } }
+            );
+            if (!linkRes || linkRes.matchedCount !== 1) {
+              return { status: 500, body: { detail: 'Failed to link replacement assignment before retiring incumbent.' } };
+            }
+            successor = await FacultyTeachingAssignment.findById(successor._id);
+          }
+          a.status = 'replaced';
+          a.effective_end_date = effDate;
+          a.revocation_reason = String(body.reason || `Replaced by ${repFac.email}`).slice(0, 300);
+          a.version += 1;
+          await a.save();
+          await syncAssignmentActiveProjections(successor);
+          await syncUserFacultySnapshot(a.faculty_user_id, a.college_id);
+        }
+
+        await logFacultyAuditAndEvent({
+          action: isCoord ? 'FACULTY_COORDINATOR_ASSIGNED' : 'FACULTY_TEACHING_ASSIGNED',
+          domainEvent: isCoord ? DOMAIN_EVENTS.FACULTY_COORDINATOR_ASSIGNED : DOMAIN_EVENTS.FACULTY_ASSIGNMENT_ACTIVATED,
+          actorEmail: actor.email,
+          actorRole: actor.role,
+          ip: actor.ip,
+          collegeId: a.college_id.toString(),
+          entityId: successor._id.toString(),
+          details: {
+            faculty_email: repFac.email,
+            subject_name: successor.subject_name,
+            section_name: successor.section_name,
+            responsibility: successor.responsibility,
+            status: successor.status,
+          },
+          targetEmails: [repFac.email],
+        });
+        await logFacultyAuditAndEvent({
+          action: 'FACULTY_ASSIGNMENT_REPLACED',
+          domainEvent: DOMAIN_EVENTS.FACULTY_REPLACEMENT_COMPLETED,
+          actorEmail: actor.email,
+          actorRole: actor.role,
+          ip: actor.ip,
+          collegeId: a.college_id.toString(),
+          entityId: a._id.toString(),
+          details: { previous_faculty: a.faculty_email, replacement_faculty: repFac.email, subject_name: a.subject_name },
+          targetEmails: [a.faculty_email, repFac.email],
+        });
+        return { status: 200, body: { success: true, replaced_assignment: serializeDoc(a), new_assignment: serializeDoc(successor) } };
+      })
+    );
   } else if (action === 'archive') {
     if (['active', 'scheduled'].includes(a.status)) {
       return { status: 409, body: { detail: 'Revoke or complete active/scheduled assignment before archiving.' } };
+    }
+    if (a.status !== 'archived') {
+      a.pre_archive_status = a.status;
     }
     a.status = 'archived';
     a.archived_at = new Date();
@@ -555,11 +839,47 @@ async function transitionAssignment(tenant, id, action, body, actor) {
     await a.save();
   } else if (action === 'restore') {
     if (a.status !== 'archived') return { status: 409, body: { detail: 'Only archived assignments can be restored.' } };
-    a.status = a.effective_end_date ? 'completed' : 'active';
+    const targetStatus = a.pre_archive_status || (a.effective_end_date ? 'completed' : 'active');
+    if (targetStatus === 'active') {
+      return withKeyLock(facultyAssignLocks, `${a.college_id}:${a.faculty_user_id}`, async () => {
+        const facCheck = await assertFacultyInTenant({ ...tenant, collegeId: a.college_id.toString() }, a.faculty_user_id.toString());
+        if (!facCheck.ok) return { status: facCheck.status, body: { detail: facCheck.detail } };
+        const faculty = facCheck.faculty;
+        if ((faculty.account_status || 'active') !== 'active') {
+          return { status: 409, body: { detail: 'Cannot restore assignment to active for a suspended or archived faculty member.' } };
+        }
+        const subDoc = a.subject_id ? await Subject.findById(a.subject_id, 'name code').lean() : null;
+        const check = await validateAssignmentEligibilityAndCapacity({
+          tenant,
+          collegeId: a.college_id,
+          faculty,
+          subjectDoc: subDoc,
+          subjectOfferingId: a.subject_offering_id,
+          sectionId: a.section_id,
+          responsibility: a.responsibility,
+          labGroup: a.lab_group,
+          weeklyHours: Number(a.weekly_hours || (a.theory_hours || 0) + (a.practical_hours || 0)),
+          excludeAssignmentId: a._id,
+          allowExceptionalEligibility: Boolean(body.allow_exceptional_eligibility),
+          overrideWorkloadLimit: Boolean(body.override_workload_limit),
+        });
+        if (!check.ok) return { status: check.status, body: { detail: check.detail } };
+
+        a.status = 'active';
+        a.archived_at = null;
+        a.archived_by = null;
+        a.pre_archive_status = null;
+        a.version += 1;
+        await a.save();
+        await syncAssignmentActiveProjections(a);
+        return { status: 200, body: { success: true, assignment: serializeDoc(a) } };
+      });
+    }
+    a.status = targetStatus;
     a.archived_at = null;
     a.archived_by = null;
+    a.pre_archive_status = null;
     await a.save();
-    if (a.status === 'active') await syncUserFacultySnapshot(a.faculty_user_id, ctx.collegeId);
   } else {
     return { status: 400, body: { detail: `Unsupported assignment action "${action}".` } };
   }
@@ -574,13 +894,17 @@ async function deleteAssignment(tenant, id, actor) {
   if (!deps.body.safe_to_delete) {
     return { status: 409, body: { detail: 'Only unused draft assignments without conducted sessions can be deleted. Archive instead.', dependencies: deps.body.dependencies } };
   }
-  await FacultyTeachingAssignment.deleteOne({ _id: id });
+  const existing = await FacultyTeachingAssignment.findById(id, 'college_id').lean();
+  const delRes = await FacultyTeachingAssignment.deleteOne({ _id: id, status: 'draft' });
+  if (!delRes || delRes.deletedCount !== 1) {
+    return { status: 409, body: { detail: 'Draft assignment could not be deleted because its status changed or it was already removed.' } };
+  }
   await logFacultyAuditAndEvent({
     action: 'FACULTY_ASSIGNMENT_DRAFT_DELETED',
     actorEmail: actor.email,
     actorRole: actor.role,
     ip: actor.ip,
-    collegeId: tenant.collegeId,
+    collegeId: existing?.college_id ? existing.college_id.toString() : tenant.collegeId,
     entityId: id,
   });
   return { status: 200, body: { success: true } };
@@ -589,9 +913,14 @@ async function deleteAssignment(tenant, id, actor) {
 async function bulkCreateAssignments(tenant, body, actor) {
   const { items = [] } = body || {};
   if (!Array.isArray(items) || items.length === 0) return { status: 400, body: { detail: 'items array is required.' } };
+  if (items.length > 100) return { status: 400, body: { detail: 'Maximum 100 items allowed per bulk assignment request.' } };
   const succeeded = [];
   const failed = [];
-  for (const item of items.slice(0, 100)) {
+  for (const item of items) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      failed.push({ item, reason: 'Each item must be a valid assignment object.' });
+      continue;
+    }
     const out = await createAssignment(tenant, item.faculty_user_id, item, actor);
     if (out.status < 300) succeeded.push(out.body.assignment);
     else failed.push({ item, reason: out.body.detail });

@@ -26,6 +26,10 @@ const SessionSchema = new mongoose.Schema({
   duration: { type: String, default: "1 Hour" },
   duration_minutes: { type: Number, default: 60 },
   extended_minutes: { type: Number, default: 0 },
+  timetable_version_id: { type: mongoose.Schema.Types.ObjectId, ref: 'TimetableVersion', default: null },
+  occurrence_id: { type: mongoose.Schema.Types.ObjectId, ref: 'ScheduledOccurrence', default: null },
+  is_makeup: { type: Boolean, default: false },
+  original_cancelled_occurrence_id: { type: mongoose.Schema.Types.ObjectId, ref: 'ScheduledOccurrence', default: null },
   scheduled_start: { type: Date },
   start_time: {
     type: Date,

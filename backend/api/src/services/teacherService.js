@@ -119,10 +119,10 @@ async function resolveTeacherContext(teacherEmail) {
     resolveCanonicalCollegeId(teacher),
     getInstitutionPolicy(teacher),
     Timetable.find({
-      $or: [
-        { teacher_email: cleanEmail },
-        { user_id: cleanEmail.toUpperCase() },
-      ],
+        $and: [
+          { $or: [{ status: 'published' }, { status: { $exists: false } }, { status: null }, { status: '' }] },
+          { $or: [{ teacher_email: cleanEmail }, { user_id: cleanEmail.toUpperCase() }] },
+        ],
     }).lean(),
     Session.find({ teacher_id: cleanEmail })
       .sort({ start_time: -1 })
@@ -336,7 +336,11 @@ async function getTeacherDashboard(teacherEmail) {
       })
       : Promise.resolve(0),
     Notification.countDocuments({ user_id: cleanEmail, is_read: { $ne: true } }),
-    cache.getOrLoad('academic:holidays:all', () => Holiday.find().sort({ date: 1 }).lean(), 60 * 1000),
+    cache.getOrLoad(
+      cache.tenantKey(canonicalCollegeId || 'global', 'holidays_all'),
+      () => Holiday.find(canonicalCollegeId ? { $or: [{ college_id: canonicalCollegeId }, { college_id: null }, { college_id: { $exists: false } }] } : { college_id: null }).sort({ date: 1 }).lean(),
+      60 * 1000
+    ),
   ]);
 
   const activeSessions = teacherSessions.filter((s) => s.is_active && ['active', 'resumed', 'paused'].includes(getEffectiveSessionStatus(s)));

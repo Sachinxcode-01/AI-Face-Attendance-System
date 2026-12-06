@@ -29,6 +29,12 @@ const connectDB = async () => {
       connectTimeoutMS: CONNECT_TIMEOUT_MS,
       socketTimeoutMS: SOCKET_TIMEOUT_MS,
     });
+    const FacultyDepartmentAssignment = require('../models/FacultyDepartmentAssignment');
+    const FacultySubjectEligibility = require('../models/FacultySubjectEligibility');
+    await Promise.all([
+      FacultyDepartmentAssignment.createIndexes(),
+      FacultySubjectEligibility.createIndexes(),
+    ]);
     console.log("✅ MongoDB connected successfully to database:", mongoose.connection.name);
     isConnecting = false;
   } catch (error) {

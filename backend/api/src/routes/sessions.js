@@ -123,6 +123,23 @@ router.post('/start', authenticate, requireRole(['teacher', 'admin', 'super_admi
     const effectiveStart = isActive ? now : undefined;
     const expiresAt = isActive ? new Date(now.getTime() + durationMinutes * 60000) : undefined;
     const canonicalCollegeId = await resolveCanonicalCollegeId(teacherUser);
+    let occurrenceDoc = null;
+    if (req.body.occurrence_id && mongoose.Types.ObjectId.isValid(req.body.occurrence_id)) {
+      const ScheduledOccurrence = require('../models/ScheduledOccurrence');
+      occurrenceDoc = await ScheduledOccurrence.findById(req.body.occurrence_id);
+      if (!occurrenceDoc) {
+        return res.status(404).json({ detail: 'Referenced scheduled occurrence not found.' });
+      }
+      if (['cancelled', 'holiday_skipped'].includes(occurrenceDoc.status)) {
+        return res.status(409).json({ detail: `Cannot initiate attendance session for a ${occurrenceDoc.status} lecture.` });
+      }
+      if (occurrenceDoc.linked_session_id && !occurrenceDoc.is_makeup && !req.body.is_makeup) {
+        const prevSess = await Session.findById(occurrenceDoc.linked_session_id, 'status is_active').lean();
+        if (prevSess && prevSess.status !== 'cancelled') {
+          return res.status(409).json({ detail: 'An attendance session has already been initiated for this scheduled occurrence.' });
+        }
+      }
+    }
 
     const sessionId = new mongoose.Types.ObjectId();
     const qrCode = crypto.randomBytes(32).toString('hex');
@@ -138,6 +155,10 @@ router.post('/start', authenticate, requireRole(['teacher', 'admin', 'super_admi
       semester,
       academic_year: teacherUser.academic_year || undefined,
       room,
+      timetable_version_id: occurrenceDoc?.timetable_version_id || undefined,
+      occurrence_id: occurrenceDoc?._id || undefined,
+      is_makeup: Boolean(req.body.is_makeup || occurrenceDoc?.is_makeup),
+      original_cancelled_occurrence_id: occurrenceDoc?.original_cancelled_occurrence_id || undefined,
       duration: durationMinutes === 60 ? "1 Hour" : `${durationMinutes} min`,
       duration_minutes: durationMinutes,
       scheduled_start: requestedStatus !== 'active' ? (scheduledStart || now) : undefined,
@@ -192,9 +213,14 @@ router.post('/start', authenticate, requireRole(['teacher', 'admin', 'super_admi
       role: req.userRole,
       action: isActive ? 'SESSION_STARTED' : 'SESSION_CREATED',
       target_resource: `session:${sessionId.toString()}`,
-      details: { subject, room, status: requestedStatus, duration_minutes: durationMinutes },
+      details: { subject, room, status: requestedStatus, duration_minutes: durationMinutes, occurrence_id: occurrenceDoc?._id?.toString() || null },
       ip_address: req.ip || req.headers['x-forwarded-for'] || '127.0.0.1'
     }).catch(() => { });
+
+    if (occurrenceDoc) {
+      occurrenceDoc.linked_session_id = sessionId;
+      await occurrenceDoc.save().catch(() => { });
+    }
 
     // Notify only students scoped to this canonical institution when active
     if (isActive && canonicalCollegeId) {
@@ -272,70 +298,70 @@ router.post('/:sessionId/qr-regenerate', authenticate, requireRole(['teacher', '
     }
     const session = await Session.findById(sessionId).lean();
     if (!session) return res.status(404).json({ detail: 'Session not found.' });
-      const callerRole = req.userRole.toLowerCase();
-      if (callerRole === 'admin') {
-        const tenant = await resolveAdminTenant(req);
-        if (!isSameTenant(tenant, { college_id: session.college_id })) {
-          return res.status(403).json({ detail: 'Forbidden: cross-institution QR regeneration denied.' });
-        }
-      } else if (callerRole !== 'super_admin' && session.teacher_id.toLowerCase() !== req.userEmail.toLowerCase()) {
-        return res.status(403).json({ detail: 'You can only regenerate QR codes for your own session.' });
+    const callerRole = req.userRole.toLowerCase();
+    if (callerRole === 'admin') {
+      const tenant = await resolveAdminTenant(req);
+      if (!isSameTenant(tenant, { college_id: session.college_id })) {
+        return res.status(403).json({ detail: 'Forbidden: cross-institution QR regeneration denied.' });
       }
-      if (!sessionSupportsQr(session)) {
-        return res.status(403).json({ detail: 'QR attendance is disabled for this session.' });
-      }
-      if (!isSessionAcceptingQr(session)) {
-        return res.status(409).json({ detail: 'Session must be active or resumed to regenerate QR tokens.' });
-      }
-
-      const observedEpoch = Number(session.qr_epoch || 1);
-      const nextEpoch = observedEpoch + 1;
-      const nextSecret = crypto.randomBytes(32).toString('hex');
-      const setFields = { qr_epoch: nextEpoch, qr_code: nextSecret };
-      if (req.body?.rotation_seconds !== undefined) {
-        const rot = parseInt(req.body.rotation_seconds, 10);
-        if (Number.isFinite(rot) && rot >= 5 && rot <= 120) {
-          setFields.qr_rotation_seconds = rot;
-        }
-      }
-
-      const updated = await Session.findOneAndUpdate(
-        {
-          _id: sessionId,
-          is_active: true,
-          ...(session.qr_epoch != null
-            ? { qr_epoch: session.qr_epoch }
-            : { $or: [{ qr_epoch: { $exists: false } }, { qr_epoch: null }, { qr_epoch: 1 }] }),
-          $or: [
-            { status: { $in: ['active', 'resumed'] } },
-            { status: { $exists: false } },
-            { status: null },
-          ],
-        },
-        { $set: setFields },
-        { new: true }
-      ).lean();
-
-      if (!updated) {
-        return res.status(409).json({ detail: 'Concurrent QR regeneration conflict or session is no longer active. Please retry.' });
-      }
-
-      await AttendanceAuditLog.create({
-        actor_email: req.userEmail,
-        college_id: updated.college_id,
-        role: req.userRole,
-        action: 'QR_REGENERATED',
-        target_resource: `session:${sessionId}`,
-        details: { qr_epoch: updated.qr_epoch, rotation_seconds: updated.qr_rotation_seconds },
-        ip_address: req.ip || req.headers['x-forwarded-for'] || '127.0.0.1'
-      }).catch(() => { });
-
-      res.setHeader('Cache-Control', 'no-store');
-      return res.json(issueAttendanceQrToken(updated));
-    } catch (error) {
-      reportInternalError(res, error, 'Sessions:QRRegenerate');
+    } else if (callerRole !== 'super_admin' && session.teacher_id.toLowerCase() !== req.userEmail.toLowerCase()) {
+      return res.status(403).json({ detail: 'You can only regenerate QR codes for your own session.' });
     }
-  });
+    if (!sessionSupportsQr(session)) {
+      return res.status(403).json({ detail: 'QR attendance is disabled for this session.' });
+    }
+    if (!isSessionAcceptingQr(session)) {
+      return res.status(409).json({ detail: 'Session must be active or resumed to regenerate QR tokens.' });
+    }
+
+    const observedEpoch = Number(session.qr_epoch || 1);
+    const nextEpoch = observedEpoch + 1;
+    const nextSecret = crypto.randomBytes(32).toString('hex');
+    const setFields = { qr_epoch: nextEpoch, qr_code: nextSecret };
+    if (req.body?.rotation_seconds !== undefined) {
+      const rot = parseInt(req.body.rotation_seconds, 10);
+      if (Number.isFinite(rot) && rot >= 5 && rot <= 120) {
+        setFields.qr_rotation_seconds = rot;
+      }
+    }
+
+    const updated = await Session.findOneAndUpdate(
+      {
+        _id: sessionId,
+        is_active: true,
+        ...(session.qr_epoch != null
+          ? { qr_epoch: session.qr_epoch }
+          : { $or: [{ qr_epoch: { $exists: false } }, { qr_epoch: null }, { qr_epoch: 1 }] }),
+        $or: [
+          { status: { $in: ['active', 'resumed'] } },
+          { status: { $exists: false } },
+          { status: null },
+        ],
+      },
+      { $set: setFields },
+      { new: true }
+    ).lean();
+
+    if (!updated) {
+      return res.status(409).json({ detail: 'Concurrent QR regeneration conflict or session is no longer active. Please retry.' });
+    }
+
+    await AttendanceAuditLog.create({
+      actor_email: req.userEmail,
+      college_id: updated.college_id,
+      role: req.userRole,
+      action: 'QR_REGENERATED',
+      target_resource: `session:${sessionId}`,
+      details: { qr_epoch: updated.qr_epoch, rotation_seconds: updated.qr_rotation_seconds },
+      ip_address: req.ip || req.headers['x-forwarded-for'] || '127.0.0.1'
+    }).catch(() => { });
+
+    res.setHeader('Cache-Control', 'no-store');
+    return res.json(issueAttendanceQrToken(updated));
+  } catch (error) {
+    reportInternalError(res, error, 'Sessions:QRRegenerate');
+  }
+});
 
 router.get('/:sessionId/qr-token', authenticate, requireRole(['teacher', 'admin', 'super_admin']), async (req, res) => {
   try {
@@ -346,36 +372,36 @@ router.get('/:sessionId/qr-token', authenticate, requireRole(['teacher', 'admin'
 
     const session = await Session.findOne({ _id: sessionId, is_active: true }).lean();
     if (!session) return res.status(404).json({ detail: 'Active session not found.' });
-      const callerRole = req.userRole.toLowerCase();
-      if (callerRole === 'admin') {
-        const tenant = await resolveAdminTenant(req);
-        if (!isSameTenant(tenant, { college_id: session.college_id })) {
-          return res.status(403).json({ detail: 'Forbidden: cross-institution QR token access denied.' });
-        }
-      } else if (callerRole !== 'super_admin' && session.teacher_id.toLowerCase() !== req.userEmail.toLowerCase()) {
-        return res.status(403).json({ detail: 'You can only generate QR codes for your own session.' });
+    const callerRole = req.userRole.toLowerCase();
+    if (callerRole === 'admin') {
+      const tenant = await resolveAdminTenant(req);
+      if (!isSameTenant(tenant, { college_id: session.college_id })) {
+        return res.status(403).json({ detail: 'Forbidden: cross-institution QR token access denied.' });
       }
-      if (!sessionSupportsQr(session)) {
-        return res.status(403).json({ detail: 'QR attendance is disabled for this session.' });
-      }
-      if (!isSessionAcceptingQr(session)) {
-        return res.status(409).json({ detail: `QR tokens cannot be issued while session is ${getEffectiveSessionStatus(session)}.` });
-      }
-      if (!/^[a-f0-9]{64}$/i.test(session.qr_code || '')) {
-        return res.status(409).json({ detail: 'Restart this session to enable secure QR codes.' });
-      }
-
-      res.setHeader('Cache-Control', 'no-store');
-      res.json({
-        ...issueAttendanceQrToken(session),
-        remaining_seconds: computeRemainingSeconds(session),
-        status: getEffectiveSessionStatus(session),
-      });
-    } catch (error) {
-      console.error('[Sessions] QR token error:', error);
-      res.status(500).json({ detail: 'Unable to generate attendance QR code.' });
+    } else if (callerRole !== 'super_admin' && session.teacher_id.toLowerCase() !== req.userEmail.toLowerCase()) {
+      return res.status(403).json({ detail: 'You can only generate QR codes for your own session.' });
     }
-  });
+    if (!sessionSupportsQr(session)) {
+      return res.status(403).json({ detail: 'QR attendance is disabled for this session.' });
+    }
+    if (!isSessionAcceptingQr(session)) {
+      return res.status(409).json({ detail: `QR tokens cannot be issued while session is ${getEffectiveSessionStatus(session)}.` });
+    }
+    if (!/^[a-f0-9]{64}$/i.test(session.qr_code || '')) {
+      return res.status(409).json({ detail: 'Restart this session to enable secure QR codes.' });
+    }
+
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      ...issueAttendanceQrToken(session),
+      remaining_seconds: computeRemainingSeconds(session),
+      status: getEffectiveSessionStatus(session),
+    });
+  } catch (error) {
+    console.error('[Sessions] QR token error:', error);
+    res.status(500).json({ detail: 'Unable to generate attendance QR code.' });
+  }
+});
 
 // GET /sessions/active - Get currently active attendance session scoped to user's institution / ownership
 router.get('/active', authenticate, async (req, res) => {

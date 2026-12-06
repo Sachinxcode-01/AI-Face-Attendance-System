@@ -1,6 +1,6 @@
 # FACULTY ENGINE API INVENTORY
 
-**Sub-Router Source:** [index.js](file:///c:/Users/kalin/OneDrive/Documents/Projects/SmartFace-attendance/backend/api/src/api/v1/admin/faculty/index.js)  
+**Sub-Router Source:** [index.js](../../../../backend/api/src/api/v1/admin/faculty/index.js)  
 **Mount Prefixes:** `/api/v1/admin/faculty/*`, `/management/faculty/*`, `/api/management/faculty/*`.
 
 | Method & Path | Purpose | Required Permission |
@@ -20,7 +20,7 @@
 | `POST /eligibility/:id/remove` | End subject eligibility record | `faculty:subjects:manage-eligibility` |
 | `GET /assignments` | Paginated & filtered teaching/coordinator assignments | `faculty:read` |
 | `POST /:id/assignments` | Create teaching, lab, coordinator, temporary, or replacement assignment | `faculty:coordinators:assign` (coordinators) or `faculty:assignments:create` |
-| `POST /assignments/bulk` | Partial-failure tolerant bulk assignment allocation (max 100/call) | `faculty:assignments:create` |
+| `POST /assignments/bulk` | Partial-failure tolerant bulk assignment allocation (max 100/call) | `faculty:assignments:create` (plus `faculty:coordinators:assign` when coordinator rows are included) |
 | `GET /assignments/:id/dependencies` | Inspect timetable slots, live/conducted sessions, enrolled students, disputes, `safe_to_delete` | `faculty:read` |
 | `POST /assignments/:id/:action` | `activate`, `suspend`, `revoke`, `complete`, `replace`, `archive`, `restore` | Action-specific (`revoke`, `archive`, `approve`, `update`) |
 | `DELETE /assignments/:id` | Delete only unused `draft` assignments with zero sessions | `faculty:assignments:archive` |

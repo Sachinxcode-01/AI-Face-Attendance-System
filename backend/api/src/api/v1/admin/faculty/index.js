@@ -87,7 +87,7 @@ router.post('/:id/departments', async (req, res) => {
   try {
     const roleType = req.body?.role_type || 'member';
     const needed = ['hod', 'acting_hod'].includes(roleType) ? PERMISSIONS.FACULTY_HOD_ASSIGN : PERMISSIONS.FACULTY_DEPARTMENTS_ASSIGN;
-    return requirePermission(needed)(req, res, async () => {
+    return await requirePermission(needed)(req, res, async () => {
       const out = await facultyModule.assignDepartment(await resolveAdminTenant(req), req.params.id, req.body || {}, actorCtx(req));
       res.status(out.status).json(out.body);
     });
@@ -137,7 +137,7 @@ router.post('/:id/assignments', async (req, res) => {
     const needed = ['class_coordinator', 'assistant_coordinator', 'academic_coordinator'].includes(resp)
       ? PERMISSIONS.FACULTY_COORDINATORS_ASSIGN
       : PERMISSIONS.FACULTY_ASSIGNMENTS_CREATE;
-    return requirePermission(needed)(req, res, async () => {
+    return await requirePermission(needed)(req, res, async () => {
       const out = await facultyModule.createAssignment(await resolveAdminTenant(req), req.params.id, req.body || {}, actorCtx(req));
       res.status(out.status).json(out.body);
     });
@@ -146,6 +146,14 @@ router.post('/:id/assignments', async (req, res) => {
 
 router.post('/assignments/bulk', requirePermission(PERMISSIONS.FACULTY_ASSIGNMENTS_CREATE), async (req, res) => {
   try {
+    const items = Array.isArray(req.body?.items) ? req.body.items : [];
+    const hasCoordinatorRow = items.some((it) => it && typeof it === 'object' && ['class_coordinator', 'assistant_coordinator', 'academic_coordinator'].includes(it.responsibility));
+    if (hasCoordinatorRow) {
+      return await requirePermission(PERMISSIONS.FACULTY_COORDINATORS_ASSIGN)(req, res, async () => {
+        const out = await facultyModule.bulkCreateAssignments(await resolveAdminTenant(req), req.body || {}, actorCtx(req));
+        res.status(out.status).json(out.body);
+      });
+    }
     const out = await facultyModule.bulkCreateAssignments(await resolveAdminTenant(req), req.body || {}, actorCtx(req));
     res.status(out.status).json(out.body);
   } catch (err) { reportInternalError(res, err, 'Faculty:BulkAssign'); }
@@ -165,7 +173,7 @@ router.post('/assignments/:id/:action', async (req, res) => {
       : act === 'archive' || act === 'restore' ? PERMISSIONS.FACULTY_ASSIGNMENTS_ARCHIVE
       : act === 'activate' || act === 'replace' ? PERMISSIONS.FACULTY_ASSIGNMENTS_APPROVE
       : PERMISSIONS.FACULTY_ASSIGNMENTS_UPDATE;
-    return requirePermission(needed)(req, res, async () => {
+    return await requirePermission(needed)(req, res, async () => {
       const out = await facultyModule.transitionAssignment(await resolveAdminTenant(req), req.params.id, act, req.body || {}, actorCtx(req));
       res.status(out.status).json(out.body);
     });
@@ -205,7 +213,7 @@ router.post('/substitutions/:id/:action', async (req, res) => {
   try {
     const act = req.params.action;
     const needed = act === 'cancel' || act === 'reject' ? PERMISSIONS.FACULTY_SUBSTITUTIONS_CANCEL : PERMISSIONS.FACULTY_SUBSTITUTIONS_APPROVE;
-    return requirePermission(needed)(req, res, async () => {
+    return await requirePermission(needed)(req, res, async () => {
       const out = await facultyModule.transitionSubstitution(await resolveAdminTenant(req), req.params.id, act, req.body || {}, actorCtx(req));
       res.status(out.status).json(out.body);
     });

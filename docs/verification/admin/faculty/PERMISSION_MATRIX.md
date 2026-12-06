@@ -1,6 +1,6 @@
 # FACULTY ENGINE RBAC PERMISSION MATRIX
 
-**Authority Definition:** [rbac.js](file:///c:/Users/kalin/OneDrive/Documents/Projects/SmartFace-attendance/backend/api/src/shared/security/rbac.js) (`PERMISSIONS` & `ROLE_PERMISSIONS`) + `READ_ROLES` router gate (`['admin', 'super_admin', 'principal', 'management', 'hod']`).
+**Authority Definition:** [rbac.js](../../../../backend/api/src/shared/security/rbac.js) (`PERMISSIONS` & `ROLE_PERMISSIONS`) + `READ_ROLES` router gate (`['admin', 'super_admin', 'principal', 'management', 'hod']`).
 
 ---
 

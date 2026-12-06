@@ -18,14 +18,27 @@ export function FacultyHistoryModal({ facultyId, onClose }: Props) {
   useEffect(() => {
     if (!facultyId) {
       setData(null);
+      setError('');
+      setLoading(false);
       return;
     }
+    let active = true;
+    setData(null);
     setLoading(true);
     setError('');
     facultyApi.history(facultyId)
-      .then((res) => setData(res))
-      .catch((err) => setError(err?.message || 'Failed to load faculty workload & timeline.'))
-      .finally(() => setLoading(false));
+      .then((res) => {
+        if (active) setData(res);
+      })
+      .catch((err) => {
+        if (active) setError(err?.message || 'Failed to load faculty workload & timeline.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [facultyId]);
 
   return (

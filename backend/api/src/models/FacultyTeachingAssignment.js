@@ -60,6 +60,7 @@ const facultyTeachingAssignmentSchema = new mongoose.Schema({
   approved_at: { type: Date, default: null },
   archived_at: { type: Date, default: null },
   archived_by: { type: String, default: null },
+  pre_archive_status: { type: String, default: null },
   created_by: { type: String, default: null },
   version: { type: Number, default: 1 },
 }, {
