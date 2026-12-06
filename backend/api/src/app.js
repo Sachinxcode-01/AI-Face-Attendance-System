@@ -19,6 +19,7 @@ const { cacheJson } = require('./infrastructure/cache');
 const { register } = require('./infrastructure/monitoring');
 
 const app = express();
+app.set('trust proxy', 1);
 app.disable('x-powered-by');
 
 app.use(requestIdMiddleware);
