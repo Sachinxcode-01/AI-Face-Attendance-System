@@ -4,11 +4,14 @@ from pathlib import Path
 
 # Base Paths
 def _find_project_root() -> Path:
+    env_root = os.getenv("PROJECT_ROOT", "").strip()
+    if env_root:
+        return Path(env_root).resolve()
     p = Path(__file__).resolve()
     for parent in p.parents:
         if (parent / "core" / "attendance_system.py").exists():
             return parent
-    return Path(__file__).resolve().parents[3]
+    return p.parents[min(3, len(p.parents) - 1)]
 
 
 BASE_DIR = _find_project_root()
