@@ -7,10 +7,12 @@ const cache = require('./infrastructure/cache');
 const queueManager = require('./infrastructure/queues');
 const { createWebSocketGateway } = require('./infrastructure/websocket/websocket.server');
 const { initScheduledJobs } = require('./jobs');
+const { startKeepAlive } = require('./jobs/keepAlive');
 
 function startServer(app) {
   connectDB();
   initScheduledJobs();
+  const keepAlive = startKeepAlive();
 
   const server = http.createServer(app);
   server.requestTimeout = appConfig.timeouts.requestMs;
@@ -29,6 +31,7 @@ function startServer(app) {
     if (shuttingDown) return;
     shuttingDown = true;
     console.log(`\n🛑 Received ${signal}. Initiating graceful shutdown...`);
+    keepAlive.stop();
 
     wss.close(() => {
       console.log('✅ WebSocket server closed.');
