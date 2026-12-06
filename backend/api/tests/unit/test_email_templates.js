@@ -1,4 +1,5 @@
 const assert = require('assert');
+const dns = require('dns');
 const dotenv = require('dotenv');
 const path = require('path');
 
@@ -145,6 +146,60 @@ async function runTests() {
     assert.strictEqual(gmailRes.messageId, 'gmail_msg_123');
     assert.strictEqual(tokenCalls, 1);
     assert.strictEqual(gmailCalls, 1);
+    console.log("✅ Passed");
+
+    // 10. SMTP transporter timeout defaults, env overrides, and IPv4-only DNS lookup
+    console.log("➡️ Testing SMTP transporter timeouts and IPv4 lookup...");
+    const prevSmtpEnv = {
+      SMTP_HOST: process.env.SMTP_HOST,
+      SMTP_GREETING_TIMEOUT_MS: process.env.SMTP_GREETING_TIMEOUT_MS,
+      SMTP_SOCKET_TIMEOUT_MS: process.env.SMTP_SOCKET_TIMEOUT_MS,
+    };
+    const originalDnsLookup = dns.lookup;
+    try {
+      delete process.env.SMTP_GREETING_TIMEOUT_MS;
+      delete process.env.SMTP_SOCKET_TIMEOUT_MS;
+      process.env.SMTP_HOST = 'smtp.example.test';
+
+      const defaultTransport = EmailService.getSmtpTransporter();
+      assert.strictEqual(defaultTransport.options.greetingTimeout, 30000);
+      assert.strictEqual(defaultTransport.options.socketTimeout, 15000);
+
+      process.env.SMTP_GREETING_TIMEOUT_MS = '0';
+      process.env.SMTP_SOCKET_TIMEOUT_MS = 'not-a-number';
+      const invalidFallbackTransport = EmailService.getSmtpTransporter();
+      assert.strictEqual(invalidFallbackTransport.options.greetingTimeout, 30000);
+      assert.strictEqual(invalidFallbackTransport.options.socketTimeout, 15000);
+
+      process.env.SMTP_GREETING_TIMEOUT_MS = '45000';
+      process.env.SMTP_SOCKET_TIMEOUT_MS = '60000';
+      const customTransport = EmailService.getSmtpTransporter();
+      assert.strictEqual(customTransport.options.greetingTimeout, 45000);
+      assert.strictEqual(customTransport.options.socketTimeout, 60000);
+
+      let lookupArgs = null;
+      dns.lookup = (hostname, opts, cb) => {
+        lookupArgs = { hostname, opts };
+        cb(null, '203.0.113.25', 4);
+      };
+      const socketOpts = { host: 'smtp.example.test', port: 587 };
+      await new Promise((resolve, reject) => {
+        customTransport.transporter.getSocket(socketOpts, (err, res) => {
+          if (err) return reject(err);
+          assert.strictEqual(res, false);
+          resolve();
+        });
+      });
+      assert.deepStrictEqual(lookupArgs, { hostname: 'smtp.example.test', opts: { family: 4 } });
+      assert.strictEqual(socketOpts.host, '203.0.113.25');
+      assert.strictEqual(socketOpts.servername, 'smtp.example.test');
+    } finally {
+      dns.lookup = originalDnsLookup;
+      for (const [k, v] of Object.entries(prevSmtpEnv)) {
+        if (v === undefined) delete process.env[k];
+        else process.env[k] = v;
+      }
+    }
     console.log("✅ Passed");
 
   } finally {

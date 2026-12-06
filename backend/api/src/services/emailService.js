@@ -1,3 +1,5 @@
+const dns = require('dns');
+const net = require('net');
 const dotenv = require('dotenv');
 const path = require('path');
 const nodemailer = require('nodemailer');
@@ -62,6 +64,12 @@ async function getGmailAccessToken({ clientId, clientSecret, refreshToken }) {
   return data.access_token;
 }
 
+function parsePositiveTimeoutMs(raw, fallback) {
+  if (raw === undefined || raw === null || String(raw).trim() === '') return fallback;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : fallback;
+}
+
 class EmailService {
   static getClient() {
     const { BrevoClient } = require('@getbrevo/brevo');
@@ -73,15 +81,34 @@ class EmailService {
     const port = Number(process.env.SMTP_PORT || 587);
     const user = process.env.SMTP_USER || process.env.EMAIL_USER;
     const pass = process.env.SMTP_PASS || process.env.EMAIL_PASSWORD;
+    const greetingTimeout = parsePositiveTimeoutMs(process.env.SMTP_GREETING_TIMEOUT_MS, 30000);
+    const socketTimeout = parsePositiveTimeoutMs(process.env.SMTP_SOCKET_TIMEOUT_MS, 15000);
     return nodemailer.createTransport({
       host,
       port,
       secure: port === 465,
       auth: { user, pass },
       connectionTimeout: 10000,
-      greetingTimeout: 10000,
-      socketTimeout: 15000,
+      greetingTimeout,
+      socketTimeout,
       family: 4,
+      // Nodemailer 9.x resolveHostname() ignores options.family and merges A+AAAA records; force IPv4 here.
+      getSocket(options, callback) {
+        if (net.isIP(host) === 4) {
+          options.host = host;
+          return setImmediate(() => callback(null, false));
+        }
+        dns.lookup(host, { family: 4 }, (err, address) => {
+          if (err || !address) {
+            return callback(err || new Error(`Failed to resolve IPv4 address for SMTP host: ${host}`));
+          }
+          options.host = address;
+          if (!options.servername && !net.isIP(host)) {
+            options.servername = host;
+          }
+          callback(null, false);
+        });
+      },
     });
   }
 
