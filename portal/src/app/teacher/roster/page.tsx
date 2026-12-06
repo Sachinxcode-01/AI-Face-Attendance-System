@@ -211,28 +211,28 @@ return (
       />
 
             {error && (
-              <div className="mb-5 flex items-center justify-between rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-200">
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-200">
                 <span>{error instanceof Error ? error.message : 'Unable to fetch roster data'}</span>
                 <button onClick={() => refetch()} className="underline hover:text-white">Retry</button>
               </div>
             )}
 
             {/* Filter Toolbar */}
-            <div className="mb-5 grid grid-cols-1 gap-3 md:grid-cols-5">
-              <div className="relative md:col-span-2">
+            <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              <div className="relative sm:col-span-2 lg:col-span-2">
                 <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" />
                 <input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search name, email, USN, roll number..."
-                  className="w-full rounded-full border border-white/10 bg-white/[0.04] py-2.5 pl-11 pr-4 text-xs text-hi placeholder-faint focus:border-accent/50 focus:outline-none"
+                  className="w-full rounded-full border border-white/10 bg-white/[0.04] py-2.5 pl-11 pr-4 text-base sm:text-xs text-hi placeholder-faint focus:border-accent/50 focus:outline-none"
                 />
               </div>
 
               <select
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
-                className="rounded-full border border-white/10 bg-[#101016] px-4 py-2.5 text-xs text-hi focus:border-accent/50 focus:outline-none"
+                className="w-full rounded-full border border-white/10 bg-[#101016] px-4 py-2.5 text-base sm:text-xs text-hi focus:border-accent/50 focus:outline-none"
                 aria-label="Filter by subject"
               >
                 <option value="">All Assigned Subjects</option>
@@ -244,7 +244,7 @@ return (
               <select
                 value={section}
                 onChange={(e) => setSection(e.target.value)}
-                className="rounded-full border border-white/10 bg-[#101016] px-4 py-2.5 text-xs text-hi focus:border-accent/50 focus:outline-none"
+                className="w-full rounded-full border border-white/10 bg-[#101016] px-4 py-2.5 text-base sm:text-xs text-hi focus:border-accent/50 focus:outline-none"
                 aria-label="Filter by section"
               >
                 <option value="">All Sections</option>
@@ -253,11 +253,11 @@ return (
                 ))}
               </select>
 
-              <div className="flex gap-2">
+              <div className="flex gap-2 sm:col-span-2 lg:col-span-1">
                 <select
                   value={semester}
                   onChange={(e) => setSemester(e.target.value)}
-                  className="w-1/2 rounded-full border border-white/10 bg-[#101016] px-3 py-2.5 text-xs text-hi focus:border-accent/50 focus:outline-none"
+                  className="w-1/2 rounded-full border border-white/10 bg-[#101016] px-3 py-2.5 text-base sm:text-xs text-hi focus:border-accent/50 focus:outline-none"
                   aria-label="Filter by semester"
                 >
                   <option value="">All Sems</option>
@@ -269,7 +269,7 @@ return (
                 <select
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
-                  className="w-1/2 rounded-full border border-white/10 bg-[#101016] px-3 py-2.5 text-xs text-hi focus:border-accent/50 focus:outline-none"
+                  className="w-1/2 rounded-full border border-white/10 bg-[#101016] px-3 py-2.5 text-base sm:text-xs text-hi focus:border-accent/50 focus:outline-none"
                   aria-label="Filter by risk status"
                 >
                   <option value="all">All Status</option>
@@ -454,11 +454,11 @@ return (
                       </div>
                     )}
 
-                    <div className="max-h-64 overflow-y-auto rounded-xl border border-white/10">
+                    <div className="max-h-64 overflow-x-auto overflow-y-auto rounded-xl border border-white/10">
                       {!historyDetail?.records?.length ? (
                         <p className="p-4 text-center text-xs text-faint">No class attendance records found for this student in your sessions.</p>
                       ) : (
-                        <table className="w-full text-left text-xs">
+                        <table className="min-w-[460px] w-full text-left text-xs">
                           <thead className="border-b border-white/10 bg-white/[0.03] text-[10px] uppercase text-faint">
                             <tr>
                               <th className="px-3 py-2">Date</th>

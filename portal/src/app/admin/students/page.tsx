@@ -162,7 +162,7 @@ return (
       title="Student Management"
       subtitle={`Managing ${total} enrolled student records with tenant isolation and audit logging.`}
       actions={
-        <>
+        <div className="flex flex-wrap items-center gap-2">
           <Button variant="secondary" onClick={() => api.admin.exportStudentsCsv()}>
             <Download className="h-4 w-4" /> Export CSV
           </Button>
@@ -172,7 +172,7 @@ return (
           <Button onClick={() => setShowAdd(true)}>
             <UserPlus className="h-4 w-4" /> Register Student
           </Button>
-        </>
+        </div>
       }
     />
 
@@ -181,19 +181,19 @@ return (
 
     <Card className="mb-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 flex-1 min-w-[240px]">
-          <Search className="h-4 w-4 text-faint" />
+        <div className="flex items-center gap-2 flex-1 min-w-0 sm:min-w-[240px]">
+          <Search className="h-4 w-4 text-faint shrink-0" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by name, email, USN, or roll number..."
-            className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-xs text-white"
+            className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-base sm:text-xs text-white"
           />
         </div>
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-xs text-white"
+          className="w-full sm:w-auto rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-base sm:text-xs text-white"
         >
           <option value="all">All Statuses</option>
           <option value="active">Active</option>
@@ -218,7 +218,7 @@ return (
 
     <Card>
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-xs">
+        <table className="min-w-[680px] w-full text-left text-xs">
           <thead>
             <tr className="border-b border-white/10 text-faint font-mono uppercase">
               <th className="py-3 px-2">Sel</th>

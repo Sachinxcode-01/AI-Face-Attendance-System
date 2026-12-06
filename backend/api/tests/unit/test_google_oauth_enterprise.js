@@ -71,7 +71,12 @@ async function run() {
     }
     return withLean(null);
   };
-  User.updateOne = async () => ({});
+  User.updateOne = async (filter, update) => {
+    const email = filter?.email;
+    const rec = email ? usersByEmail.get(email) : null;
+    if (rec && update?.$set) Object.assign(rec, update.$set);
+    return {};
+  };
   User.prototype.save = async function () {
     const sub = this.oauth_providers?.[0]?.provider_user_id;
     if (usersByEmail.has(this.email) || (sub && usersBySub.has(sub))) {
@@ -157,8 +162,27 @@ async function run() {
       assert.strictEqual(okCb.status, 302);
       assert.ok((okCb.headers.get('location') || '').includes('/auth/oauth/callback?provider=google'));
       assert.ok((okCb.headers.get('set-cookie') || '').includes('HttpOnly'));
-      assert.strictEqual(usersBySub.get('sub_new_student').role, 'student');
-      console.log('  ✅ 3. New Google account registration & HttpOnly session cookie passed');
+      const createdGoogleUser = usersBySub.get('sub_new_student');
+      assert.strictEqual(createdGoogleUser.role, 'student');
+      assert.strictEqual(createdGoogleUser.profilePhotoUrl, 'https://lh3.googleusercontent.com/a/avatar');
+      assert.strictEqual(createdGoogleUser.avatar_url, 'https://lh3.googleusercontent.com/a/avatar');
+      console.log('  ✅ 3. New Google account registration, photo persistence, & HttpOnly cookie passed');
+
+      // 3b. Existing Google user without custom upload syncs Google profile photo on login response
+      createdGoogleUser.avatar_url = null;
+      createdGoogleUser.profilePhotoUrl = null;
+      const syncLoginRes = await fetch(`${baseUrl}/google`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idToken: 'valid.id.token' }),
+      });
+      const syncBody = await syncLoginRes.json();
+      assert.strictEqual(syncLoginRes.status, 200);
+      assert.strictEqual(syncBody.profilePhotoUrl, 'https://lh3.googleusercontent.com/a/avatar');
+      assert.strictEqual(syncBody.avatar_url, 'https://lh3.googleusercontent.com/a/avatar');
+      assert.strictEqual(syncBody.data?.user?.profilePhotoUrl, 'https://lh3.googleusercontent.com/a/avatar');
+      assert.strictEqual(syncBody.data?.user?.avatar_url, 'https://lh3.googleusercontent.com/a/avatar');
+      console.log('  ✅ 3b. Existing Google user profile photo sync in auth response passed');
     }
 
     // 4. No auto-merge on email match (409 ACCOUNT_LINK_REQUIRED)

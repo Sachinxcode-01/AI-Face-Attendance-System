@@ -68,6 +68,7 @@ async function authenticateGithubIdentity(gh, req, res, { mode = 'api', logSecur
         account_status: 'active',
         biometric_registered: false,
         avatar_url: avatarUrl || null,
+        profilePhotoUrl: avatarUrl || null,
         oauth_providers: [{
           provider: 'github',
           provider_user_id: providerId,
@@ -103,8 +104,11 @@ async function authenticateGithubIdentity(gh, req, res, { mode = 'api', logSecur
     }
 
     const updates = { last_login_at: new Date(), email_verified: true };
-    if (avatarUrl && !user.avatar_url) {
+    const existingPhoto = user.profilePhotoUrl || user.avatar_url;
+    if (avatarUrl && !existingPhoto) {
       updates.avatar_url = avatarUrl;
+      updates.profilePhotoUrl = avatarUrl;
+      user = { ...user, ...updates };
     }
     await User.updateOne({ _id: user._id }, { $set: updates }).catch(() => {});
   }

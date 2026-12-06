@@ -6,6 +6,7 @@ const config: Config = {
   content: [
     "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
+    "./src/features/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
   ],
   theme: {
@@ -111,10 +112,9 @@ const config: Config = {
       },
       keyframes: {
         scan: {
-          "0%": { transform: "translateY(-40%)", opacity: "0" },
-          "12%": { opacity: "1" },
-          "88%": { opacity: "1" },
-          "100%": { transform: "translateY(330%)", opacity: "0" },
+          "0%": { top: "0%", opacity: "0.7" },
+          "50%": { top: "96%", opacity: "1" },
+          "100%": { top: "0%", opacity: "0.7" },
         },
         float: {
           "0%, 100%": { transform: "translateY(0)" },

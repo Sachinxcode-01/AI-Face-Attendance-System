@@ -938,10 +938,11 @@ router.get('/profile', authenticate, requireRole(['parent']), async (req, res) =
   try {
     const user = await User.findOne(
       { email: req.userEmail.toLowerCase() },
-      'email full_name role phone language_preference theme_preference notification_preferences privacy_preferences email_verified account_status created_at'
+      'email full_name role phone profilePhotoUrl avatar_url language_preference theme_preference notification_preferences privacy_preferences email_verified account_status created_at'
     ).lean();
     if (!user) return res.status(404).json({ detail: 'Profile not found.' });
-    res.json({ profile: user });
+    const photoUrl = user.profilePhotoUrl || user.avatar_url || null;
+    res.json({ profile: { ...user, profilePhotoUrl: photoUrl, avatar_url: photoUrl } });
   } catch (error) {
     reportInternalError(res, error, 'Parent:GetProfile');
   }
@@ -977,7 +978,7 @@ router.patch('/profile', authenticate, requireRole(['parent']), async (req, res)
     const updated = await User.findOneAndUpdate(
       { email: req.userEmail.toLowerCase() },
       { $set: allowedUpdates },
-      { returnDocument: 'after', projection: 'email full_name role phone language_preference theme_preference notification_preferences privacy_preferences' }
+      { returnDocument: 'after', projection: 'email full_name role phone profilePhotoUrl avatar_url language_preference theme_preference notification_preferences privacy_preferences' }
     ).lean();
 
     res.json({ success: true, profile: updated });

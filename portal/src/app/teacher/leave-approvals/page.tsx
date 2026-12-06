@@ -117,7 +117,7 @@ const [submitting, setSubmitting] = useState(false);
       />
 
         {error && (
-          <div className="mb-5 flex items-center justify-between rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-200">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-200">
             <span>{error instanceof Error ? error.message : 'Failed to load leave requests'}</span>
             <button onClick={() => refetch()} className="underline hover:text-white">Retry</button>
           </div>
@@ -139,20 +139,20 @@ const [submitting, setSubmitting] = useState(false);
         </div>
 
             {/* Filters */}
-      <div className="mb-6 grid grid-cols-1 gap-3 md:grid-cols-4">
+      <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="relative">
               <Search className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-faint" />
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search student or reason..."
-                className="w-full rounded-full border border-white/10 bg-white/[0.04] py-2 pl-9 pr-3 text-xs text-hi placeholder-faint focus:border-accent/50 focus:outline-none"
+                className="w-full rounded-full border border-white/10 bg-white/[0.04] py-2 pl-9 pr-3 text-base sm:text-xs text-hi placeholder-faint focus:border-accent/50 focus:outline-none"
               />
             </div>
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="rounded-full border border-white/10 bg-[#101016] px-4 py-2 text-xs text-hi focus:border-accent/50 focus:outline-none"
+              className="w-full rounded-full border border-white/10 bg-[#101016] px-4 py-2 text-base sm:text-xs text-hi focus:border-accent/50 focus:outline-none"
               aria-label="Filter by leave category"
             >
               <option value="">All Categories</option>
@@ -167,14 +167,14 @@ const [submitting, setSubmitting] = useState(false);
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
               aria-label="From date"
-              className="rounded-full border border-white/10 bg-[#101016] px-4 py-2 text-xs text-hi focus:border-accent/50 focus:outline-none"
+              className="w-full rounded-full border border-white/10 bg-[#101016] px-4 py-2 text-base sm:text-xs text-hi focus:border-accent/50 focus:outline-none"
             />
             <input
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
               aria-label="To date"
-              className="rounded-full border border-white/10 bg-[#101016] px-4 py-2 text-xs text-hi focus:border-accent/50 focus:outline-none"
+              className="w-full rounded-full border border-white/10 bg-[#101016] px-4 py-2 text-base sm:text-xs text-hi focus:border-accent/50 focus:outline-none"
             />
           </div>
 

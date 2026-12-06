@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { cn } from '@/lib/utils';
 
 type Tone = 'success' | 'danger' | 'warning' | 'info' | 'neutral' | 'purple';
 
@@ -16,7 +17,11 @@ const tones: Record<Tone, string> = {
 export function Badge({ tone = 'neutral', children, pulse = false, className = '' }: { tone?: Tone; children: React.ReactNode; pulse?: boolean; className?: string }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider ${tones[tone]} ${className}`}
+      className={cn(
+        'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap',
+        tones[tone],
+        className
+      )}
     >
       {pulse && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-current" />}
       {children}
@@ -25,9 +30,10 @@ export function Badge({ tone = 'neutral', children, pulse = false, className = '
 }
 
 export function statusTone(status: string): Tone {
-  switch (status) {
+  switch (String(status || '').trim().toLowerCase()) {
     case 'present':
     case 'approved':
+    case 'approved leave':
     case 'verified_face':
     case 'verified_qr':
     case 'live':
@@ -35,6 +41,8 @@ export function statusTone(status: string): Tone {
     case 'enrolled':
     case 'active':
     case 'on_campus':
+    case 'published':
+    case 'excused':
       return 'success';
     case 'absent':
     case 'rejected':
@@ -49,11 +57,22 @@ export function statusTone(status: string): Tone {
     case 'degraded':
     case 'investigating':
     case 'in_transit':
+    case 'clarification':
+    case 'under review':
+    case 'under_review':
+    case 'medical leave':
+    case 'high':
       return 'warning';
     case 'scheduled':
     case 'info':
     case 'resolved':
+    case 'in_progress':
+    case 'normal':
+    case 'open':
       return 'info';
+    case 'draft':
+    case 'closed':
+      return 'neutral';
     default:
       return 'neutral';
   }

@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { cn } from '@/lib/utils';
 
 interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   elevated?: boolean;
@@ -10,8 +11,11 @@ interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
 export function Card({ elevated = false, className = '', children, ...rest }: CardProps) {
   return (
     <div
-      className={`rounded-[22px] border border-[rgba(255,255,255,0.08)] p-6 transition-all ${elevated ? 'card-bytune' : 'card-surface'
-        } ${className}`}
+      className={cn(
+        'rounded-[22px] border border-[rgba(255,255,255,0.08)] p-4 sm:p-6 transition-all',
+        elevated ? 'card-bytune' : 'card-surface',
+        className
+      )}
       {...rest}
     >
       {children}
@@ -31,15 +35,15 @@ export function CardHeader({
   right?: React.ReactNode;
 }) {
   return (
-    <div className="mb-4 flex items-start justify-between gap-3">
-      <div className="flex items-center gap-2.5">
-        {icon && <div className="text-indigo-400">{icon}</div>}
-        <div>
-          <h3 className="font-display text-base font-bold text-white">{title}</h3>
-          {subtitle && <p className="mt-0.5 text-[11px] text-gray-500">{subtitle}</p>}
+    <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+      <div className="flex min-w-0 flex-1 items-center gap-2.5">
+        {icon && <div className="shrink-0 text-indigo-400">{icon}</div>}
+        <div className="min-w-0 flex-1">
+          <h3 className="font-display text-base font-bold text-white break-words">{title}</h3>
+          {subtitle && <p className="mt-0.5 text-[11px] text-gray-500 break-words">{subtitle}</p>}
         </div>
       </div>
-      {right}
+      {right && <div className="flex shrink-0 flex-wrap items-center gap-2">{right}</div>}
     </div>
   );
 }

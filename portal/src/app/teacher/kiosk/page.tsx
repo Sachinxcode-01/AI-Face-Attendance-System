@@ -170,7 +170,7 @@ return (
       backTo="/teacher/sessions"
       backLabel="Back to Sessions"
       actions={
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
             <Badge tone={diagnostics?.ai_service_status === 'ready' ? 'success' : 'warning'}>
               AI Engine: {diagnostics?.ai_service_status ?? 'checking'}
             </Badge>
@@ -183,13 +183,13 @@ return (
 
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
       {/* Kiosk display */}
-        <Card className="page-enter lg:col-span-2 flex min-h-[440px] flex-col items-center justify-center bg-gradient-to-b from-[#0B0B12] to-[#050507] p-8 text-center">
+        <Card className="page-enter lg:col-span-2 flex min-h-[380px] sm:min-h-[440px] flex-col items-center justify-center bg-gradient-to-b from-[#0B0B12] to-[#050507] p-5 sm:p-8 text-center">
           {selected ? (
             <>
                   <div className="w-full max-w-md space-y-4">
-                    <div className="flex items-center justify-between text-left">
-                      <div>
-                        <h2 className="font-display text-xl font-bold text-hi">{selected.subject}</h2>
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-left">
+                      <div className="min-w-0">
+                        <h2 className="font-display text-lg sm:text-xl font-bold text-hi truncate">{selected.subject}</h2>
                         <p className="font-mono text-xs text-mid">{selected.room || 'Main Hall'} · {selected.students_checked_in}/{selected.total_enrolled_seen} present</p>
                       </div>
                       <Badge tone={selected.is_active && selected.status !== 'paused' ? 'success' : 'neutral'} pulse={selected.is_active && selected.status !== 'paused'}>
@@ -218,7 +218,7 @@ return (
                               <select
                                 value={selectedStudentEmail}
                                 onChange={(e) => setSelectedStudentEmail(e.target.value)}
-                                className="w-full rounded-xl border border-[var(--hairline)] bg-surface px-3.5 py-2.5 text-xs text-hi focus:border-accent focus:outline-none"
+                                className="w-full rounded-xl border border-[var(--hairline)] bg-surface px-3.5 py-2.5 text-base sm:text-xs text-hi focus:border-accent focus:outline-none"
                               >
                                 <option value="">Select enrolled student to verify ({unmarkedStudents.length} unmarked)…</option>
                                 {unmarkedStudents.map((st) => (

@@ -70,7 +70,7 @@ export function StudentTimetableView() {
 
       {error && (
         <Card className="mb-6 border-red-500/30 bg-red-500/10 p-4">
-          <div className="flex items-center justify-between text-xs text-red-200">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-red-200">
             <span className="flex items-center gap-2"><AlertCircle className="h-4 w-4 text-red-400" /> {error}</span>
             <Button variant="secondary" onClick={() => refetch()} className="h-8 px-3 text-xs">
               <RefreshCw className="h-3.5 w-3.5" /> Retry
@@ -81,10 +81,10 @@ export function StudentTimetableView() {
 
       {(currentClass || nextClass || summaryMeta?.is_today_holiday) && (
         <div className="page-enter mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Card className="p-4 flex items-center justify-between">
-            <div>
+          <Card className="p-4 flex items-center justify-between gap-3">
+            <div className="min-w-0">
               <p className="font-mono text-[10.5px] uppercase tracking-wider text-faint">Current Class</p>
-              <p className="mt-1 text-sm font-semibold text-hi">
+              <p className="mt-1 text-sm font-semibold text-hi truncate">
                 {summaryMeta?.is_today_holiday
                   ? 'Institutional Holiday'
                   : currentClass
@@ -92,17 +92,17 @@ export function StudentTimetableView() {
                     : 'No class in progress right now'}
               </p>
             </div>
-            {currentClass && <Badge tone="success" pulse>Live Now</Badge>}
+            {currentClass && <Badge className="shrink-0" tone="success" pulse>Live Now</Badge>}
           </Card>
-          <Card className="p-4 flex items-center justify-between">
-            <div>
+          <Card className="p-4 flex items-center justify-between gap-3">
+            <div className="min-w-0">
               <p className="font-mono text-[10.5px] uppercase tracking-wider text-faint">Next Class</p>
-              <p className="mt-1 text-sm font-semibold text-hi">
+              <p className="mt-1 text-sm font-semibold text-hi truncate">
                 {nextClass ? `${nextClass.subject} · ${nextClass.time}` : 'No more classes scheduled today'}
               </p>
             </div>
             {nextClass?.minutes_until_start != null && (
-              <Badge tone="info">In {nextClass.minutes_until_start} min</Badge>
+              <Badge className="shrink-0" tone="info">In {nextClass.minutes_until_start} min</Badge>
             )}
           </Card>
         </div>
@@ -131,12 +131,12 @@ export function StudentTimetableView() {
                   key={slot.id}
                   className={`page-enter flex flex-col gap-4 p-5 transition-all hover:border-accent/40 sm:flex-row sm:items-center sm:justify-between ${slot.status === 'live' ? 'border-emerald-500/40 bg-[#16161D]' : slot.is_cancelled ? 'border-red-500/30 opacity-80' : ''}`}
                 >
-                  <div className="flex items-start gap-4">
+                  <div className="flex items-start gap-4 min-w-0">
                     <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-[16px] bg-accent/15 text-accent border border-accent/25">
                       <Clock className="h-4 w-4" />
                       <span className="mt-0.5 font-mono text-[9.5px] font-bold">{slot.time.split(' ')[0]}</span>
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <h3 className="font-display text-sm font-semibold text-hi">
                           {slot.subject}{slot.subject_code ? ` (${slot.subject_code})` : ''}
@@ -162,7 +162,7 @@ export function StudentTimetableView() {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-3 shrink-0">
                     <span className="font-mono text-xs text-mid">{slot.time}</span>
                     {slot.status === 'live' && !slot.is_cancelled ? (
                       <Link href="/student/checkin">
@@ -199,8 +199,8 @@ export function StudentTimetableView() {
                     {daySlotList.map((s) => (
                       <li key={s.id} className="rounded-[14px] border border-white/[0.06] bg-surface p-3 text-xs">
                         <div className="flex items-center justify-between gap-2">
-                          <p className="font-semibold text-hi">{s.subject}</p>
-                          {s.is_cancelled && <Badge tone="danger">Cancelled</Badge>}
+                          <p className="min-w-0 truncate font-semibold text-hi">{s.subject}</p>
+                          {s.is_cancelled && <Badge className="shrink-0" tone="danger">Cancelled</Badge>}
                         </div>
                         <p className="font-mono text-[10.5px] text-accent mt-0.5">{s.time}</p>
                         <p className="text-[11px] text-faint mt-0.5">{s.room} · {s.professor}</p>

@@ -318,7 +318,7 @@ export default function AdminPortalPage() {
                             {/* Left 7 Cols: Security Sentinel */}
                             <div id="sentinel" className="lg:col-span-7 space-y-6">
                               <div className="rounded-[22px] card-surface p-6">
-                                <div className="flex items-center justify-between mb-4">
+                                <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
                                   <h3 className="font-display text-base font-bold text-white flex items-center gap-2">
                                     <Camera className="h-5 w-5 text-red-400" />
                                     <span>Institutional Security Sentinel</span>
@@ -342,22 +342,22 @@ export default function AdminPortalPage() {
                                                 intruders.slice(0, 6).map((item) => (
                                                   <div
                                                     key={item.id}
-                                                    className="flex items-center justify-between rounded-xl border border-white/5 bg-white/[0.02] p-3 hover:border-red-500/30 transition-all"
+                                                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/5 bg-white/[0.02] p-3 hover:border-red-500/30 transition-all"
                                                   >
-                                                    <div className="flex items-center gap-3">
+                                                    <div className="flex items-center gap-3 min-w-0">
                                                       {item.imageUrl ? (
                                                         <img
                                                           src={item.imageUrl}
                                                           alt="Event capture"
-                                                          className="h-10 w-10 rounded-lg object-cover ring-1 ring-red-500/40"
+                                                          className="h-10 w-10 shrink-0 rounded-lg object-cover ring-1 ring-red-500/40"
                                                         />
                                                       ) : (
-                                                        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-red-500/10 ring-1 ring-red-500/30">
+                                                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-red-500/10 ring-1 ring-red-500/30">
                                                           <ShieldAlert className="h-4 w-4 text-red-400" />
                                                         </div>
                                                       )}
-                                                      <div>
-                                                        <p className="text-xs font-bold text-white">{item.cameraLocation}</p>
+                                                      <div className="min-w-0">
+                                                        <p className="text-xs font-bold text-white truncate">{item.cameraLocation}</p>
                                                         <span className="text-[11px] text-gray-400">
                                                           Logged: {item.timestamp}
                                                           {item.confidence != null ? ` • Confidence: ${(item.confidence * 100).toFixed(0)}%` : ''}
@@ -423,15 +423,15 @@ export default function AdminPortalPage() {
                                                 </div>
 
                                                   <div className="rounded-xl bg-white/[0.04] p-3.5 border border-white/5 space-y-2 text-xs">
-                                                    <div className="flex justify-between text-gray-400">
+                                                    <div className="flex flex-wrap items-center justify-between gap-2 text-gray-400">
                                                       <span>Neural Model:</span>
                                                       <span className="font-mono text-white font-medium">ArcFace buffalo_l.onnx</span>
                                                     </div>
-                                                    <div className="flex justify-between text-gray-400">
+                                                    <div className="flex flex-wrap items-center justify-between gap-2 text-gray-400">
                                                       <span>Embedding Dimensions:</span>
                                                       <span className="font-mono text-emerald-400 font-medium">512 FP32 Floats</span>
                                                     </div>
-                                                    <div className="flex justify-between items-center text-gray-400">
+                                                    <div className="flex flex-wrap items-center justify-between gap-2 text-gray-400">
                                                       <span>Liveness Anti-Spoofing:</span>
                                                       <label className="flex items-center gap-1.5 text-emerald-400 font-medium cursor-pointer">
                                                         <input
@@ -485,7 +485,7 @@ export default function AdminPortalPage() {
                                                             ) : (
                                                               <CheckCircle2 className="h-3 w-3 shrink-0" />
                                                             )}
-                                                            <span>[{log.time}] {log.text}</span>
+                                                            <span className="min-w-0 break-words">[{log.time}] {log.text}</span>
                                                           </div>
                                                   ))
                 )}

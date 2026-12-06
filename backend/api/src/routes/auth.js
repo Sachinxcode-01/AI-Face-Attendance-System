@@ -1196,12 +1196,14 @@ router.post('/providers/:provider/link', authenticate, async (req, res) => {
 
     let providerId = null;
     let providerEmail = null;
+    let providerAvatar = null;
     if (provider === 'google') {
       if (!idToken) return res.status(400).json({ detail: 'Google idToken is required.' });
       const verified = await verifyGoogleIdToken(idToken);
       if (verified.error) return res.status(verified.status).json({ detail: verified.detail });
       providerId = verified.providerId;
       providerEmail = verified.email;
+      providerAvatar = verified.picture || null;
     } else {
       if (!code) return res.status(400).json({ detail: 'GitHub authorization code is required.' });
       const client_id = process.env.GITHUB_CLIENT_ID;
@@ -1211,6 +1213,7 @@ router.post('/providers/:provider/link', authenticate, async (req, res) => {
       if (gh.error) return res.status(401).json({ detail: gh.error });
       providerId = gh.providerId;
       providerEmail = gh.email;
+      providerAvatar = gh.avatarUrl || null;
     }
 
     if (!providerId) return res.status(400).json({ detail: 'Provider identity could not be verified.' });
@@ -1224,11 +1227,15 @@ router.post('/providers/:provider/link', authenticate, async (req, res) => {
     }
 
     const alreadyLinked = (user.oauth_providers || []).some(p => p.provider === provider && p.provider_user_id === providerId);
+    const linkUpdate = {};
     if (!alreadyLinked) {
-      await User.updateOne(
-        { _id: user._id },
-        { $push: { oauth_providers: { provider, provider_user_id: providerId, email: providerEmail, linked_at: new Date() } } }
-      );
+      linkUpdate.$push = { oauth_providers: { provider, provider_user_id: providerId, email: providerEmail, linked_at: new Date() } };
+    }
+    if (providerAvatar && !user.profilePhotoUrl && !user.avatar_url) {
+      linkUpdate.$set = { avatar_url: providerAvatar, profilePhotoUrl: providerAvatar };
+    }
+    if (Object.keys(linkUpdate).length > 0) {
+      await User.updateOne({ _id: user._id }, linkUpdate);
     }
     await logSecurityEvent(req.userEmail, user.role, 'PROVIDER_LINKED', { provider }, req);
     res.json({ success: true, message: `${provider} linked successfully.` });

@@ -353,7 +353,7 @@ export default function TeacherSessionsPage() {
                     ) : (
                       <div className="space-y-4 max-h-[75vh] overflow-y-auto pr-1">
                         {/* Telemetry Strip */}
-                        <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
                           {[
                             ['Enrolled', counts?.enrolled ?? 0, 'text-hi'],
                             ['Present', counts?.present ?? 0, 'text-emerald-400'],
@@ -439,7 +439,7 @@ export default function TeacherSessionsPage() {
                           <div className="space-y-2 rounded-xl border border-white/10 bg-white/[0.02] p-3">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <span className="text-[11px] font-semibold text-mid">Manual Attendance Controls</span>
-                              <div className="flex gap-1.5">
+                              <div className="flex flex-wrap gap-1.5">
                                 <button type="button" onClick={() => markAllDraft('Present')} className="chip-bytune h-6 px-2.5 text-[10px]">Mark All Present</button>
                                 <button type="button" onClick={() => markAllDraft('Absent')} className="chip-bytune h-6 px-2.5 text-[10px]">Mark All Absent</button>
                                 {Object.keys(draftEdits).length > 0 && (
@@ -453,7 +453,7 @@ export default function TeacherSessionsPage() {
                                 value={overrideReason}
                                 onChange={(e) => setOverrideReason(e.target.value)}
                                 placeholder="Reason for manual marking / override (required when changing existing records)…"
-                                className="flex-1 rounded-xl border border-[var(--hairline)] bg-surface px-3 py-1.5 text-xs text-hi placeholder:text-faint focus:border-accent focus:outline-none"
+                                className="flex-1 min-w-0 rounded-xl border border-[var(--hairline)] bg-surface px-3 py-1.5 text-base sm:text-xs text-hi placeholder:text-faint focus:border-accent focus:outline-none"
                               />
                               <button
                                 type="button"
@@ -469,7 +469,7 @@ export default function TeacherSessionsPage() {
 
                         {/* Session Roster Table */}
                         <div className="overflow-x-auto">
-                          <table className="w-full text-left text-xs">
+                          <table className="min-w-[440px] w-full text-left text-xs">
                             <thead className="border-b border-white/5 text-mid">
                               <tr>
                                 <th className="pb-2 font-semibold">Student</th>

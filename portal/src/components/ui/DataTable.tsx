@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 
 interface Column<T> {
   key: string;
@@ -55,7 +55,12 @@ export function DataTable<T>({
   }, [rows, search, onSearch, sortKey, sortDir, columns]);
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const pageRows = filtered.slice((page - 1) * pageSize, page * pageSize);
+  const safePage = Math.min(page, pageCount);
+  const pageRows = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
+
+  useEffect(() => {
+    if (page > pageCount) setPage(pageCount);
+  }, [page, pageCount]);
 
   const toggleSort = (key: string) => {
     if (sortKey === key) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
@@ -77,18 +82,18 @@ export function DataTable<T>({
               setPage(1);
             }}
             placeholder={searchPlaceholder}
-            className="w-full rounded-xl border border-[var(--hairline)] bg-surface px-3.5 py-2 text-xs text-hi placeholder:text-faint transition-colors focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/30"
+            className="w-full rounded-xl border border-[var(--hairline)] bg-surface px-3.5 py-2 text-base sm:text-xs text-hi placeholder:text-faint transition-colors focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/30"
           />
         </div>
       )}
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-xs">
+      <div className="overflow-x-auto -mx-1 px-1">
+        <table className="w-full min-w-[560px] text-left text-xs">
           <thead className="border-b border-white/[0.08] font-mono text-[11px] uppercase tracking-wider text-faint">
             <tr>
               {columns.map((c) => (
                 <th
                   key={c.key}
-                  className={`pb-3 font-semibold ${c.sortable ? 'cursor-pointer select-none hover:text-hi' : ''}`}
+                  className={`pb-3 px-2.5 first:pl-0 last:pr-0 whitespace-nowrap font-semibold ${c.sortable ? 'cursor-pointer select-none hover:text-hi' : ''}`}
                   onClick={() => c.sortable && toggleSort(c.key)}
                 >
                   {c.header}
@@ -101,7 +106,7 @@ export function DataTable<T>({
             {pageRows.map((row) => (
               <tr key={rowKey(row)} className="hover:bg-white/[0.02] transition-colors">
                 {columns.map((c) => (
-                  <td key={c.key} className="py-3.5">
+                  <td key={c.key} className="py-3.5 px-2.5 first:pl-0 last:pr-0 align-middle">
                     {c.render(row)}
                   </td>
                 ))}
@@ -114,22 +119,24 @@ export function DataTable<T>({
         )}
       </div>
       {filtered.length > pageSize && (
-        <div className="mt-4 flex items-center justify-between text-xs font-mono text-faint">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-faint">
           <span>
-            Page {page} of {pageCount}
+            Page {safePage} of {pageCount}
           </span>
           <div className="flex gap-2">
             <button
+              type="button"
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={page === 1}
-              className="chip-bytune h-7 px-3 text-[11px] disabled:opacity-40"
+              disabled={safePage === 1}
+              className="chip-bytune min-h-0 h-7 px-3 text-[11px] disabled:opacity-40"
             >
               Prev
             </button>
             <button
+              type="button"
               onClick={() => setPage((p) => Math.min(pageCount, p + 1))}
-              disabled={page === pageCount}
-              className="chip-bytune h-7 px-3 text-[11px] disabled:opacity-40"
+              disabled={safePage === pageCount}
+              className="chip-bytune min-h-0 h-7 px-3 text-[11px] disabled:opacity-40"
             >
               Next
             </button>

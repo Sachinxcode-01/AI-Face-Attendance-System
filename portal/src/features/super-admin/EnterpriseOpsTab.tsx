@@ -170,11 +170,10 @@ export function EnterpriseOpsTab({ colleges }: { colleges: CollegeOption[] }) {
       {msg && (
         <div
           role={msg.ok ? 'status' : 'alert'}
-          className={`rounded-xl border px-4 py-3 text-xs font-mono ${
-            msg.ok
+          className={`rounded-xl border px-4 py-3 text-xs font-mono ${msg.ok
               ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
               : 'border-red-500/30 bg-red-500/10 text-red-300'
-          }`}
+            }`}
         >
           {msg.text}
         </div>
@@ -251,181 +250,181 @@ export function EnterpriseOpsTab({ colleges }: { colleges: CollegeOption[] }) {
           </div>
 
           <form onSubmit={handleLogIntervention} className="mt-4 space-y-2.5 text-xs border-t border-white/10 pt-4">
-            <div className="flex items-center justify-between gap-2">
-              <label className="font-mono text-[10.5px] uppercase text-faint">Target Tenant</label>
-              <select
-                value={selectedCode}
-                onChange={(e) => setSelectedCode(e.target.value)}
-                className="rounded-lg border border-white/10 bg-surface px-2.5 py-1 text-xs text-hi"
-              >
-                {colleges.length === 0 ? (
-                  <option value="">No tenants</option>
-                ) : (
-                  colleges.map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {c.name} ({c.code})
-                    </option>
-                  ))
-                )}
-              </select>
-            </div>
-            <input
-              type="text"
-              value={interventionType}
-              onChange={(e) => setInterventionType(e.target.value)}
-              placeholder="Intervention type"
-              className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs text-hi"
-            />
-            <div className="flex gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="font-mono text-[10.5px] uppercase text-faint">Target Tenant</label>
+                <select
+                  value={selectedCode}
+                  onChange={(e) => setSelectedCode(e.target.value)}
+                  className="w-full sm:w-auto rounded-lg border border-white/10 bg-surface px-2.5 py-1.5 text-base sm:text-xs text-hi"
+                >
+                  {colleges.length === 0 ? (
+                    <option value="">No tenants</option>
+                  ) : (
+                    colleges.map((c) => (
+                      <option key={c.code} value={c.code}>
+                        {c.name} ({c.code})
+                      </option>
+                    ))
+                  )}
+                </select>
+              </div>
               <input
                 type="text"
-                value={interventionNotes}
-                onChange={(e) => setInterventionNotes(e.target.value)}
-                placeholder="CSM notes..."
-                className="flex-1 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs text-hi"
+                value={interventionType}
+                onChange={(e) => setInterventionType(e.target.value)}
+                placeholder="Intervention type"
+                className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-base sm:text-xs text-hi"
               />
-              <Button type="submit" variant="secondary" disabled={!selectedCode || Boolean(busyAction)} loading={busyAction === 'cs-log'} className="text-xs">
-                Log Check-in
-              </Button>
-            </div>
-          </form>
-        </Card>
-      </div>
-
-      {/* Tenant Subscription, SIS & White-Label Controls */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card className="p-6">
-          <CardHeader
-            icon={<Database className="h-5 w-5 text-accent" />}
-            title={`SIS Roster Sync${selectedCode ? ` (${selectedCode})` : ''}`}
-            subtitle={
-              subscription?.subscription
-                ? `Plan: ${subscription.subscription.plan} · Status: ${subscription.subscription.status} · Quota: ${subscription.subscription.studentQuota}`
-                : 'Configure and sync automated 1EdTech / SIS campus rosters'
-            }
-          />
-          <form onSubmit={handleSaveSis} className="mt-4 space-y-3 text-xs">
-            <div>
-              <label className="block font-mono text-[10.5px] uppercase text-faint mb-1">SIS Connector</label>
-              <select
-                value={sisProvider}
-                onChange={(e) => setSisProvider(e.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-surface px-3 py-2 text-xs text-hi"
-              >
-                {connectors.length > 0 ? (
-                  connectors.map((conn: any) => (
-                    <option key={conn.id || conn.name} value={conn.id || conn.name}>
-                      {conn.name || conn.id}
-                    </option>
-                  ))
-                ) : (
-                  <option value="oneroster_csv">OneRoster 1.2 CSV</option>
-                )}
-              </select>
-            </div>
-            <div>
-              <label className="block font-mono text-[10.5px] uppercase text-faint mb-1">SIS API Endpoint (Optional)</label>
-              <input
-                type="url"
-                value={sisApiUrl}
-                onChange={(e) => setSisApiUrl(e.target.value)}
-                placeholder="https://sis.university.edu/ims/oneroster/v1p1"
-                className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs text-hi"
-              />
-            </div>
-            <div className="flex flex-wrap gap-2 pt-1">
-              <Button type="submit" variant="secondary" disabled={!selectedCode || Boolean(busyAction)} loading={busyAction === 'sis-save'} className="text-xs">
-                Save SIS Config
-              </Button>
-              <Button type="button" onClick={handleRunSisSync} disabled={!selectedCode || Boolean(busyAction)} loading={busyAction === 'sis-sync'} className="text-xs">
-                <RefreshCw className="h-3.5 w-3.5" /> Run Roster Sync
-              </Button>
-            </div>
-          </form>
-        </Card>
-
-        <Card className="p-6">
-          <CardHeader
-            icon={<Paintbrush className="h-5 w-5 text-accent2" />}
-            title={`White-Label Branding${selectedCode ? ` (${selectedCode})` : ''}`}
-            subtitle="Configure institutional portal title, colors, and support contact"
-          />
-          <form onSubmit={handleSaveBranding} className="mt-4 space-y-3 text-xs">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block font-mono text-[10.5px] uppercase text-faint mb-1">Portal Title</label>
-                <input
-                  type="text"
-                  value={portalTitle}
-                  onChange={(e) => setPortalTitle(e.target.value)}
-                  placeholder="Campus Attendance Portal"
-                  className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs text-hi"
-                />
-              </div>
-              <div>
-                <label className="block font-mono text-[10.5px] uppercase text-faint mb-1">Support Email</label>
-                <input
-                  type="email"
-                  value={supportEmail}
-                  onChange={(e) => setSupportEmail(e.target.value)}
-                  placeholder="support@university.edu"
-                  className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs text-hi"
-                />
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block font-mono text-[10.5px] uppercase text-faint mb-1">Primary Color</label>
-                <input
-                  type="text"
-                  value={primaryColor}
-                  onChange={(e) => setPrimaryColor(e.target.value)}
-                  className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 font-mono text-xs text-hi"
-                />
-              </div>
-              <div>
-                <label className="block font-mono text-[10.5px] uppercase text-faint mb-1">Accent Color</label>
-                <input
-                  type="text"
-                  value={accentColor}
-                  onChange={(e) => setAccentColor(e.target.value)}
-                  className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 font-mono text-xs text-hi"
-                />
-              </div>
-            </div>
-            <Button type="submit" disabled={!selectedCode || Boolean(busyAction)} loading={busyAction === 'wl-save'} className="text-xs">
-              Save White-Label Branding
-            </Button>
-          </form>
-        </Card>
-      </div>
-
-      {/* Tender & Compliance Audit Pack */}
-      <Card className="p-6">
-        <CardHeader
-          icon={<FileCheck2 className="h-5 w-5 text-emerald-400" />}
-          title="Tender & Regulatory Compliance Audit Pack"
-          subtitle={auditPack ? `${auditPack.product} · ${auditPack.version}` : 'Compliance posture summary'}
-        />
-        {Array.isArray(auditPack?.standards) ? (
-          <div className="mt-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
-            {auditPack.standards.map((std: any) => (
-              <div key={std.framework} className="rounded-xl border border-white/10 bg-white/[0.02] p-3.5 space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-hi flex items-center gap-1.5">
-                    <ShieldCheck className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
-                    {std.framework}
-                  </span>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="text"
+                    value={interventionNotes}
+                    onChange={(e) => setInterventionNotes(e.target.value)}
+                    placeholder="CSM notes..."
+                    className="min-w-0 flex-1 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-base sm:text-xs text-hi"
+                  />
+                    <Button type="submit" variant="secondary" disabled={!selectedCode || Boolean(busyAction)} loading={busyAction === 'cs-log'} className="text-xs shrink-0">
+                      Log Check-in
+                    </Button>
                 </div>
-                <Badge tone="success">{std.status}</Badge>
-                {std.highlight && <p className="text-[11px] text-mid leading-relaxed">{std.highlight}</p>}
-              </div>
-            ))}
+              </form>
+            </Card>
           </div>
-        ) : (
-          <p className="mt-3 text-xs text-faint font-mono">Loading compliance audit pack...</p>
-        )}
-      </Card>
-    </div>
-  );
+
+          {/* Tenant Subscription, SIS & White-Label Controls */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <Card className="p-6">
+              <CardHeader
+                icon={<Database className="h-5 w-5 text-accent" />}
+                title={`SIS Roster Sync${selectedCode ? ` (${selectedCode})` : ''}`}
+                subtitle={
+                  subscription?.subscription
+                    ? `Plan: ${subscription.subscription.plan} · Status: ${subscription.subscription.status} · Quota: ${subscription.subscription.studentQuota}`
+                    : 'Configure and sync automated 1EdTech / SIS campus rosters'
+                }
+              />
+              <form onSubmit={handleSaveSis} className="mt-4 space-y-3 text-xs">
+                <div>
+                  <label className="block font-mono text-[10.5px] uppercase text-faint mb-1">SIS Connector</label>
+                  <select
+                    value={sisProvider}
+                    onChange={(e) => setSisProvider(e.target.value)}
+                    className="w-full rounded-xl border border-white/10 bg-surface px-3 py-2 text-base sm:text-xs text-hi"
+                  >
+                    {connectors.length > 0 ? (
+                      connectors.map((conn: any) => (
+                        <option key={conn.id || conn.name} value={conn.id || conn.name}>
+                          {conn.name || conn.id}
+                        </option>
+                      ))
+                    ) : (
+                      <option value="oneroster_csv">OneRoster 1.2 CSV</option>
+                    )}
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-mono text-[10.5px] uppercase text-faint mb-1">SIS API Endpoint (Optional)</label>
+                  <input
+                    type="url"
+                    value={sisApiUrl}
+                    onChange={(e) => setSisApiUrl(e.target.value)}
+                    placeholder="https://sis.university.edu/ims/oneroster/v1p1"
+                    className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-base sm:text-xs text-hi"
+                  />
+                </div>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <Button type="submit" variant="secondary" disabled={!selectedCode || Boolean(busyAction)} loading={busyAction === 'sis-save'} className="text-xs">
+                    Save SIS Config
+                  </Button>
+                  <Button type="button" onClick={handleRunSisSync} disabled={!selectedCode || Boolean(busyAction)} loading={busyAction === 'sis-sync'} className="text-xs">
+                    <RefreshCw className="h-3.5 w-3.5" /> Run Roster Sync
+                  </Button>
+                </div>
+              </form>
+            </Card>
+
+            <Card className="p-6">
+              <CardHeader
+                icon={<Paintbrush className="h-5 w-5 text-accent2" />}
+                title={`White-Label Branding${selectedCode ? ` (${selectedCode})` : ''}`}
+                subtitle="Configure institutional portal title, colors, and support contact"
+              />
+              <form onSubmit={handleSaveBranding} className="mt-4 space-y-3 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-mono text-[10.5px] uppercase text-faint mb-1">Portal Title</label>
+                    <input
+                      type="text"
+                      value={portalTitle}
+                      onChange={(e) => setPortalTitle(e.target.value)}
+                      placeholder="Campus Attendance Portal"
+                      className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-base sm:text-xs text-hi"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-mono text-[10.5px] uppercase text-faint mb-1">Support Email</label>
+                    <input
+                      type="email"
+                      value={supportEmail}
+                      onChange={(e) => setSupportEmail(e.target.value)}
+                      placeholder="support@university.edu"
+                      className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-base sm:text-xs text-hi"
+                    />
+                  </div>
+                </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block font-mono text-[10.5px] uppercase text-faint mb-1">Primary Color</label>
+                      <input
+                        type="text"
+                        value={primaryColor}
+                        onChange={(e) => setPrimaryColor(e.target.value)}
+                        className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 font-mono text-base sm:text-xs text-hi"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-mono text-[10.5px] uppercase text-faint mb-1">Accent Color</label>
+                      <input
+                        type="text"
+                        value={accentColor}
+                        onChange={(e) => setAccentColor(e.target.value)}
+                        className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 font-mono text-base sm:text-xs text-hi"
+                      />
+                    </div>
+                  </div>
+                  <Button type="submit" disabled={!selectedCode || Boolean(busyAction)} loading={busyAction === 'wl-save'} className="text-xs">
+                    Save White-Label Branding
+                  </Button>
+              </form>
+            </Card>
+          </div>
+
+          {/* Tender & Compliance Audit Pack */}
+          <Card className="p-6">
+            <CardHeader
+              icon={<FileCheck2 className="h-5 w-5 text-emerald-400" />}
+              title="Tender & Regulatory Compliance Audit Pack"
+              subtitle={auditPack ? `${auditPack.product} · ${auditPack.version}` : 'Compliance posture summary'}
+            />
+            {Array.isArray(auditPack?.standards) ? (
+              <div className="mt-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+                {auditPack.standards.map((std: any) => (
+                  <div key={std.framework} className="rounded-xl border border-white/10 bg-white/[0.02] p-3.5 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-hi flex items-center gap-1.5">
+                        <ShieldCheck className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                        {std.framework}
+                      </span>
+                    </div>
+                    <Badge tone="success">{std.status}</Badge>
+                    {std.highlight && <p className="text-[11px] text-mid leading-relaxed">{std.highlight}</p>}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-3 text-xs text-faint font-mono">Loading compliance audit pack...</p>
+            )}
+          </Card>
+      </div>
+      );
 }

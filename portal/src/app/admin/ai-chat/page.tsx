@@ -49,7 +49,7 @@ export default function AdminNexaAiPage() {
       <Card>
         <div className="space-y-3 max-h-[420px] overflow-y-auto mb-4 pr-1 text-xs">
           {messages.map((m, i) => (
-            <div key={i} className={`rounded-2xl p-3.5 ${m.role === 'user' ? 'bg-indigo-600/20 border border-indigo-500/30 ml-12 text-white' : 'bg-white/[0.03] border border-white/10 mr-12 text-gray-200'}`}>
+            <div key={i} className={`rounded-2xl p-3.5 break-words ${m.role === 'user' ? 'bg-indigo-600/20 border border-indigo-500/30 ml-4 sm:ml-12 text-white' : 'bg-white/[0.03] border border-white/10 mr-4 sm:mr-12 text-gray-200'}`}>
               <p className="font-mono text-[10px] uppercase text-faint mb-1 flex items-center gap-1">
                 {m.role === 'assistant' && <Bot className="h-3 w-3 text-accent" />} {m.role}
               </p>
@@ -57,16 +57,16 @@ export default function AdminNexaAiPage() {
             </div>
           ))}
         </div>
-        <form onSubmit={handleSend} className="flex gap-2">
+        <form onSubmit={handleSend} className="flex flex-col sm:flex-row gap-2">
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Ask Nexa about institutional attendance, pending disputes, or alerts..."
-            className="flex-1 rounded-full border border-white/10 bg-[#08080c] px-4 py-2.5 text-xs text-white"
+            className="w-full min-w-0 flex-1 rounded-full border border-white/10 bg-[#08080c] px-4 py-2.5 text-base sm:text-xs text-white"
           />
-          <Button type="submit" loading={sending}><Send className="h-4 w-4" /> Send</Button>
+          <Button type="submit" loading={sending} className="shrink-0"><Send className="h-4 w-4" /> Send</Button>
         </form>
       </Card>
     </DashboardLayout>
-  );
+        );
 }

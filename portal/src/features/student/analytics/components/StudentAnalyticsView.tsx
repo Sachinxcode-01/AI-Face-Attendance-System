@@ -102,9 +102,9 @@ export function StudentAnalyticsView() {
       {loading ? (
         <Card className="p-8 text-center text-sm text-mid">Loading live attendance analytics...</Card>
       ) : error ? (
-        <Card className="border-red-500/30 bg-red-500/10 p-6 text-sm text-red-300 flex items-center justify-between">
+        <Card className="border-red-500/30 bg-red-500/10 p-5 sm:p-6 text-sm text-red-300 flex flex-wrap items-center justify-between gap-3">
           <span>{error}</span>
-          <Button variant="secondary" onClick={() => refetch()} className="h-8 px-3 text-xs">
+          <Button variant="secondary" onClick={() => refetch()} className="min-h-0 h-8 px-3 text-xs">
             <RefreshCw className="h-3.5 w-3.5" /> Retry
           </Button>
         </Card>
@@ -135,21 +135,26 @@ export function StudentAnalyticsView() {
               {weekly.length === 0 ? (
                 <p className="py-10 text-center text-xs text-faint">No weekly pattern data recorded yet.</p>
               ) : (
-                <div className="flex h-48 items-end gap-3 pt-4">
-                  {weekly.map((d, idx) => {
-                    const attended = d.attended ?? d.present ?? 0;
-                    const total = d.total ?? attended;
-                    return (
-                      <div key={d.day || d.label || idx} className="flex flex-1 flex-col items-center gap-2">
-                        <span className="font-mono text-[10.5px] font-semibold text-mid">{attended}/{total}</span>
-                        <div
-                          className="w-full rounded-t-lg bg-gradient-to-t from-accent to-accent2 transition-all duration-500 shadow-[0_0_12px_rgba(143,139,255,0.2)]"
-                          style={{ height: `${total > 0 ? Math.max(8, Math.min(100, (attended / weeklyMax) * 100)) : 4}%` }}
-                        />
-                        <span className="font-mono text-[11px] text-faint">{d.day || d.label}</span>
-                      </div>
-                    );
-                  })}
+                <div className="overflow-x-auto no-scrollbar">
+                  <div className="flex h-48 min-w-[320px] items-end gap-2.5 sm:gap-3 pt-4">
+                    {weekly.map((d, idx) => {
+                      const attended = d.attended ?? d.present ?? 0;
+                      const total = d.total ?? attended;
+                      const barPct = total > 0 ? Math.max(8, Math.min(100, (attended / weeklyMax) * 100)) : 4;
+                      return (
+                        <div key={d.day || d.label || idx} className="flex h-full flex-1 flex-col items-center justify-end gap-2 min-w-[36px]">
+                          <span className="font-mono text-[10.5px] font-semibold text-mid whitespace-nowrap">{attended}/{total}</span>
+                          <div className="flex w-full flex-1 items-end">
+                            <div
+                              className="w-full rounded-t-lg bg-gradient-to-t from-accent to-accent2 transition-all duration-500 shadow-[0_0_12px_rgba(143,139,255,0.2)]"
+                              style={{ height: `${barPct}%` }}
+                            />
+                          </div>
+                          <span className="font-mono text-[11px] text-faint whitespace-nowrap">{d.day || d.label}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
             </Card>
@@ -178,7 +183,7 @@ export function StudentAnalyticsView() {
                     ))}
                   </select>
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 items-end gap-3">
                   <div>
                     <label className="mb-1 block font-mono text-[11px] uppercase text-mid">Attend Next (Classes)</label>
                     <input
@@ -187,7 +192,7 @@ export function StudentAnalyticsView() {
                       max={200}
                       value={simAttend}
                       onChange={(e) => setSimAttend(Math.max(0, parseInt(e.target.value || '0', 10)))}
-                      className="w-full rounded-xl border border-[var(--hairline)] bg-surface px-3 py-2 font-mono text-xs text-hi focus:border-accent focus:outline-none"
+                      className="w-full rounded-xl border border-[var(--hairline)] bg-surface px-3 py-2 font-mono text-base sm:text-xs text-hi focus:border-accent focus:outline-none"
                     />
                   </div>
                   <div>
@@ -198,7 +203,7 @@ export function StudentAnalyticsView() {
                       max={200}
                       value={simMiss}
                       onChange={(e) => setSimMiss(Math.max(0, parseInt(e.target.value || '0', 10)))}
-                      className="w-full rounded-xl border border-[var(--hairline)] bg-surface px-3 py-2 font-mono text-xs text-hi focus:border-accent focus:outline-none"
+                      className="w-full rounded-xl border border-[var(--hairline)] bg-surface px-3 py-2 font-mono text-base sm:text-xs text-hi focus:border-accent focus:outline-none"
                     />
                   </div>
                 </div>
@@ -224,11 +229,11 @@ export function StudentAnalyticsView() {
                 subtitle="Rule-based early warning & recovery plan"
               />
               <div className="space-y-3 text-xs">
-                <div className="flex items-center justify-between rounded-xl border border-white/5 bg-white/[0.02] p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/5 bg-white/[0.02] p-3">
                   <span className="text-mid">Risk Classification</span>
                   <Badge tone={riskTone}>{risk?.riskLevel || 'Safe'}</Badge>
                 </div>
-                <div className="flex items-center justify-between rounded-xl border border-white/5 bg-white/[0.02] p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/5 bg-white/[0.02] p-3">
                   <span className="text-mid">Trend & Consecutive Absences</span>
                   <span className="font-mono text-hi">{risk?.trendDirection || 'stable'} · {risk?.consecutiveAbsences ?? 0} consecutive</span>
                 </div>
@@ -255,7 +260,7 @@ export function StudentAnalyticsView() {
                     const pct = Math.round((s.percentage <= 1 && s.percentage > 0 && !s.conducted ? s.percentage * 100 : s.percentage) * 10) / 10;
                     return (
                       <div key={s.subject}>
-                        <div className="mb-1.5 flex items-center justify-between text-xs">
+                        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
                           <span className="font-semibold text-hi">{s.subject}</span>
                           <span className="font-mono text-mid">
                             {pct}% ({s.attended ?? s.present ?? 0}/{s.conducted ?? s.total ?? 0})
@@ -289,20 +294,24 @@ export function StudentAnalyticsView() {
               {monthly.length === 0 ? (
                 <p className="py-8 text-center text-xs text-faint">No monthly trajectory data yet.</p>
               ) : (
-                <div className="flex h-44 items-end gap-2.5 pt-4">
-                  {monthly.map((m, i) => {
-                    const pct = Math.min(100, Math.round(m.percentage ?? m.rate ?? 0));
-                    return (
-                      <div key={m.label || m.month || i} className="flex flex-1 flex-col items-center gap-1.5">
-                        <span className="font-mono text-[10px] text-mid">{pct}%</span>
-                        <div
-                          className="w-full rounded-t-md bg-gradient-to-t from-accent/50 to-accent transition-all duration-500"
-                          style={{ height: `${Math.max(4, pct)}%` }}
-                        />
-                        <span className="font-mono text-[9.5px] text-faint">{m.label || m.month || `M${i + 1}`}</span>
-                      </div>
-                    );
-                  })}
+                <div className="overflow-x-auto no-scrollbar">
+                  <div className="flex h-44 min-w-[320px] items-end gap-2 sm:gap-2.5 pt-4">
+                    {monthly.map((m, i) => {
+                      const pct = Math.min(100, Math.round(m.percentage ?? m.rate ?? 0));
+                      return (
+                        <div key={m.label || m.month || i} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5 min-w-[34px]">
+                          <span className="font-mono text-[10px] text-mid whitespace-nowrap">{pct}%</span>
+                          <div className="flex w-full flex-1 items-end">
+                            <div
+                              className="w-full rounded-t-md bg-gradient-to-t from-accent/50 to-accent transition-all duration-500"
+                              style={{ height: `${Math.max(4, pct)}%` }}
+                            />
+                          </div>
+                          <span className="font-mono text-[9.5px] text-faint whitespace-nowrap">{m.label || m.month || `M${i + 1}`}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
               <p className="mt-4 font-mono text-[11px] text-faint">

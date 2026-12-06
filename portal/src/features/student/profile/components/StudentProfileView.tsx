@@ -324,11 +324,10 @@ export function StudentProfileView() {
             ))}
           </div>
 
-          <div className={`mt-5 flex w-full flex-wrap items-center justify-between gap-2 rounded-[14px] border px-3.5 py-2.5 font-mono text-[11px] ${
-            bioStatus?.enrolled
+          <div className={`mt-5 flex w-full flex-wrap items-center justify-between gap-2 rounded-[14px] border px-3.5 py-2.5 font-mono text-[11px] ${bioStatus?.enrolled
               ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-300'
               : 'border-amber-500/20 bg-amber-500/10 text-amber-300'
-          }`}>
+            }`}>
             <span className="flex items-center gap-2">
               <ScanFace className="h-4 w-4 shrink-0" />
               {extrasLoading && bioStatus === null
@@ -388,7 +387,7 @@ export function StudentProfileView() {
                   value={name}
                   onChange={(e) => { setName(e.target.value); setProfileDirty(true); }}
                   maxLength={120}
-                  className="w-full rounded-xl border border-[var(--hairline)] bg-surface px-3.5 py-2.5 text-xs text-hi focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/30"
+                  className="w-full rounded-xl border border-[var(--hairline)] bg-surface px-3.5 py-2.5 text-base sm:text-xs text-hi focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/30"
                 />
               </div>
               <div>
@@ -400,7 +399,7 @@ export function StudentProfileView() {
                   onChange={(e) => { setPhone(e.target.value); setProfileDirty(true); }}
                   maxLength={30}
                   placeholder="+91 98765 43210"
-                  className="w-full rounded-xl border border-[var(--hairline)] bg-surface px-3.5 py-2.5 text-xs text-hi placeholder:text-faint focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/30"
+                  className="w-full rounded-xl border border-[var(--hairline)] bg-surface px-3.5 py-2.5 text-base sm:text-xs text-hi placeholder:text-faint focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/30"
                 />
               </div>
               <div>
@@ -409,7 +408,7 @@ export function StudentProfileView() {
                   id={emailId}
                   value={profile.email}
                   disabled
-                  className="w-full rounded-xl border border-white/[0.04] bg-white/[0.02] px-3.5 py-2.5 text-xs text-faint font-mono"
+                  className="w-full rounded-xl border border-white/[0.04] bg-white/[0.02] px-3.5 py-2.5 text-base sm:text-xs text-faint font-mono"
                 />
               </div>
               <div>
@@ -418,7 +417,7 @@ export function StudentProfileView() {
                   id={langId}
                   value={language}
                   onChange={(e) => { setLanguage(e.target.value); setProfileDirty(true); }}
-                  className="w-full rounded-xl border border-[var(--hairline)] bg-surface px-3.5 py-2.5 text-xs text-hi focus:border-accent focus:outline-none"
+                  className="w-full rounded-xl border border-[var(--hairline)] bg-surface px-3.5 py-2.5 text-base sm:text-xs text-hi focus:border-accent focus:outline-none"
                 >
                   <option value="English">English</option>
                   <option value="Hindi">Hindi</option>
@@ -452,7 +451,7 @@ export function StudentProfileView() {
                 onChange={(e) => setCurrentPassword(e.target.value)}
                 placeholder="Current password"
                 disabled={pwBusy}
-                className="rounded-xl border border-[var(--hairline)] bg-[#0c0c12] px-3 py-2 text-xs text-hi focus:border-accent focus:outline-none disabled:opacity-60"
+                className="rounded-xl border border-[var(--hairline)] bg-[#0c0c12] px-3 py-2 text-base sm:text-xs text-hi focus:border-accent focus:outline-none disabled:opacity-60"
               />
               <input
                 type="password"
@@ -461,7 +460,7 @@ export function StudentProfileView() {
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="New password"
                 disabled={pwBusy}
-                className="rounded-xl border border-[var(--hairline)] bg-[#0c0c12] px-3 py-2 text-xs text-hi focus:border-accent focus:outline-none disabled:opacity-60"
+                className="rounded-xl border border-[var(--hairline)] bg-[#0c0c12] px-3 py-2 text-base sm:text-xs text-hi focus:border-accent focus:outline-none disabled:opacity-60"
               />
               <input
                 type="password"
@@ -470,7 +469,7 @@ export function StudentProfileView() {
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Confirm new password"
                 disabled={pwBusy}
-                className="rounded-xl border border-[var(--hairline)] bg-[#0c0c12] px-3 py-2 text-xs text-hi focus:border-accent focus:outline-none disabled:opacity-60"
+                className="rounded-xl border border-[var(--hairline)] bg-[#0c0c12] px-3 py-2 text-base sm:text-xs text-hi focus:border-accent focus:outline-none disabled:opacity-60"
               />
               <div className="sm:col-span-3 flex flex-wrap items-center justify-between gap-3">
                 {pwMsg ? (
@@ -491,152 +490,151 @@ export function StudentProfileView() {
               title="Notification Preferences"
               right={prefsMsg ? <span className="font-mono text-[11px] text-emerald-400">{prefsMsg}</span> : null}
             />
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 text-xs">
-              {(
-                [
-                  ['email', 'Email Alerts'],
-                  ['push', 'Push Alerts'],
-                  ['in_app', 'In-App Feed'],
-                  ['shortage_alerts', 'Shortage Warnings'],
-                ] as const
-              ).map(([k, label]) => (
-                <button
-                  key={k}
-                  type="button"
-                  aria-pressed={prefs[k]}
-                  disabled={updatePrefsMut.isPending}
-                  onClick={() => togglePref(k)}
-                  className={`rounded-xl border px-3 py-2 text-left transition-all cursor-pointer disabled:opacity-60 ${prefs[k] ? 'border-accent/40 bg-accent/10 text-hi' : 'border-white/5 bg-white/[0.02] text-faint hover:border-white/15'}`}
-                >
-                  <p className="font-semibold">{label}</p>
-                  <p className="mt-0.5 font-mono text-[10px]">{prefs[k] ? 'Enabled' : 'Muted'}</p>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="mt-6 rounded-[18px] border border-white/[0.06] bg-surface p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/[0.06]">
-              <div>
-                <h3 className="font-semibold text-hi text-sm flex items-center gap-2">
-                  <Shield className="h-4 w-4 text-accent" /> Active Devices &amp; Sessions
-                </h3>
-                <p className="text-[11px] text-faint">Manage authenticated sessions for your account</p>
-              </div>
-              {confirmRevokeAll ? (
-                <div className="flex items-center gap-2 text-xs">
-                  <Button
+              <div className="grid grid-cols-2 gap-3 xl:grid-cols-4 text-xs">
+                {(
+                  [
+                    ['email', 'Email Alerts'],
+                    ['push', 'Push Alerts'],
+                    ['in_app', 'In-App Feed'],
+                    ['shortage_alerts', 'Shortage Warnings'],
+                  ] as const
+                ).map(([k, label]) => (
+                  <button
+                    key={k}
                     type="button"
-                    variant="danger"
-                    loading={logoutAllMut.isPending}
-                    onClick={handleLogoutAllDevices}
-                    className="px-3 py-1.5 text-xs"
+                    aria-pressed={prefs[k]}
+                    disabled={updatePrefsMut.isPending}
+                    onClick={() => togglePref(k)}
+                    className={`rounded-xl border px-3 py-2 text-left transition-all cursor-pointer disabled:opacity-60 ${prefs[k] ? 'border-accent/40 bg-accent/10 text-hi' : 'border-white/5 bg-white/[0.02] text-faint hover:border-white/15'}`}
                   >
-                    Confirm Sign Out All
-                  </Button>
+                    <p className="font-semibold">{label}</p>
+                    <p className="mt-0.5 font-mono text-[10px]">{prefs[k] ? 'Enabled' : 'Muted'}</p>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-6 rounded-[18px] border border-white/[0.06] bg-surface p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/[0.06]">
+                <div>
+                  <h3 className="font-semibold text-hi text-sm flex items-center gap-2">
+                    <Shield className="h-4 w-4 text-accent" /> Active Devices &amp; Sessions
+                  </h3>
+                  <p className="text-[11px] text-faint">Manage authenticated sessions for your account</p>
+                </div>
+                {confirmRevokeAll ? (
+                  <div className="flex items-center gap-2 text-xs">
+                    <Button
+                      type="button"
+                      variant="danger"
+                      loading={logoutAllMut.isPending}
+                      onClick={handleLogoutAllDevices}
+                      className="px-3 py-1.5 text-xs"
+                    >
+                      Confirm Sign Out All
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      disabled={logoutAllMut.isPending}
+                      onClick={() => setConfirmRevokeAll(false)}
+                      className="px-2.5 py-1.5 text-xs"
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                ) : (
                   <Button
                     type="button"
                     variant="ghost"
-                    disabled={logoutAllMut.isPending}
-                    onClick={() => setConfirmRevokeAll(false)}
-                    className="px-2.5 py-1.5 text-xs"
+                    disabled={devices.length === 0 || logoutAllMut.isPending}
+                    onClick={() => setConfirmRevokeAll(true)}
+                    className="px-3 py-1.5 text-xs text-red-400 hover:text-red-300"
                   >
-                    Cancel
+                    <LogOut className="h-3.5 w-3.5 mr-1" /> Revoke All
                   </Button>
-                </div>
-              ) : (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  disabled={devices.length === 0 || logoutAllMut.isPending}
-                  onClick={() => setConfirmRevokeAll(true)}
-                  className="px-3 py-1.5 text-xs text-red-400 hover:text-red-300"
+                )}
+              </div>
+
+              {deviceMsg && (
+                <p
+                  role={deviceMsg.ok ? 'status' : 'alert'}
+                  className={`mt-3 text-xs font-mono p-2 rounded-lg border ${deviceMsg.ok
+                      ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20'
+                      : 'text-red-300 bg-red-500/10 border-red-500/20'
+                    }`}
                 >
-                  <LogOut className="h-3.5 w-3.5 mr-1" /> Revoke All
-                </Button>
+                  {deviceMsg.text}
+                </p>
               )}
-            </div>
 
-            {deviceMsg && (
-              <p
-                role={deviceMsg.ok ? 'status' : 'alert'}
-                className={`mt-3 text-xs font-mono p-2 rounded-lg border ${
-                  deviceMsg.ok
-                    ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20'
-                    : 'text-red-300 bg-red-500/10 border-red-500/20'
-                }`}
-              >
-                {deviceMsg.text}
-              </p>
-            )}
-
-            <div className="mt-4 space-y-3">
-              {devices.length === 0 ? (
-                <p className="font-mono text-xs text-faint">No active device records found.</p>
-              ) : (
-                devices.map((dev: any) => (
-                  <div key={dev.id} className="flex items-center justify-between gap-3 p-3 rounded-xl bg-white/[0.02] border border-white/5">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="p-2 rounded-lg bg-accent/10 text-accent shrink-0">
-                        {String(dev.device || '').toLowerCase().includes('mobile') ? <Smartphone className="h-4 w-4" /> : <Laptop className="h-4 w-4" />}
-                      </div>
-                      <div className="min-w-0">
-                        <div className="text-xs font-semibold text-hi flex flex-wrap items-center gap-2">
-                          <span className="truncate max-w-[240px]">{dev.device || 'Authorized Client'}</span>
-                          {dev.isCurrent && <Badge tone="success">THIS DEVICE</Badge>}
+              <div className="mt-4 space-y-3">
+                {devices.length === 0 ? (
+                  <p className="font-mono text-xs text-faint">No active device records found.</p>
+                ) : (
+                  devices.map((dev: any) => (
+                      <div key={dev.id} className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 p-3 rounded-xl bg-white/[0.02] border border-white/5">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="p-2 rounded-lg bg-accent/10 text-accent shrink-0">
+                            {String(dev.device || '').toLowerCase().includes('mobile') ? <Smartphone className="h-4 w-4" /> : <Laptop className="h-4 w-4" />}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="text-xs font-semibold text-hi flex flex-wrap items-center gap-2">
+                              <span className="truncate max-w-[240px]">{dev.device || 'Authorized Client'}</span>
+                              {dev.isCurrent && <Badge tone="success">THIS DEVICE</Badge>}
+                            </div>
+                            <div className="text-[10px] font-mono text-faint truncate">
+                              IP: {dev.ip || '—'} • Active: {dev.lastActive ? new Date(dev.lastActive).toLocaleString() : 'Recently'}
+                            </div>
+                          </div>
                         </div>
-                        <div className="text-[10px] font-mono text-faint truncate">
-                          IP: {dev.ip || '—'} • Active: {dev.lastActive ? new Date(dev.lastActive).toLocaleString() : 'Recently'}
-                        </div>
+                        {!dev.isCurrent && (
+                          <button
+                            type="button"
+                            disabled={disconnectingId === dev.id}
+                            onClick={() => handleDisconnectDevice(dev.id)}
+                            className="text-faint hover:text-red-400 p-1.5 transition-colors disabled:opacity-50 cursor-pointer shrink-0"
+                            title="Disconnect session"
+                            aria-label={`Disconnect ${dev.device || 'device'}`}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
                       </div>
+                      ))
+              )}
                     </div>
-                    {!dev.isCurrent && (
-                      <button
-                        type="button"
-                        disabled={disconnectingId === dev.id}
-                        onClick={() => handleDisconnectDevice(dev.id)}
-                        className="text-faint hover:text-red-400 p-1.5 transition-colors disabled:opacity-50 cursor-pointer shrink-0"
-                        title="Disconnect session"
-                        aria-label={`Disconnect ${dev.device || 'device'}`}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    )}
-                  </div>
-                ))
-              )}
-            </div>
           </div>
 
-          <div className="mt-6 rounded-[18px] border border-white/[0.06] bg-surface p-5">
-            <CardHeader title="Privacy & Data Access" subtitle="Download your academic records or submit a data deletion review request" />
-            <div className="flex flex-wrap items-center gap-3">
-              <Button type="button" variant="secondary" loading={exportBusy} onClick={handleExportPersonalData} className="text-xs">
-                <Download className="h-3.5 w-3.5" /> Download My Data (JSON)
-              </Button>
-              {confirmDeletionReq ? (
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button type="button" variant="danger" loading={deleteReqBusy} onClick={handleDeletionRequest} className="text-xs">
-                    Confirm Deletion Request
+              <div className="mt-6 rounded-[18px] border border-white/[0.06] bg-surface p-5">
+                <CardHeader title="Privacy & Data Access" subtitle="Download your academic records or submit a data deletion review request" />
+                <div className="flex flex-wrap items-center gap-3">
+                  <Button type="button" variant="secondary" loading={exportBusy} onClick={handleExportPersonalData} className="text-xs">
+                    <Download className="h-3.5 w-3.5" /> Download My Data (JSON)
                   </Button>
-                  <Button type="button" variant="ghost" disabled={deleteReqBusy} onClick={() => setConfirmDeletionReq(false)} className="text-xs">
-                    Cancel
-                  </Button>
+                  {confirmDeletionReq ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button type="button" variant="danger" loading={deleteReqBusy} onClick={handleDeletionRequest} className="text-xs">
+                        Confirm Deletion Request
+                      </Button>
+                      <Button type="button" variant="ghost" disabled={deleteReqBusy} onClick={() => setConfirmDeletionReq(false)} className="text-xs">
+                        Cancel
+                      </Button>
+                    </div>
+                  ) : (
+                    <Button type="button" variant="danger" loading={deleteReqBusy} onClick={() => setConfirmDeletionReq(true)} className="text-xs">
+                      Request Account Deletion
+                    </Button>
+                  )}
                 </div>
-              ) : (
-                <Button type="button" variant="danger" loading={deleteReqBusy} onClick={() => setConfirmDeletionReq(true)} className="text-xs">
-                  Request Account Deletion
-                </Button>
-              )}
-            </div>
-            {privacyMsg && (
-              <p role={privacyMsg.ok ? 'status' : 'alert'} className={`mt-2.5 font-mono text-[11px] ${privacyMsg.ok ? 'text-accent' : 'text-red-300'}`}>
-                {privacyMsg.text}
-              </p>
-            )}
+                {privacyMsg && (
+                  <p role={privacyMsg.ok ? 'status' : 'alert'} className={`mt-2.5 font-mono text-[11px] ${privacyMsg.ok ? 'text-accent' : 'text-red-300'}`}>
+                    {privacyMsg.text}
+                  </p>
+                )}
+              </div>
+            </Card>
           </div>
-        </Card>
-      </div>
-    </DashboardLayout>
-  );
+        </DashboardLayout>
+        );
 }

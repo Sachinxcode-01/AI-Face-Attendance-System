@@ -52,7 +52,7 @@ export default function AdminSecurityPage() {
         title="Security Sentinel & Incident Management"
         subtitle="Human-reviewed security incident lifecycle. Failed facial matches never automatically label individuals as offenders."
         actions={
-          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-xs text-white">
+          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-base sm:text-xs text-white">
             <option value="all">All Statuses</option>
             <option value="Active">Active</option>
             <option value="Under review">Under review</option>
@@ -90,7 +90,7 @@ export default function AdminSecurityPage() {
 
       <Modal open={Boolean(selected)} onClose={() => setSelected(null)} title="Incident Investigation">
         <div className="space-y-3 text-xs">
-          <select value={status} onChange={(e) => setStatus(e.target.value)} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white">
+          <select value={status} onChange={(e) => setStatus(e.target.value)} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-base sm:text-xs text-white">
             <option value="Active">Active</option>
             <option value="Under review">Under review</option>
             <option value="Investigating">Investigating</option>

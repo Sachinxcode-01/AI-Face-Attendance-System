@@ -90,14 +90,14 @@ export function StudentLeaveListView() {
 
       {error && (
         <Card className="mb-6 border-red-500/30 bg-red-500/10 p-4">
-          <div className="flex items-center justify-between text-xs text-red-200">
-            <span className="flex items-center gap-2"><AlertCircle className="h-4 w-4 text-red-400" /> {error}</span>
-            <Button variant="secondary" onClick={() => refetch()} className="h-8 px-3 text-xs">Retry</Button>
+          <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-red-200">
+            <span className="flex items-center gap-2 min-w-0"><AlertCircle className="h-4 w-4 shrink-0 text-red-400" /> {error}</span>
+            <Button variant="secondary" onClick={() => refetch()} className="min-h-0 h-8 px-3 text-xs">Retry</Button>
           </div>
         </Card>
       )}
 
-      <div className="page-enter mb-6 grid grid-cols-3 gap-4">
+      <div className="page-enter mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
         {(
           [
             { label: 'Approved', value: requests.filter((r) => r.status === 'approved').length, tone: 'success' as const },
@@ -132,8 +132,8 @@ export function StudentLeaveListView() {
         {requests.map((req) => {
           const canWithdraw = ['pending', 'under_review', 'clarification'].includes(req.status);
           return (
-            <Card key={req.id} className="page-enter flex flex-col gap-3 p-5 sm:flex-row sm:items-start sm:justify-between">
-              <div className="space-y-1.5">
+            <Card key={req.id} className="page-enter flex flex-col gap-3 p-4 sm:p-5 sm:flex-row sm:items-start sm:justify-between">
+              <div className="min-w-0 flex-1 space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <span className="font-display text-sm font-semibold text-hi">{req.category} Leave</span>
                   <Badge tone={statusTone(req.status)}>{req.rawStatus || req.status}</Badge>
@@ -166,16 +166,16 @@ export function StudentLeaveListView() {
                   </div>
                 )}
               </div>
-              <div className="flex flex-col items-start gap-2 font-mono text-[11px] text-faint sm:items-end">
+              <div className="flex shrink-0 flex-col items-start gap-2 font-mono text-[11px] text-faint sm:items-end">
                 <p>Submitted: {req.createdAt ? new Date(req.createdAt).toLocaleDateString() : req.startDate}</p>
-                <p className="text-accent">{req.id}</p>
+                <p className="text-accent break-all">{req.id}</p>
                 {canWithdraw && (
                   <Button
                     type="button"
                     variant="danger"
                     loading={withdrawingId === req.id}
                     onClick={() => handleWithdraw(req.id)}
-                    className="h-7 px-3 text-[11px]"
+                    className="min-h-0 h-7 px-3 text-[11px]"
                   >
                     <Undo2 className="h-3 w-3" /> Withdraw
                   </Button>

@@ -61,11 +61,11 @@ export default function AdminDevicesPage() {
       />
 
       {error && <div className="mb-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-300">{error}</div>}
-      {secretBanner && <div className="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 font-mono text-xs text-amber-200">{secretBanner}</div>}
+      {secretBanner && <div className="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 font-mono text-xs text-amber-200 break-all">{secretBanner}</div>}
 
       <Card>
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="min-w-[560px] w-full text-left text-xs">
             <thead>
               <tr className="border-b border-white/10 text-faint font-mono uppercase">
                 <th className="py-3 px-3">Device</th>
@@ -94,7 +94,14 @@ export default function AdminDevicesPage() {
                       <KeyRound className="h-3.5 w-3.5 inline" />
                     </button>
                     <button
-                      onClick={() => api.admin.devices.update(d.id, { status: d.status === 'active' ? 'suspended' : 'active' }).then(loadDevices)}
+                      onClick={async () => {
+                        try {
+                          await api.admin.devices.update(d.id, { status: d.status === 'active' ? 'suspended' : 'active' });
+                          loadDevices();
+                        } catch (err: any) {
+                          setError(err?.message || 'Failed to update device status.');
+                        }
+                      }}
                       className="rounded bg-white/5 px-2.5 py-1 text-gray-300 hover:bg-white/10"
                     >
                       {d.status === 'active' ? 'Suspend' : 'Activate'}
@@ -109,17 +116,17 @@ export default function AdminDevicesPage() {
 
       <Modal open={showAdd} onClose={() => setShowAdd(false)} title="Register Campus Device">
         <form onSubmit={handleRegister} className="space-y-3 text-xs">
-          <input required placeholder="Device Identifier (e.g. KIOSK-LH101)" value={form.device_id} onChange={(e) => setForm({ ...form, device_id: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-          <input required placeholder="Device Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-          <select value={form.device_type} onChange={(e) => setForm({ ...form, device_type: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white">
+          <input required placeholder="Device Identifier (e.g. KIOSK-LH101)" value={form.device_id} onChange={(e) => setForm({ ...form, device_id: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-base sm:text-xs text-white" />
+          <input required placeholder="Device Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-base sm:text-xs text-white" />
+          <select value={form.device_type} onChange={(e) => setForm({ ...form, device_type: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-base sm:text-xs text-white">
             <option value="kiosk">Classroom Kiosk</option>
             <option value="terminal">Attendance Terminal</option>
             <option value="usb_camera">USB Camera Station</option>
             <option value="ip_camera">IP Camera</option>
             <option value="edge_node">Edge Compute Node</option>
           </select>
-          <input placeholder="Campus" value={form.campus} onChange={(e) => setForm({ ...form, campus: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-          <input placeholder="Classroom / Location" value={form.classroom} onChange={(e) => setForm({ ...form, classroom: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+          <input placeholder="Campus" value={form.campus} onChange={(e) => setForm({ ...form, campus: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-base sm:text-xs text-white" />
+          <input placeholder="Classroom / Location" value={form.classroom} onChange={(e) => setForm({ ...form, classroom: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-base sm:text-xs text-white" />
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="ghost" onClick={() => setShowAdd(false)}>Cancel</Button>
             <Button type="submit">Register</Button>

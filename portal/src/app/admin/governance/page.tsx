@@ -64,17 +64,17 @@ export default function AdminGovernancePage() {
           <h3 className="font-display text-sm font-bold text-white mb-3">Institutional Settings &amp; Data Retention</h3>
           {settings ? (
             <form onSubmit={handleSaveSettings} className="space-y-3 text-xs">
-              <input value={settings.name || ''} onChange={(e) => setSettings({ ...settings, name: e.target.value })} placeholder="Institution Name" className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-              <input value={settings.address || ''} onChange={(e) => setSettings({ ...settings, address: e.target.value })} placeholder="Campus Address" className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-              <input value={settings.admin_email || ''} onChange={(e) => setSettings({ ...settings, admin_email: e.target.value })} placeholder="Official Admin Email" className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-              <div className="grid grid-cols-2 gap-2">
+              <input value={settings.name || ''} onChange={(e) => setSettings({ ...settings, name: e.target.value })} placeholder="Institution Name" className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-base sm:text-xs text-white" />
+              <input value={settings.address || ''} onChange={(e) => setSettings({ ...settings, address: e.target.value })} placeholder="Campus Address" className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-base sm:text-xs text-white" />
+              <input value={settings.admin_email || ''} onChange={(e) => setSettings({ ...settings, admin_email: e.target.value })} placeholder="Official Admin Email" className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-base sm:text-xs text-white" />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div>
                   <label className="text-faint block mb-1">Attendance Retention (Days)</label>
-                  <input type="number" value={settings.governance_config?.attendance_retention_days ?? 1825} onChange={(e) => setSettings({ ...settings, governance_config: { ...settings.governance_config, attendance_retention_days: Number(e.target.value) } })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+                  <input type="number" value={settings.governance_config?.attendance_retention_days ?? 1825} onChange={(e) => setSettings({ ...settings, governance_config: { ...settings.governance_config, attendance_retention_days: Number(e.target.value) } })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-base sm:text-xs text-white" />
                 </div>
                 <div>
                   <label className="text-faint block mb-1">Security Snapshot Retention (Days)</label>
-                  <input type="number" value={settings.governance_config?.security_snapshot_retention_days ?? 30} onChange={(e) => setSettings({ ...settings, governance_config: { ...settings.governance_config, security_snapshot_retention_days: Number(e.target.value) } })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+                  <input type="number" value={settings.governance_config?.security_snapshot_retention_days ?? 30} onChange={(e) => setSettings({ ...settings, governance_config: { ...settings.governance_config, security_snapshot_retention_days: Number(e.target.value) } })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-base sm:text-xs text-white" />
                 </div>
               </div>
               <Button type="submit">Save Configuration</Button>
@@ -83,7 +83,7 @@ export default function AdminGovernancePage() {
         </Card>
 
         <Card>
-          <div className="flex items-center justify-between mb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <h3 className="font-display text-sm font-bold text-white">Backup &amp; Recovery Readiness ({backups.length})</h3>
             <Button
               variant="secondary"

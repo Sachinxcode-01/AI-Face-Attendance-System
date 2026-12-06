@@ -123,7 +123,7 @@ export default function TeacherDisputesPage() {
       />
 
       {error && (
-        <div className="mb-5 flex items-center justify-between rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-200">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-200">
           <span>{error instanceof Error ? error.message : 'Failed to load disputes'}</span>
           <button onClick={() => refetch()} className="underline hover:text-white">Retry</button>
         </div>
@@ -147,7 +147,7 @@ export default function TeacherDisputesPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search student, subject, reason..."
-            className="w-full rounded-full border border-white/10 bg-white/[0.04] py-2 pl-9 pr-3 text-xs text-hi placeholder-faint focus:border-accent/50 focus:outline-none"
+            className="w-full rounded-full border border-white/10 bg-white/[0.04] py-2 pl-9 pr-3 text-base sm:text-xs text-hi placeholder-faint focus:border-accent/50 focus:outline-none"
           />
         </div>
       </div>

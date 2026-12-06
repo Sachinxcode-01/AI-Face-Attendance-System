@@ -132,32 +132,41 @@ export function ParentLeavesTab({ wardEmail, wardName, onRefresh }: Props) {
           </h3>
           <form onSubmit={handleLeaveSubmit} className="space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <select
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                className="rounded-xl bg-[#0B0B10] border border-white/10 px-3 py-2 text-xs text-hi"
-              >
-                <option value="Medical">Medical Leave</option>
-                <option value="Personal">Personal Leave</option>
-                <option value="Emergency">Emergency Leave</option>
-                <option value="Family">Family Leave</option>
-                <option value="Academic">Academic Leave</option>
-                <option value="Other">Other</option>
-              </select>
-              <input
-                type="date"
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-                className="rounded-xl bg-white/[0.04] border border-white/10 px-3 py-2 text-xs text-hi"
-                required
-              />
-              <input
-                type="date"
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                className="rounded-xl bg-white/[0.04] border border-white/10 px-3 py-2 text-xs text-hi"
-                required
-              />
+              <div>
+                <label className="block text-[11px] font-semibold text-mid mb-1">Leave Category</label>
+                <select
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  className="w-full rounded-xl bg-[#0B0B10] border border-white/10 px-3 py-2 text-base sm:text-xs text-hi"
+                >
+                  <option value="Medical">Medical Leave</option>
+                  <option value="Personal">Personal Leave</option>
+                  <option value="Emergency">Emergency Leave</option>
+                  <option value="Family">Family Leave</option>
+                  <option value="Academic">Academic Leave</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-mid mb-1">From Date</label>
+                <input
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                  className="w-full rounded-xl bg-white/[0.04] border border-white/10 px-3 py-2 text-base sm:text-xs text-hi"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-mid mb-1">To Date</label>
+                <input
+                  type="date"
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                  className="w-full rounded-xl bg-white/[0.04] border border-white/10 px-3 py-2 text-base sm:text-xs text-hi"
+                  required
+                />
+              </div>
             </div>
             <textarea
               rows={3}
@@ -166,9 +175,9 @@ export function ParentLeavesTab({ wardEmail, wardName, onRefresh }: Props) {
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="Provide detailed leave reason..."
-              className="w-full rounded-[16px] bg-white/[0.04] border border-white/10 p-3 text-xs text-hi placeholder-faint"
+              className="w-full rounded-[16px] bg-white/[0.04] border border-white/10 p-3 text-base sm:text-xs text-hi placeholder-faint"
             />
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="inline-flex items-center gap-2 text-xs text-mid cursor-pointer hover:text-hi">
                 <Upload className="h-3.5 w-3.5" />
                 <span>{docInfo ? docInfo.name : 'Attach PDF/Image (max 5MB)'}</span>

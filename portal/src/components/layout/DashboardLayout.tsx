@@ -1,10 +1,9 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
-import { usePathname } from 'next/navigation';
+import React, { useEffect, useRef, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import { Sidebar } from './Sidebar';
 import { useAuth } from '@/contexts/AuthContext';
-import { useRouter } from 'next/navigation';
 import gsap from 'gsap';
 
 const ROLE_PATHS: Record<string, string> = {
@@ -20,6 +19,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const contentRef = useRef<HTMLDivElement>(null);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   useEffect(() => {
     if (loading) return;
@@ -32,14 +32,17 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     }
   }, [authed, role, loading, pathname, router]);
 
-  // GSAP page transition on route change
+  // GSAP page transition on route change (honoring prefers-reduced-motion)
   useEffect(() => {
     if (!contentRef.current) return;
+    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
     const ctx = gsap.context(() => {
       gsap.fromTo(
         '.page-enter',
-        { opacity: 0, y: 18 },
-        { opacity: 1, y: 0, duration: 0.45, ease: 'power3.out', stagger: 0.05 }
+        { opacity: 0, y: 14 },
+        { opacity: 1, y: 0, duration: 0.38, ease: 'power3.out', stagger: 0.04 }
       );
     }, contentRef);
     return () => ctx.revert();
@@ -49,10 +52,13 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen bg-[#050507] text-[#B6B6C2]">
-      <Sidebar />
-      <div className="lg:pl-60">
-        <main ref={contentRef} className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-          <div key={pathname}>{children}</div>
+      <Sidebar
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
+      />
+      <div className={`min-w-0 transition-[padding] duration-300 ${sidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-60'}`}>
+        <main ref={contentRef} className="mx-auto min-w-0 max-w-7xl px-3.5 py-5 sm:px-6 sm:py-6 lg:px-8">
+          <div key={pathname} className="min-w-0">{children}</div>
         </main>
       </div>
     </div>

@@ -119,7 +119,23 @@ async function exchangeGoogleCodeForIdentity(code, stateCookie) {
     idToken: tokens.id_token,
     audience: process.env.GOOGLE_CLIENT_ID,
   });
-  return validateVerifiedPayload(ticket.getPayload(), stateCookie.nonce || null);
+  const verified = validateVerifiedPayload(ticket.getPayload(), stateCookie.nonce || null);
+  if (!verified.error && !verified.picture && tokens.access_token) {
+    try {
+      const userInfoRes = await fetch('https://openidconnect.googleapis.com/v1/userinfo', {
+        headers: { Authorization: `Bearer ${tokens.access_token}` },
+        signal: AbortSignal.timeout(4000),
+      });
+      if (userInfoRes.ok) {
+        const userInfo = await userInfoRes.json().catch(() => null);
+        const fallbackPic = sanitizeHttpsPicture(userInfo?.picture);
+        if (fallbackPic) verified.picture = fallbackPic;
+      }
+    } catch {
+      // Non-fatal: proceed without picture if userinfo lookup fails
+    }
+  }
+  return verified;
 }
 
 module.exports = {

@@ -168,7 +168,7 @@ const renderQrGrid = () => {
   }
   if (!qrMatrix || qrMatrix.size <= 0) {
     return (
-      <div className="flex h-[280px] w-[280px] items-center justify-center rounded-[16px] border border-white/10 bg-white/[0.03]">
+      <div className="mx-auto flex aspect-square w-full max-w-[260px] sm:max-w-[280px] items-center justify-center rounded-[16px] border border-white/10 bg-white/[0.03]">
         <RefreshCw className="h-6 w-6 animate-spin text-faint" />
       </div>
     );
@@ -195,7 +195,7 @@ return (
       backTo="/teacher/sessions"
       backLabel="Back to Sessions"
       actions={
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
             <Badge tone={isAccepting ? 'success' : 'neutral'} pulse={isAccepting}>
               {isAccepting ? 'Live' : selected?.status === 'paused' ? 'Paused' : 'No Live Session'}
             </Badge>
@@ -214,7 +214,7 @@ return (
 
       <div className={`grid grid-cols-1 gap-6 ${projectorFullscreen ? '' : 'lg:grid-cols-3'}`}>
         {/* QR Display */}
-          <Card className={`page-enter ${projectorFullscreen ? '' : 'lg:col-span-2'} flex flex-col items-center justify-center p-10`}>
+          <Card className={`page-enter ${projectorFullscreen ? '' : 'lg:col-span-2'} flex flex-col items-center justify-center p-5 sm:p-10`}>
             {!selectedId ? (
               <div className="py-10 text-center">
                 <QrCode className="mx-auto h-10 w-10 text-faint" />
@@ -241,17 +241,17 @@ return (
               </div>
             ) : (
               <>
-                <div className="mb-6">
+                <div className="mb-6 w-full flex justify-center">
                   {qrToken ? (
                     renderQrGrid()
                   ) : (
-                    <div className="flex h-[280px] w-[280px] items-center justify-center rounded-[16px] border border-white/10 bg-white/[0.03]">
+                    <div className="mx-auto flex aspect-square w-full max-w-[260px] sm:max-w-[280px] items-center justify-center rounded-[16px] border border-white/10 bg-white/[0.03]">
                       <RefreshCw className="h-6 w-6 animate-spin text-faint" />
                     </div>
                   )}
                 </div>
-                <p className="font-display text-lg font-bold text-hi">{selected?.subject}</p>
-                <p className="mt-1 font-mono text-xs text-mid">
+                <p className="font-display text-lg font-bold text-hi text-center">{selected?.subject}</p>
+                <p className="mt-1 font-mono text-xs text-mid text-center">
                   {selected?.room || 'Main Hall'} • Epoch #{qrEpoch} • {selected?.students_checked_in ?? 0} checked in
                 </p>
                   <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
@@ -265,7 +265,7 @@ return (
                       <Users className="h-3 w-3" /> {selected?.students_checked_in ?? 0} / {selected?.total_enrolled_seen ?? 0}
                     </Badge>
                   </div>
-                  <div className="mt-5 flex flex-wrap items-center gap-2.5">
+                  <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
                     <button
                       onClick={handleRegenerate}
                       disabled={regenerating}

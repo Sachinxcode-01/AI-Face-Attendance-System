@@ -6,6 +6,8 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { Card } from '@/components/ui/Card';
 import { StatCard } from '@/components/ui/StatCard';
 import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
+import { Modal } from '@/components/ui/Modal';
 import { api } from '@/lib/api';
 import { ScanFace, ShieldCheck, Trash2, Activity } from 'lucide-react';
 
@@ -14,6 +16,8 @@ export default function AdminBiometricsPage() {
   const [metrics, setMetrics] = useState<any>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [eraseTarget, setEraseTarget] = useState<any | null>(null);
+  const [erasing, setErasing] = useState(false);
 
   const loadData = useCallback(async () => {
     try {
@@ -30,13 +34,19 @@ export default function AdminBiometricsPage() {
 
   useEffect(() => { loadData(); }, [loadData]);
 
-  const handleErase = async (id: string, email: string) => {
+  const handleErase = async () => {
+    if (!eraseTarget) return;
+    setErasing(true);
+    setError('');
     try {
-      await api.admin.biometrics.eraseUser(id);
-      setNotice(`Biometric profile erased for ${email}.`);
+      await api.admin.biometrics.eraseUser(eraseTarget.id);
+      setNotice(`Biometric profile erased for ${eraseTarget.email}.`);
+      setEraseTarget(null);
       loadData();
     } catch (err: any) {
       setError(err?.message || 'Failed to erase biometric profile.');
+    } finally {
+      setErasing(false);
     }
   };
 
@@ -62,7 +72,7 @@ export default function AdminBiometricsPage() {
 
       <Card>
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="min-w-[560px] w-full text-left text-xs">
             <thead>
               <tr className="border-b border-white/10 text-faint font-mono uppercase">
                 <th className="py-3 px-3">Student</th>
@@ -74,7 +84,9 @@ export default function AdminBiometricsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
-              {records.map((r) => (
+              {records.length === 0 ? (
+                <tr><td colSpan={6} className="py-8 text-center text-faint">No biometric enrolment records found.</td></tr>
+              ) : records.map((r) => (
                 <tr key={r.id}>
                   <td className="py-3 px-3">
                     <p className="font-semibold text-white">{r.full_name}</p>
@@ -86,7 +98,7 @@ export default function AdminBiometricsPage() {
                   <td className="py-3 px-3 font-mono">{r.vector_version || '—'}</td>
                   <td className="py-3 px-3 text-right">
                     {r.enrolled && (
-                      <button onClick={() => handleErase(r.id, r.email)} className="rounded bg-red-500/15 px-2.5 py-1 text-red-300 hover:bg-red-500/25">
+                      <button onClick={() => setEraseTarget(r)} className="rounded bg-red-500/15 px-2.5 py-1 text-red-300 hover:bg-red-500/25">
                         Erase Biometrics
                       </button>
                     )}
@@ -97,6 +109,22 @@ export default function AdminBiometricsPage() {
           </table>
         </div>
       </Card>
+
+      <Modal open={Boolean(eraseTarget)} onClose={() => setEraseTarget(null)} title="Confirm Biometric Erasure">
+        {eraseTarget && (
+          <div className="space-y-4 text-xs">
+            <p className="text-mid">
+              Erase the encrypted facial embedding for <strong className="text-white">{eraseTarget.full_name}</strong> ({eraseTarget.email})? They will need to re-enrol before face check-ins work again.
+            </p>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button type="button" variant="ghost" onClick={() => setEraseTarget(null)}>Cancel</Button>
+              <Button type="button" variant="danger" loading={erasing} onClick={handleErase}>
+                Confirm Erasure
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </DashboardLayout>
   );
 }

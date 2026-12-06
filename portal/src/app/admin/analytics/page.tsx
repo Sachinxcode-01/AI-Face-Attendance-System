@@ -61,9 +61,9 @@ export default function AdminAnalyticsReportsPage() {
           <div className="space-y-3 text-xs">
             {Object.entries(summary?.department_comparison || {}).map(([dept, rate]: [string, any]) => (
               <div key={dept} className="space-y-1">
-                  <div className="flex justify-between items-center">
-                    <span className="text-white font-semibold">{dept}</span>
-                    <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap justify-between items-center gap-2">
+                    <span className="text-white font-semibold min-w-0 truncate">{dept}</span>
+                    <div className="flex items-center gap-2 shrink-0">
                       <span className="font-mono text-accent">{rate}%</span>
                       <button
                         onClick={() => api.admin.exportDepartmentReport(dept, 'csv')}
@@ -85,12 +85,12 @@ export default function AdminAnalyticsReportsPage() {
           <h3 className="font-display text-sm font-bold text-white mb-3">Early Warning Shortage Students</h3>
           <div className="space-y-2 text-xs max-h-72 overflow-y-auto">
             {[...(risk?.below_60 || []), ...(risk?.below_75 || [])].slice(0, 20).map((s: any, i: number) => (
-              <div key={i} className="flex items-center justify-between rounded-xl border border-white/5 bg-white/[0.02] p-2.5">
-                <div>
-                  <p className="font-semibold text-white">{s.name}</p>
+              <div key={i} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/5 bg-white/[0.02] p-2.5">
+                <div className="min-w-0">
+                  <p className="font-semibold text-white truncate">{s.name}</p>
                   <p className="text-[11px] text-faint">{s.student_id} • {s.absences} absences</p>
                 </div>
-                <Badge tone={s.risk === 'Critical' ? 'danger' : 'warning'}>{s.attendance}%</Badge>
+                <Badge className="shrink-0" tone={s.risk === 'Critical' ? 'danger' : 'warning'}>{s.attendance}%</Badge>
               </div>
             ))}
           </div>

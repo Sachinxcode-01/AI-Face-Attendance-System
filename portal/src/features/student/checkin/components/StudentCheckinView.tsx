@@ -262,25 +262,25 @@ export function StudentCheckinView() {
       />
 
       <div className="page-enter mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Card className="p-4 flex items-center justify-between">
-          <div>
+        <Card className="p-4 flex items-center justify-between gap-3">
+          <div className="min-w-0">
             <p className="font-mono text-[10.5px] uppercase tracking-wider text-faint">Active Classroom Session</p>
-            <p className="mt-1 text-sm font-semibold text-hi">
+            <p className="mt-1 text-sm font-semibold text-hi truncate">
               {sessionLoading && !activeSession ? 'Checking…' : activeSession?.is_active ? `${activeSession.subject}${activeSession.room ? ` · ${activeSession.room}` : ''}` : 'No active session'}
             </p>
           </div>
-          <Badge tone={activeSession?.is_active ? 'success' : 'neutral'} pulse={Boolean(activeSession?.is_active)}>
+          <Badge className="shrink-0" tone={activeSession?.is_active ? 'success' : 'neutral'} pulse={Boolean(activeSession?.is_active)}>
             {activeSession?.is_active ? 'Live' : 'Idle'}
           </Badge>
         </Card>
-        <Card className="p-4 flex items-center justify-between">
-          <div>
+        <Card className="p-4 flex items-center justify-between gap-3">
+          <div className="min-w-0">
             <p className="font-mono text-[10.5px] uppercase tracking-wider text-faint">Biometric Enrollment</p>
-            <p className="mt-1 text-sm font-semibold text-hi">
+            <p className="mt-1 text-sm font-semibold text-hi truncate">
               {bioStatus === null ? 'Checking…' : bioStatus.enrolled ? 'Enrolled (Server Verified)' : 'Not Enrolled'}
             </p>
           </div>
-          <Badge tone={bioStatus?.enrolled ? 'success' : 'warning'}>
+          <Badge className="shrink-0" tone={bioStatus?.enrolled ? 'success' : 'warning'}>
             {bioStatus?.enrolled ? 'Ready' : 'Enrollment Needed'}
           </Badge>
         </Card>
@@ -318,9 +318,9 @@ export function StudentCheckinView() {
               </div>
             </div>
           ) : (
-            <div className="mx-auto flex h-64 w-64 flex-col items-center justify-center rounded-[22px] border border-accent/40 bg-white p-4 shadow-2xl shadow-accent/20">
-              <div className="relative flex h-full w-full flex-col items-center justify-center rounded-xl bg-gray-50 text-black">
-                <QrCode className="h-36 w-36 text-slate-900" />
+            <div className="mx-auto flex aspect-square w-full max-w-[240px] sm:max-w-[256px] flex-col items-center justify-center rounded-[22px] border border-accent/40 bg-white p-4 shadow-2xl shadow-accent/20">
+              <div className="relative flex h-full w-full flex-col items-center justify-center rounded-xl bg-gray-50 text-black p-2">
+                <QrCode className="h-32 w-32 sm:h-36 sm:w-36 text-slate-900" />
                 {barcodeSupported && (
                   <button
                     type="button"
@@ -334,7 +334,7 @@ export function StudentCheckinView() {
             </div>
           )}
 
-          <div className="mt-5 flex gap-2.5">
+          <div className="mt-5 flex flex-col gap-2.5 sm:flex-row">
             <Button
               onClick={() => { setMode('face'); setQrCameraActive(false); setResult(null); }}
               variant={mode === 'face' ? 'primary' : 'secondary'}
@@ -391,7 +391,7 @@ export function StudentCheckinView() {
                 value={token}
                 onChange={(e) => setToken(e.target.value.trim())}
                 placeholder="Paste or scan QR token"
-                className="w-full rounded-[14px] border border-white/10 bg-white/[0.03] px-4 py-3 font-mono text-center text-sm font-bold tracking-wider text-accent placeholder-faint focus:border-accent focus:outline-none"
+                className="w-full rounded-[14px] border border-white/10 bg-white/[0.03] px-4 py-3 font-mono text-center text-base sm:text-sm font-bold tracking-wider text-accent placeholder-faint focus:border-accent focus:outline-none"
               />
               {qrCameraActive && (
                 <Button type="button" variant="ghost" onClick={() => setQrCameraActive(false)} className="w-full text-xs">
@@ -412,11 +412,11 @@ export function StudentCheckinView() {
                 ) : (
                   <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red-400" />
                 )}
-                <div className="space-y-1">
+                <div className="space-y-1 min-w-0">
                   <p className="text-sm font-semibold text-hi">{result.title || (result.ok ? 'Check-in confirmed' : 'Verification failed')}</p>
                   <p className="text-xs text-mid">{result.text}</p>
                   {result.receiptId && (
-                    <p className="font-mono text-[11px] text-accent">
+                    <p className="font-mono text-[11px] text-accent break-all">
                       Receipt ID: {result.receiptId}
                       {result.timestamp ? ` · ${new Date(result.timestamp).toLocaleTimeString()}` : ''}
                     </p>
@@ -429,9 +429,9 @@ export function StudentCheckinView() {
           <Card>
             <CardHeader title="Anti-Proxy & Fallback Policy" />
             <ul className="space-y-2.5 text-xs text-mid">
-              <li className="flex gap-2.5 items-center"><Badge tone="purple">01</Badge> Rotating HMAC-SHA256 QR tokens expire after 20 seconds server-side.</li>
-              <li className="flex gap-2.5 items-center"><Badge tone="purple">02</Badge> Duplicate or cross-institution attendance submissions are blocked atomically.</li>
-              <li className="flex gap-2.5 items-center"><Badge tone="purple">03</Badge> If camera or QR fails, request teacher-assisted roster verification in class.</li>
+              <li className="flex gap-2.5 items-start"><Badge className="shrink-0 mt-0.5" tone="purple">01</Badge><span>Rotating HMAC-SHA256 QR tokens expire after 20 seconds server-side.</span></li>
+              <li className="flex gap-2.5 items-start"><Badge className="shrink-0 mt-0.5" tone="purple">02</Badge><span>Duplicate or cross-institution attendance submissions are blocked atomically.</span></li>
+              <li className="flex gap-2.5 items-start"><Badge className="shrink-0 mt-0.5" tone="purple">03</Badge><span>If camera or QR fails, request teacher-assisted roster verification in class.</span></li>
             </ul>
           </Card>
         </div>

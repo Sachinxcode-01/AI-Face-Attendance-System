@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import React, { Suspense, useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -13,8 +13,9 @@ import { teacherApi } from '@/features/teacher/teacher.api';
 import { useTeacherDashboardQuery, useTeacherTimetableQuery } from '@/features/teacher/teacher.queries';
 import { ChevronLeft, Play, Loader2 } from 'lucide-react';
 
-export default function CreateSessionPage() {
+function CreateSessionContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { toasts, push, dismiss } = useToast();
   const { user } = useAuth();
   const { data: dashboard } = useTeacherDashboardQuery(user?.email);
@@ -25,6 +26,19 @@ export default function CreateSessionPage() {
   const [section, setSection] = useState('');
   const [semester, setSemester] = useState('');
   const [room, setRoom] = useState('');
+
+  useEffect(() => {
+    const qSub = searchParams.get('subject');
+    const qRoom = searchParams.get('room');
+    const qSec = searchParams.get('section');
+    const qSem = searchParams.get('semester');
+    const qCode = searchParams.get('subject_code');
+    if (qSub) setSubject((prev) => prev || qSub);
+    if (qRoom) setRoom((prev) => prev || qRoom);
+    if (qSec) setSection((prev) => prev || qSec);
+    if (qSem) setSemester((prev) => prev || qSem);
+    if (qCode) setSubjectCode((prev) => prev || qCode);
+  }, [searchParams]);
   const [duration, setDuration] = useState(60);
   const [qrRotation, setQrRotation] = useState(15);
   const [launchMode, setLaunchMode] = useState<'active' | 'ready' | 'scheduled'>('active');
@@ -240,7 +254,7 @@ export default function CreateSessionPage() {
               </div>
             </div>
 
-            <div className="flex items-center gap-3 pt-2">
+            <div className="flex flex-wrap items-center gap-3 pt-2">
               <button
                 type="submit"
                 disabled={submitting || !user?.email || !subject.trim()}
@@ -265,5 +279,19 @@ export default function CreateSessionPage() {
 
       <Toasts toasts={toasts} dismiss={dismiss} />
     </DashboardLayout>
+  );
+}
+
+export default function CreateSessionPage() {
+  return (
+    <Suspense
+      fallback={
+        <DashboardLayout>
+          <Card className="max-w-2xl p-6 text-xs font-mono text-faint">Loading session builder…</Card>
+        </DashboardLayout>
+      }
+    >
+      <CreateSessionContent />
+    </Suspense>
   );
 }

@@ -18,7 +18,7 @@ interface AuthContextValue {
     password: string,
     rememberMe?: boolean
   ) => Promise<{ success: boolean; role?: UserRole; mfaRequired?: boolean; mfaToken?: string; error?: string }>;
-  loginWithToken: (data: { access_token: string; role?: string; full_name?: string; email?: string; user_id?: string; profilePhotoUrl?: string }) => void;
+  loginWithToken: (data: { access_token: string; role?: string; full_name?: string; email?: string; user_id?: string; profilePhotoUrl?: string; avatar_url?: string }) => void;
   register: (data: {
     email: string;
     password: string;
@@ -37,7 +37,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 function mapApiUserToProfile(raw: any, fallbackRole: UserRole = 'student'): UserProfile {
   const userRole = (raw?.role?.toLowerCase() as UserRole) || fallbackRole;
-  const photo = resolveMediaUrl(raw?.profilePhotoUrl || raw?.avatar_url || '');
+  const photo = resolveMediaUrl(raw?.profilePhotoUrl || raw?.avatar_url || raw?.avatar || '');
   return {
     id: raw?.id || raw?._id || raw?.user_id || '',
     name: raw?.full_name || raw?.name || (raw?.email ? raw.email.split('@')[0] : 'User'),
@@ -231,7 +231,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const loginWithToken = useCallback(
-    (tokenData: { access_token: string; role?: string; full_name?: string; email?: string; user_id?: string; profilePhotoUrl?: string }) => {
+    (tokenData: { access_token: string; role?: string; full_name?: string; email?: string; user_id?: string; profilePhotoUrl?: string; avatar_url?: string }) => {
       const userRole = (tokenData.role?.toLowerCase() as UserRole) || 'student';
       const profile = mapApiUserToProfile(tokenData, userRole);
       queryClient.clear();

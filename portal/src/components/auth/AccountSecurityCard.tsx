@@ -207,7 +207,7 @@ export function AccountSecurityCard() {
                     value={verifyCode}
                     onChange={(e) => setVerifyCode(e.target.value)}
                     placeholder="123456"
-                    className="w-36 rounded-xl border border-[var(--hairline)] bg-[#0c0c12] px-3 py-2 font-mono text-xs text-hi focus:border-accent focus:outline-none"
+                    className="w-full sm:w-36 rounded-xl border border-[var(--hairline)] bg-[#0c0c12] px-3 py-2 font-mono text-base sm:text-xs text-hi focus:border-accent focus:outline-none"
                   />
                   <Button type="submit" loading={busy} className="text-xs">
                     Verify &amp; Activate
@@ -274,7 +274,7 @@ export function AccountSecurityCard() {
                 value={disableCode}
                 onChange={(e) => setDisableCode(e.target.value)}
                 placeholder="6-digit authenticator code"
-                className="w-full sm:w-56 rounded-xl border border-[var(--hairline)] bg-[#0c0c12] px-3 py-2 font-mono text-xs text-hi focus:border-accent focus:outline-none"
+                className="w-full sm:w-56 rounded-xl border border-[var(--hairline)] bg-[#0c0c12] px-3 py-2 font-mono text-base sm:text-xs text-hi focus:border-accent focus:outline-none"
               />
               <Button type="submit" variant="danger" loading={busy} className="text-xs">
                 Confirm Disable
@@ -289,7 +289,7 @@ export function AccountSecurityCard() {
 
       {/* Linked OAuth Providers */}
       <div className="border-t border-white/[0.06] pt-4 space-y-2.5">
-        <div className="flex items-center justify-between text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="font-semibold text-hi flex items-center gap-1.5">
             <Link2 className="h-3.5 w-3.5 text-accent" /> Linked SSO Providers
           </span>
@@ -310,9 +310,9 @@ export function AccountSecurityCard() {
                   key={`${p.provider}-${p.email}`}
                   className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/5 bg-white/[0.02] px-3 py-2.5 text-xs"
                 >
-                  <div>
+                  <div className="min-w-0">
                     <p className="font-semibold text-hi capitalize">{p.provider}</p>
-                    <p className="font-mono text-[10.5px] text-faint">
+                    <p className="font-mono text-[10.5px] text-faint break-all">
                       {p.email} · Linked {p.linked_at ? new Date(p.linked_at).toLocaleDateString() : '—'}
                     </p>
                   </div>

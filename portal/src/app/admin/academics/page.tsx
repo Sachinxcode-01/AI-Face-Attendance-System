@@ -185,8 +185,8 @@ export default function AdminAcademicsPage() {
                 <option value="">Course...</option>
                 {courses.map((c) => <option key={c.id} value={c.id}>{c.code}</option>)}
               </select>
-              <input required placeholder="Sec (A)" value={sectionForm.name} onChange={(e) => setSectionForm({ ...sectionForm, name: e.target.value })} className="w-20 rounded-xl border border-white/10 bg-[#08080c] px-2.5 py-2 text-white" />
-              <input required type="number" min={1} max={12} placeholder="Sem" value={sectionForm.semester} onChange={(e) => setSectionForm({ ...sectionForm, semester: e.target.value })} className="w-16 rounded-xl border border-white/10 bg-[#08080c] px-2.5 py-2 text-white" />
+              <input required placeholder="Sec (A)" value={sectionForm.name} onChange={(e) => setSectionForm({ ...sectionForm, name: e.target.value })} className="w-24 rounded-xl border border-white/10 bg-[#08080c] px-2.5 py-2 text-base sm:text-xs text-white" />
+              <input required type="number" min={1} max={12} placeholder="Sem" value={sectionForm.semester} onChange={(e) => setSectionForm({ ...sectionForm, semester: e.target.value })} className="w-20 rounded-xl border border-white/10 bg-[#08080c] px-2.5 py-2 text-base sm:text-xs text-white" />
               <Button type="submit">Add Section</Button>
             </form>
         </Card>
@@ -194,14 +194,14 @@ export default function AdminAcademicsPage() {
         <Card>
           <h3 className="font-display text-sm font-bold text-white mb-3">Academic Semesters ({terms.length})</h3>
           <form onSubmit={handleCreateTerm} className="flex flex-wrap gap-2 mb-4 text-xs">
-            <input required placeholder="Term (e.g. Even 2027)" value={termForm.name} onChange={(e) => setTermForm({ ...termForm, name: e.target.value })} className="flex-1 rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-            <input required placeholder="Year" value={termForm.academic_year} onChange={(e) => setTermForm({ ...termForm, academic_year: e.target.value })} className="w-28 rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input required placeholder="Term (e.g. Even 2027)" value={termForm.name} onChange={(e) => setTermForm({ ...termForm, name: e.target.value })} className="min-w-0 flex-1 rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-base sm:text-xs text-white" />
+            <input required placeholder="Year" value={termForm.academic_year} onChange={(e) => setTermForm({ ...termForm, academic_year: e.target.value })} className="w-full sm:w-28 rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-base sm:text-xs text-white" />
             <Button type="submit">Add Term</Button>
           </form>
           <div className="space-y-2 text-xs">
             {terms.map((t: any, i: number) => (
-                <div key={t._id || i} className="flex items-center justify-between rounded-xl border border-white/5 bg-white/[0.02] p-2.5">
-                  <span className="text-white">{t.name} ({t.academic_year})</span>
+                <div key={t._id || i} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/5 bg-white/[0.02] p-2.5">
+                  <span className="text-white min-w-0 break-words">{t.name} ({t.academic_year})</span>
                   <div className="flex items-center gap-2">
                     <Badge tone={t.status === 'active' ? 'success' : 'neutral'}>{t.status}</Badge>
                     {t._id && t.status !== 'active' && (
@@ -219,15 +219,15 @@ export default function AdminAcademicsPage() {
         <Card>
           <h3 className="font-display text-sm font-bold text-white mb-3">Academic Holidays ({holidays.length})</h3>
           <form onSubmit={handleCreateHoliday} className="flex flex-wrap gap-2 mb-4 text-xs">
-            <input required placeholder="Holiday Name" value={holidayForm.name} onChange={(e) => setHolidayForm({ ...holidayForm, name: e.target.value })} className="flex-1 rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-            <input required type="date" value={holidayForm.date} onChange={(e) => setHolidayForm({ ...holidayForm, date: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input required placeholder="Holiday Name" value={holidayForm.name} onChange={(e) => setHolidayForm({ ...holidayForm, name: e.target.value })} className="min-w-0 flex-1 rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-base sm:text-xs text-white" />
+            <input required type="date" value={holidayForm.date} onChange={(e) => setHolidayForm({ ...holidayForm, date: e.target.value })} className="w-full sm:w-auto rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-base sm:text-xs text-white" />
             <Button type="submit">Add</Button>
           </form>
           <div className="space-y-2 text-xs max-h-48 overflow-y-auto">
             {holidays.map((h) => (
-              <div key={h.id} className="flex items-center justify-between rounded-xl border border-white/5 bg-white/[0.02] p-2.5">
+              <div key={h.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/5 bg-white/[0.02] p-2.5">
                 <span className="text-white">{h.name}</span>
-                <span className="font-mono text-faint">{h.date ? new Date(h.date).toLocaleDateString() : ''}</span>
+                <span className="font-mono text-faint shrink-0">{h.date ? new Date(h.date).toLocaleDateString() : ''}</span>
               </div>
             ))}
           </div>
@@ -252,20 +252,20 @@ export default function AdminAcademicsPage() {
             ))}
           </div>
         )}
-        <form onSubmit={handleCreateTimetableSlot} className="grid grid-cols-1 sm:grid-cols-6 gap-2 mb-4 text-xs">
-          <input required placeholder="Class/Group (e.g. CSE-3-A)" value={ttForm.user_id} onChange={(e) => setTtForm({ ...ttForm, user_id: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-          <input required placeholder="Subject" value={ttForm.subject} onChange={(e) => setTtForm({ ...ttForm, subject: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-          <select value={ttForm.day} onChange={(e) => setTtForm({ ...ttForm, day: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white">
+        <form onSubmit={handleCreateTimetableSlot} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2 mb-4 text-xs">
+          <input required placeholder="Class/Group (e.g. CSE-3-A)" value={ttForm.user_id} onChange={(e) => setTtForm({ ...ttForm, user_id: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-base sm:text-xs text-white" />
+          <input required placeholder="Subject" value={ttForm.subject} onChange={(e) => setTtForm({ ...ttForm, subject: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-base sm:text-xs text-white" />
+          <select value={ttForm.day} onChange={(e) => setTtForm({ ...ttForm, day: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-base sm:text-xs text-white">
             {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((d) => <option key={d} value={d}>{d}</option>)}
           </select>
-          <input required placeholder="09:00-10:00" value={ttForm.time} onChange={(e) => setTtForm({ ...ttForm, time: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-          <input placeholder="Room" value={ttForm.room} onChange={(e) => setTtForm({ ...ttForm, room: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+          <input required placeholder="09:00-10:00" value={ttForm.time} onChange={(e) => setTtForm({ ...ttForm, time: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-base sm:text-xs text-white" />
+          <input placeholder="Room" value={ttForm.room} onChange={(e) => setTtForm({ ...ttForm, room: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-base sm:text-xs text-white" />
           <Button type="submit">Add Slot</Button>
         </form>
         <div className="space-y-2 text-xs max-h-56 overflow-y-auto">
           {timetableSlots.slice(0, 30).map((s) => (
-            <div key={s.id} className="flex items-center justify-between rounded-xl border border-white/5 bg-white/[0.02] p-2.5">
-              <div>
+            <div key={s.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/5 bg-white/[0.02] p-2.5">
+              <div className="min-w-0">
                 <span className="font-semibold text-white">{s.subject}</span> <span className="text-faint">• {s.user_id} • {s.day} {s.time} • {s.room || 'TBA'}</span>
               </div>
               <button onClick={() => api.admin.timetable.remove(s.id).then(loadAll).catch((e) => setError(e.message))} className="text-red-400 hover:text-red-300">Remove</button>

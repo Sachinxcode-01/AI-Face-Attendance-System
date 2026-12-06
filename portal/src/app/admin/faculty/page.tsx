@@ -111,7 +111,7 @@ export default function AdminFacultyParentsPage() {
       {error && <div className="mb-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-300">{error}</div>}
       {notice && <div className="mb-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-300">{notice}</div>}
 
-      <div className="mb-6 flex gap-2">
+      <div className="mb-6 flex flex-wrap gap-2">
         <Button variant={tab === 'faculty' ? 'primary' : 'secondary'} onClick={() => setTab('faculty')}>Faculty ({faculty.length})</Button>
         <Button variant={tab === 'parents' ? 'primary' : 'secondary'} onClick={() => setTab('parents')}>Parents &amp; Guardians ({parents.length})</Button>
       </div>
@@ -119,7 +119,7 @@ export default function AdminFacultyParentsPage() {
       {tab === 'faculty' ? (
         <Card>
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="min-w-[560px] w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-white/10 text-faint font-mono uppercase">
                   <th className="py-3 px-3">Faculty</th>
@@ -158,7 +158,14 @@ export default function AdminFacultyParentsPage() {
                           <Pencil className="h-3.5 w-3.5 inline" />
                         </button>
                         <button
-                          onClick={() => api.admin.updateUserStatus(f.id, f.account_status === 'suspended' ? 'active' : 'suspended').then(loadData)}
+                          onClick={async () => {
+                            try {
+                              await api.admin.updateUserStatus(f.id, f.account_status === 'suspended' ? 'active' : 'suspended');
+                              loadData();
+                            } catch (err: any) {
+                              setError(err?.message || 'Failed to update faculty status.');
+                            }
+                          }}
                           className="rounded bg-white/5 px-2.5 py-1 text-gray-300 hover:bg-white/10"
                         >
                           {f.account_status === 'suspended' ? 'Activate' : 'Suspend'}
@@ -175,8 +182,8 @@ export default function AdminFacultyParentsPage() {
           <Card>
             <h3 className="font-display text-sm font-bold text-white mb-3">Link Verified Guardian to Student</h3>
             <form onSubmit={handleLinkParent} className="flex flex-wrap gap-3 text-xs">
-              <input required type="email" placeholder="Parent Email" value={linkParentEmail} onChange={(e) => setLinkParentEmail(e.target.value)} className="flex-1 min-w-[200px] rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-              <input required type="email" placeholder="Student Email" value={linkStudentEmail} onChange={(e) => setLinkStudentEmail(e.target.value)} className="flex-1 min-w-[200px] rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+              <input required type="email" placeholder="Parent Email" value={linkParentEmail} onChange={(e) => setLinkParentEmail(e.target.value)} className="w-full sm:w-auto flex-1 sm:min-w-[200px] rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-base sm:text-xs text-white" />
+              <input required type="email" placeholder="Student Email" value={linkStudentEmail} onChange={(e) => setLinkStudentEmail(e.target.value)} className="w-full sm:w-auto flex-1 sm:min-w-[200px] rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-base sm:text-xs text-white" />
               <Button type="submit"><Link2 className="h-4 w-4" /> Link Account</Button>
             </form>
           </Card>
@@ -208,11 +215,11 @@ export default function AdminFacultyParentsPage() {
 
       <Modal open={showAddFaculty} onClose={() => setShowAddFaculty(false)} title="Register Faculty Member">
         <form onSubmit={handleAddFaculty} className="space-y-3 text-xs">
-          <input required placeholder="Full Name" value={facForm.full_name} onChange={(e) => setFacForm({ ...facForm, full_name: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-          <input required type="email" placeholder="Institutional Email" value={facForm.email} onChange={(e) => setFacForm({ ...facForm, email: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-          <input placeholder="Department" value={facForm.department} onChange={(e) => setFacForm({ ...facForm, department: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-          <input placeholder="Designation" value={facForm.designation} onChange={(e) => setFacForm({ ...facForm, designation: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-          <input placeholder="Employee ID" value={facForm.employee_id} onChange={(e) => setFacForm({ ...facForm, employee_id: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+          <input required placeholder="Full Name" value={facForm.full_name} onChange={(e) => setFacForm({ ...facForm, full_name: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-base sm:text-xs text-white" />
+          <input required type="email" placeholder="Institutional Email" value={facForm.email} onChange={(e) => setFacForm({ ...facForm, email: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-base sm:text-xs text-white" />
+          <input placeholder="Department" value={facForm.department} onChange={(e) => setFacForm({ ...facForm, department: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-base sm:text-xs text-white" />
+          <input placeholder="Designation" value={facForm.designation} onChange={(e) => setFacForm({ ...facForm, designation: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-base sm:text-xs text-white" />
+          <input placeholder="Employee ID" value={facForm.employee_id} onChange={(e) => setFacForm({ ...facForm, employee_id: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-base sm:text-xs text-white" />
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="ghost" onClick={() => setShowAddFaculty(false)}>Cancel</Button>
             <Button type="submit">Register</Button>
@@ -221,10 +228,10 @@ export default function AdminFacultyParentsPage() {
       </Modal>
       <Modal open={Boolean(editingFac)} onClose={() => setEditingFac(null)} title="Edit Faculty Member">
         <form onSubmit={handleSaveFacEdit} className="space-y-3 text-xs">
-          <input required placeholder="Full Name" value={editFacForm.full_name} onChange={(e) => setEditFacForm({ ...editFacForm, full_name: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-          <input placeholder="Department" value={editFacForm.department} onChange={(e) => setEditFacForm({ ...editFacForm, department: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-          <input placeholder="Designation" value={editFacForm.designation} onChange={(e) => setEditFacForm({ ...editFacForm, designation: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-          <input placeholder="Employee ID" value={editFacForm.employee_id} onChange={(e) => setEditFacForm({ ...editFacForm, employee_id: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+          <input required placeholder="Full Name" value={editFacForm.full_name} onChange={(e) => setEditFacForm({ ...editFacForm, full_name: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-base sm:text-xs text-white" />
+          <input placeholder="Department" value={editFacForm.department} onChange={(e) => setEditFacForm({ ...editFacForm, department: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-base sm:text-xs text-white" />
+          <input placeholder="Designation" value={editFacForm.designation} onChange={(e) => setEditFacForm({ ...editFacForm, designation: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-base sm:text-xs text-white" />
+          <input placeholder="Employee ID" value={editFacForm.employee_id} onChange={(e) => setEditFacForm({ ...editFacForm, employee_id: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-base sm:text-xs text-white" />
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="ghost" onClick={() => setEditingFac(null)}>Cancel</Button>
             <Button type="submit">Save Changes</Button>

@@ -160,13 +160,13 @@ export function ParentAttendanceTab({ wardEmail, wardName, summary, onRefresh }:
                 value={search}
                 onChange={(e) => { setSearch(e.target.value); setPage(1); }}
                 placeholder="Search subject or code"
-                className="rounded-xl bg-white/[0.04] border border-white/10 pl-8 pr-3 py-1.5 text-xs text-hi placeholder-faint focus:outline-none focus:border-accent"
+                className="w-full sm:w-auto rounded-xl bg-white/[0.04] border border-white/10 pl-8 pr-3 py-1.5 text-base sm:text-xs text-hi placeholder-faint focus:outline-none focus:border-accent"
               />
             </div>
             <select
               value={subjectFilter}
               onChange={(e) => { setSubjectFilter(e.target.value); setPage(1); }}
-              className="rounded-xl bg-[#0B0B10] border border-white/10 px-3 py-1.5 text-xs text-hi focus:outline-none focus:border-accent"
+              className="rounded-xl bg-[#0B0B10] border border-white/10 px-3 py-1.5 text-base sm:text-xs text-hi focus:outline-none focus:border-accent"
             >
               <option value="">All Subjects</option>
               {subjects.map((s: any) => (
@@ -176,7 +176,7 @@ export function ParentAttendanceTab({ wardEmail, wardName, summary, onRefresh }:
             <select
               value={statusFilter}
               onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
-              className="rounded-xl bg-[#0B0B10] border border-white/10 px-3 py-1.5 text-xs text-hi focus:outline-none focus:border-accent"
+              className="rounded-xl bg-[#0B0B10] border border-white/10 px-3 py-1.5 text-base sm:text-xs text-hi focus:outline-none focus:border-accent"
             >
               <option value="">All Statuses</option>
               <option value="Present">Present</option>
@@ -271,11 +271,10 @@ export function ParentAttendanceTab({ wardEmail, wardName, summary, onRefresh }:
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${
-                    rec.status === 'Present' ? 'bg-spotify/15 text-spotify' :
-                    rec.status === 'Absent' ? 'bg-red-500/15 text-red-300' :
-                    'bg-amber/15 text-amber'
-                  }`}>
+                  <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${rec.status === 'Present' ? 'bg-spotify/15 text-spotify' :
+                      rec.status === 'Absent' ? 'bg-red-500/15 text-red-300' :
+                        'bg-amber/15 text-amber'
+                    }`}>
                     {rec.status}
                   </span>
                   {(rec.status === 'Absent' || rec.status === 'Late') && !rec.correction_status && (

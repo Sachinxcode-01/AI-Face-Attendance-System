@@ -127,7 +127,7 @@ export function StudentLeaveApplyView() {
         backLabel="Back to leave list"
       />
 
-      <Card className="page-enter max-w-2xl p-6 sm:p-7">
+      <Card className="page-enter mx-auto max-w-2xl p-5 sm:p-7">
         <CardHeader icon={<FileCheck2 className="h-5 w-5 text-accent" />} title="New Leave Application" />
         <form onSubmit={submit} className="space-y-4">
           <div>
@@ -160,18 +160,18 @@ export function StudentLeaveApplyView() {
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="e.g. Medical appointment supported by clinic documentation…"
-              className="w-full rounded-xl border border-[var(--hairline)] bg-surface px-3.5 py-2.5 text-xs text-hi placeholder:text-faint transition-colors focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/30"
+              className="w-full rounded-xl border border-[var(--hairline)] bg-surface px-3.5 py-2.5 text-base sm:text-xs text-hi placeholder:text-faint transition-colors focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/30"
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="mb-1.5 block font-mono text-[11px] uppercase tracking-wider text-mid">Start date</label>
               <input
                 type="date"
                 value={start}
                 onChange={(e) => setStart(e.target.value)}
-                className="w-full rounded-xl border border-[var(--hairline)] bg-surface px-3.5 py-2 text-xs text-hi focus:border-accent focus:outline-none"
+                className="w-full rounded-xl border border-[var(--hairline)] bg-surface px-3.5 py-2 text-base sm:text-xs text-hi focus:border-accent focus:outline-none"
               />
             </div>
             <div>
@@ -180,7 +180,7 @@ export function StudentLeaveApplyView() {
                 type="date"
                 value={end}
                 onChange={(e) => setEnd(e.target.value)}
-                className="w-full rounded-xl border border-[var(--hairline)] bg-surface px-3.5 py-2 text-xs text-hi focus:border-accent focus:outline-none"
+                className="w-full rounded-xl border border-[var(--hairline)] bg-surface px-3.5 py-2 text-base sm:text-xs text-hi focus:border-accent focus:outline-none"
               />
             </div>
           </div>

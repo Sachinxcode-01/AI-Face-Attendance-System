@@ -40,7 +40,7 @@ async function authenticateGoogleIdentity(verified, req, res, { mode = 'api', lo
     'oauth_providers.provider_user_id': providerSub,
   });
   let user = typeof byProviderQuery?.select === 'function'
-    ? await byProviderQuery.select('email full_name role account_status college_id institutions avatar_url profilePhotoUrl mfa.enabled biometric_registered setup_completed email_verified').lean()
+    ? await byProviderQuery.select('email full_name role account_status college_id institutions avatar_url profilePhotoUrl profilePhotoPublicId mfa.enabled biometric_registered setup_completed email_verified').lean()
     : await byProviderQuery;
 
   if (!user) {
@@ -68,6 +68,7 @@ async function authenticateGoogleIdentity(verified, req, res, { mode = 'api', lo
         account_status: 'active',
         biometric_registered: false,
         avatar_url: verifiedPicture || null,
+        profilePhotoUrl: verifiedPicture || null,
         oauth_providers: [{
           provider: 'google',
           provider_user_id: providerSub,
@@ -103,8 +104,12 @@ async function authenticateGoogleIdentity(verified, req, res, { mode = 'api', lo
     }
 
     const updates = { last_login_at: new Date(), email_verified: true };
-    if (verifiedPicture && !user.avatar_url) {
+    const existingPhoto = user.profilePhotoUrl || user.avatar_url;
+    const isGoogleHostedPhoto = typeof existingPhoto === 'string' && existingPhoto.includes('googleusercontent.com');
+    if (verifiedPicture && !user.profilePhotoPublicId && (!existingPhoto || (isGoogleHostedPhoto && existingPhoto !== verifiedPicture))) {
       updates.avatar_url = verifiedPicture;
+      updates.profilePhotoUrl = verifiedPicture;
+      user = { ...user, ...updates };
     }
     await User.updateOne({ _id: user._id }, { $set: updates }).catch(() => {});
   }

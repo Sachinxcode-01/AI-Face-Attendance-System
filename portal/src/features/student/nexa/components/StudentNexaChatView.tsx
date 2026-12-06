@@ -205,33 +205,33 @@ export function StudentNexaChatView() {
         </div>
       )}
 
-      <Card className="page-enter flex h-[68vh] flex-col overflow-hidden p-0">
-        <div className="flex items-center gap-3 border-b border-white/[0.08] bg-surface/60 px-5 py-4">
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-accent text-[#050507] shadow-lg shadow-accent/25">
+      <Card className="page-enter flex h-[calc(100dvh-13rem)] min-h-[460px] max-h-[720px] flex-col overflow-hidden p-0 sm:p-0">
+        <div className="flex items-center gap-3 border-b border-white/[0.08] bg-surface/60 px-4 sm:px-5 py-3.5 sm:py-4">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-[#050507] shadow-lg shadow-accent/25">
             <Bot className="h-5 w-5" />
           </div>
-          <div>
+          <div className="min-w-0 flex-1">
             <p className="font-display text-sm font-semibold text-hi">Nexa AI</p>
-            <p className="flex items-center gap-1.5 font-mono text-[10.5px] text-emerald-400">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
-              Online · Deterministic Attendance Engine Active
+            <p className="flex items-center gap-1.5 font-mono text-[10px] sm:text-[10.5px] text-emerald-400 truncate">
+              <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-emerald-400" />
+              <span className="truncate">Online · Deterministic Attendance Engine Active</span>
             </p>
           </div>
-          <Sparkles className="ml-auto h-4 w-4 text-accent" />
+          <Sparkles className="ml-auto h-4 w-4 shrink-0 text-accent" />
         </div>
 
-        <div className="flex-1 space-y-4 overflow-y-auto p-5">
+        <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
           {messages.map((m) => (
             <div key={m.id} className={`flex ${m.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
-              <div className={`flex max-w-[85%] gap-2.5 ${m.sender === 'user' ? 'flex-row-reverse' : ''}`}>
+              <div className={`flex max-w-[90%] sm:max-w-[85%] gap-2.5 ${m.sender === 'user' ? 'flex-row-reverse' : ''}`}>
                 <div
                   className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${m.sender === 'user' ? 'bg-white/10 text-mid' : 'bg-accent text-[#050507]'}`}
                 >
                   {m.sender === 'user' ? <UserRound className="h-3.5 w-3.5" /> : <Bot className="h-3.5 w-3.5" />}
                 </div>
-                <div className="space-y-1.5">
+                <div className="min-w-0 space-y-1.5">
                   <div
-                    className={`rounded-[18px] px-4 py-2.5 text-xs leading-relaxed whitespace-pre-wrap ${m.sender === 'user'
+                    className={`rounded-[18px] px-3.5 sm:px-4 py-2.5 text-xs leading-relaxed whitespace-pre-wrap break-words ${m.sender === 'user'
                       ? 'rounded-tr-xs bg-gradient-to-r from-accent to-accent2 text-[#050507] font-medium shadow-md shadow-accent/15'
                       : 'rounded-tl-xs border border-white/[0.08] bg-surface text-hi'
                     }`}
@@ -287,13 +287,14 @@ export function StudentNexaChatView() {
           <div ref={bottomRef} />
         </div>
 
-        <div className="border-t border-white/[0.08] bg-[#050507]/60 p-4">
-          <div className="mb-3 flex flex-wrap gap-2">
+        <div className="border-t border-white/[0.08] bg-[#050507]/60 p-3.5 sm:p-4">
+          <div className="mb-3 flex sm:flex-wrap gap-2 overflow-x-auto no-scrollbar pb-1 sm:pb-0">
             {QUICK_PROMPTS.map((p) => (
               <button
                 key={p}
+                type="button"
                 onClick={() => send(p)}
-                className="chip-bytune text-[11px] h-7 px-3"
+                className="chip-bytune min-h-0 h-7 px-3 text-[11px] whitespace-nowrap shrink-0"
               >
                 {p}
               </button>
@@ -310,7 +311,7 @@ export function StudentNexaChatView() {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask Nexa about your attendance, target recovery, schedule, or leave…"
-              className="flex-1 rounded-full border border-[var(--hairline)] bg-surface px-4 py-2.5 text-xs text-hi placeholder:text-faint transition-colors focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/30"
+              className="min-w-0 flex-1 rounded-full border border-[var(--hairline)] bg-surface px-4 py-2.5 text-base sm:text-xs text-hi placeholder:text-faint transition-colors focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/30"
             />
             <button
               type="submit"

@@ -88,12 +88,12 @@ export function ParentReportsNexaTab({ wardEmail, wardName }: Props) {
         </p>
 
         {['overall', 'monthly', 'shortage'].map((type) => (
-          <div key={type} className="rounded-[16px] bg-white/[0.02] border border-white/5 p-3.5 flex items-center justify-between gap-2">
-            <div>
+          <div key={type} className="rounded-[16px] bg-white/[0.02] border border-white/5 p-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
               <p className="text-xs font-bold text-hi capitalize">{type} Attendance Report</p>
               <p className="text-[11px] text-faint">Includes subject breakdown & verified ledger</p>
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5 shrink-0">
               {(['csv', 'excel', 'html'] as const).map((fmt) => (
                 <button
                   key={fmt}
@@ -111,8 +111,8 @@ export function ParentReportsNexaTab({ wardEmail, wardName }: Props) {
         {reportErr && <p className="text-xs text-red-300">{reportErr}</p>}
       </div>
 
-      <div className="lg:col-span-7 rounded-[22px] card-surface p-6 flex flex-col">
-        <div className="flex items-center justify-between mb-3">
+      <div className="lg:col-span-7 rounded-[22px] card-surface p-6 flex flex-col min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <h3 className="font-display text-base font-bold text-hi flex items-center gap-2">
             <Bot className="h-5 w-5 text-amber" />
             <span>Nexa AI — Parent Intelligence Copilot</span>
@@ -120,13 +120,13 @@ export function ParentReportsNexaTab({ wardEmail, wardName }: Props) {
           <span className="text-[11px] text-faint">Scoped to {wardName}</span>
         </div>
 
-        <div className="flex flex-wrap gap-1.5 mb-3">
+        <div className="flex gap-1.5 mb-3 overflow-x-auto no-scrollbar pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
           {SUGGESTED_QUESTIONS.map((q) => (
             <button
               key={q}
               type="button"
               onClick={() => askNexa(q)}
-              className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 text-[11px] text-mid hover:text-hi hover:border-amber/40 transition"
+              className="shrink-0 whitespace-nowrap sm:whitespace-normal rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 text-[11px] text-mid hover:text-hi hover:border-amber/40 transition"
             >
               {q}
             </button>
@@ -140,8 +140,8 @@ export function ParentReportsNexaTab({ wardEmail, wardName }: Props) {
             </p>
           ) : (
             messages.map((m, idx) => (
-              <div key={idx} className={`rounded-xl px-3.5 py-2.5 text-xs ${
-                m.role === 'user' ? 'bg-accent/15 text-hi ml-8' : 'bg-white/[0.04] text-mid mr-8'
+              <div key={idx} className={`rounded-xl px-3.5 py-2.5 text-xs break-words ${
+                m.role === 'user' ? 'bg-accent/15 text-hi ml-4 sm:ml-8' : 'bg-white/[0.04] text-mid mr-4 sm:mr-8'
               }`}>
                 <p className="text-[10px] font-bold uppercase mb-1 text-faint">{m.role === 'user' ? 'You' : 'Nexa AI'}</p>
                 <p className="whitespace-pre-wrap">{m.text}</p>
@@ -155,16 +155,16 @@ export function ParentReportsNexaTab({ wardEmail, wardName }: Props) {
             e.preventDefault();
             askNexa(input);
           }}
-          className="flex gap-2"
+          className="flex flex-col sm:flex-row gap-2"
         >
           <input
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder={`Ask Nexa about ${wardName}...`}
-            className="flex-1 rounded-xl bg-white/[0.04] border border-white/10 px-3.5 py-2 text-xs text-hi placeholder-faint focus:outline-none focus:border-accent"
+            className="w-full min-w-0 flex-1 rounded-xl bg-white/[0.04] border border-white/10 px-3.5 py-2 text-base sm:text-xs text-hi placeholder-faint focus:outline-none focus:border-accent"
           />
-          <button type="submit" disabled={asking} className="btn-pill-accent px-4 py-2 text-xs font-semibold inline-flex items-center gap-1.5">
+          <button type="submit" disabled={asking} className="btn-pill-accent px-4 py-2 text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0">
             <Send className="h-3.5 w-3.5" />
             <span>{asking ? '...' : 'Ask'}</span>
           </button>

@@ -31,7 +31,7 @@ export function ParentTimetableTab({ wardEmail, announcements }: Props) {
           });
         }
       })
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => {
         if (!ctrl.signal.aborted) setLoading(false);
       });
@@ -43,29 +43,29 @@ export function ParentTimetableTab({ wardEmail, announcements }: Props) {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
       <div className="lg:col-span-7 rounded-[22px] card-surface p-6">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="font-display text-base font-bold text-hi flex items-center gap-2">
-            <Clock className="h-5 w-5 text-accent" />
-            <span>Academic Timetable ({timetable.semester || 'Current Semester'})</span>
-          </h3>
-          {timetable.timezone && <span className="text-[11px] text-faint font-mono">{timetable.timezone}</span>}
-        </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h3 className="font-display text-base font-bold text-hi flex items-center gap-2">
+              <Clock className="h-5 w-5 text-accent" />
+              <span>Academic Timetable ({timetable.semester || 'Current Semester'})</span>
+            </h3>
+            {timetable.timezone && <span className="text-[11px] text-faint font-mono">{timetable.timezone}</span>}
+          </div>
 
-        {loading ? (
-          <p className="text-xs text-mid">Loading academic schedule...</p>
-        ) : timetable.slots.length === 0 ? (
-          <p className="text-xs text-faint">No timetable slots published for this ward yet.</p>
-        ) : (
-          <div className="space-y-4">
-            {days.map((day) => {
-              const daySlots = timetable.slots.filter((s) => String(s.day || '').toLowerCase().startsWith(day.slice(0, 3).toLowerCase()));
-              if (daySlots.length === 0) return null;
-              return (
+          {loading ? (
+            <p className="text-xs text-mid">Loading academic schedule...</p>
+          ) : timetable.slots.length === 0 ? (
+            <p className="text-xs text-faint">No timetable slots published for this ward yet.</p>
+          ) : (
+            <div className="space-y-4">
+              {days.map((day) => {
+                const daySlots = timetable.slots.filter((s) => String(s.day || '').toLowerCase().startsWith(day.slice(0, 3).toLowerCase()));
+                if (daySlots.length === 0) return null;
+                return (
                 <div key={day} className="space-y-2">
                   <p className="text-xs font-bold text-amber uppercase tracking-wider">{day}</p>
                   {daySlots.map((slot) => (
-                    <div key={slot.id} className="flex items-center justify-between rounded-[16px] bg-white/[0.02] border border-white/5 p-3">
-                      <div>
+                    <div key={slot.id} className="flex flex-wrap items-start justify-between gap-2 rounded-[16px] bg-white/[0.02] border border-white/5 p-3">
+                      <div className="min-w-0 flex-1">
                         <p className="text-xs font-bold text-hi">
                           {slot.subject} {slot.subject_code ? `(${slot.subject_code})` : ''}
                         </p>
@@ -79,7 +79,7 @@ export function ParentTimetableTab({ wardEmail, announcements }: Props) {
                           </p>
                         )}
                       </div>
-                      <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                      <span className={`shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full ${
                         slot.is_cancelled ? 'bg-red-500/15 text-red-300' : 'bg-white/5 text-mid'
                       }`}>
                         {slot.is_cancelled ? 'Cancelled' : 'Scheduled'}
@@ -139,5 +139,5 @@ export function ParentTimetableTab({ wardEmail, announcements }: Props) {
         </div>
       </div>
     </div>
-  );
+          );
 }
