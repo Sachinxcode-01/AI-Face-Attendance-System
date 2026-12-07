@@ -1358,6 +1358,81 @@ export const api = {
         return apiDownload(`/management/timetable/export?${qs}`, `smartface_timetable.${ext}`);
       },
     },
+    attendanceV1: {
+      dashboard: (params: Record<string, string | number> = {}) => {
+        const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== 'all').map(([k, v]) => [k, String(v)])).toString();
+        return apiFetch<any>(`/management/attendance-center/dashboard${qs ? `?${qs}` : ''}`);
+      },
+      liveMonitor: (params: Record<string, string> = {}) => {
+        const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v && v !== 'all')).toString();
+        return apiFetch<any>(`/management/attendance-center/live-monitor${qs ? `?${qs}` : ''}`);
+      },
+      sessions: (params: Record<string, string | number> = {}) => {
+        const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== 'all').map(([k, v]) => [k, String(v)])).toString();
+        return apiFetch<any>(`/management/attendance-center/sessions${qs ? `?${qs}` : ''}`);
+      },
+      createSession: (data: Record<string, unknown>) =>
+        apiFetch<any>('/management/attendance-center/sessions', { method: 'POST', body: JSON.stringify(data) }),
+      interveneSession: (id: string, data: { action: string; reason: string; extend_minutes?: number }) =>
+        apiFetch<any>(`/management/attendance-center/sessions/${encodeURIComponent(id)}/intervene`, { method: 'POST', body: JSON.stringify(data) }),
+      eligibleRoster: (id: string) =>
+        apiFetch<any>(`/management/attendance-center/sessions/${encodeURIComponent(id)}/eligible-roster`),
+      records: (params: Record<string, string | number> = {}) => {
+        const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== 'all').map(([k, v]) => [k, String(v)])).toString();
+        return apiFetch<any>(`/management/attendance-center/records${qs ? `?${qs}` : ''}`);
+      },
+      exportRecords: (format: 'csv' | 'excel' = 'csv', params: Record<string, string | number> = {}) => {
+        const qs = new URLSearchParams({
+          format,
+          ...Object.fromEntries(Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== 'all').map(([k, v]) => [k, String(v)])),
+        }).toString();
+        return apiDownload(`/management/attendance-center/records/export?${qs}`, `attendance_records.${format === 'excel' ? 'xls' : 'csv'}`);
+      },
+      getDraft: (sessionId: string) =>
+        apiFetch<any>(`/management/attendance-center/drafts/${encodeURIComponent(sessionId)}`),
+      saveDraft: (data: { session_id: string; entries: any[]; batch_reason?: string }) =>
+        apiFetch<any>('/management/attendance-center/drafts', { method: 'POST', body: JSON.stringify(data) }),
+      previewImpact: (data: Record<string, unknown>) =>
+        apiFetch<any>('/management/attendance-center/preview-impact', { method: 'POST', body: JSON.stringify(data) }),
+      recordManual: (data: Record<string, unknown>) =>
+        apiFetch<any>('/management/attendance-center/manual', { method: 'POST', body: JSON.stringify(data) }),
+      recordBulk: (data: Record<string, unknown>) =>
+        apiFetch<any>('/management/attendance-center/bulk', { method: 'POST', body: JSON.stringify(data) }),
+      correctRecord: (id: string, data: Record<string, unknown>) =>
+        apiFetch<any>(`/management/attendance-center/records/${encodeURIComponent(id)}/correct`, { method: 'POST', body: JSON.stringify(data) }),
+      voidRecord: (id: string, data: { reason: string; confirm_finalised_override?: boolean }) =>
+        apiFetch<any>(`/management/attendance-center/records/${encodeURIComponent(id)}/void`, { method: 'POST', body: JSON.stringify(data) }),
+      shortages: (params: Record<string, string | number> = {}) => {
+        const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== 'all').map(([k, v]) => [k, String(v)])).toString();
+        return apiFetch<any>(`/management/attendance-center/shortages${qs ? `?${qs}` : ''}`);
+      },
+      historical: (params: Record<string, string> = {}) => {
+        const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v && v !== 'all')).toString();
+        return apiFetch<any>(`/management/attendance-center/historical${qs ? `?${qs}` : ''}`);
+      },
+      importPreview: (data: { csv_text: string; default_session_id?: string }) =>
+        apiFetch<any>('/management/attendance-center/import/preview', { method: 'POST', body: JSON.stringify(data) }),
+      importCommit: (data: { csv_text: string; default_session_id?: string; batch_reason?: string }) =>
+        apiFetch<any>('/management/attendance-center/import/commit', { method: 'POST', body: JSON.stringify(data) }),
+      scanAnomalies: () =>
+        apiFetch<any>('/management/attendance-center/anomalies/scan', { method: 'POST' }),
+      anomalies: (status = 'all') =>
+        apiFetch<any>(`/management/attendance-center/anomalies?status=${encodeURIComponent(status)}`),
+      resolveAnomaly: (id: string, data: { status: string; resolution_note: string }) =>
+        apiFetch<any>(`/management/attendance-center/anomalies/${encodeURIComponent(id)}/resolve`, { method: 'POST', body: JSON.stringify(data) }),
+      scanReconciliation: () =>
+        apiFetch<any>('/management/attendance-center/reconciliation/scan', { method: 'POST' }),
+      reconciliations: (status = 'all') =>
+        apiFetch<any>(`/management/attendance-center/reconciliation?status=${encodeURIComponent(status)}`),
+      resolveReconciliation: (id: string, data: Record<string, unknown>) =>
+        apiFetch<any>(`/management/attendance-center/reconciliation/${encodeURIComponent(id)}/resolve`, { method: 'POST', body: JSON.stringify(data) }),
+      finaliseScope: (data: Record<string, unknown>) =>
+        apiFetch<any>('/management/attendance-center/finalise', { method: 'POST', body: JSON.stringify(data) }),
+      locks: () =>
+        apiFetch<any>('/management/attendance-center/locks'),
+      reopenLock: (id: string, reason: string) =>
+        apiFetch<any>(`/management/attendance-center/locks/${encodeURIComponent(id)}/reopen`, { method: 'POST', body: JSON.stringify({ reason }) }),
+    },
     riskCritical: () => apiFetch<any>('/management/risk/critical'),
     healthScore: () => apiFetch<any>('/management/health-score'),
     principalSummary: () => apiFetch<any>('/management/principal/summary'),

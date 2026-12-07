@@ -17,11 +17,14 @@ const NON_CONDUCTED_STATUSES = new Set([
   'cancelled',
   'cancelled session',
   'not recorded',
+  'unrecorded',
   'pending verification',
+  'voided',
 ]);
 
 const EXCUSED_STATUSES = new Set(['excused', 'excused absence']);
 const LEAVE_STATUSES = new Set(['medical leave', 'approved leave', 'leave']);
+const HALF_DAY_STATUSES = new Set(['half-day', 'half day', 'half_day']);
 
 function round2(value) {
   return Math.round(value * 100) / 100;
@@ -39,38 +42,53 @@ function classifyAttendanceStatus(rawStatus, policy = {}) {
   const s = String(rawStatus || 'Present').trim().toLowerCase();
 
   if (NON_CONDUCTED_STATUSES.has(s)) {
-    return { conducted: false, attended: false, category: s };
+    return { conducted: false, attended: false, weight: 0, category: s };
   }
   if (s === 'present' || s === 'verified_face' || s === 'verified_qr' || s === 'manually recorded') {
-    return { conducted: true, attended: true, category: 'present' };
+    return { conducted: true, attended: true, weight: 1, category: 'present' };
+  }
+  if (HALF_DAY_STATUSES.has(s)) {
+    const w = merged.halfDayWeight !== undefined ? Number(merged.halfDayWeight) : 0.5;
+    const weight = Number.isFinite(w) && w >= 0 && w <= 1 ? w : 0.5;
+    return { conducted: true, attended: weight > 0, weight, category: 'half_day' };
   }
   if (s === 'late') {
-    return { conducted: true, attended: Boolean(merged.lateCountsAsPresent), category: 'late' };
+    const ok = Boolean(merged.lateCountsAsPresent);
+    return { conducted: true, attended: ok, weight: ok ? 1 : 0, category: 'late' };
   }
   if (EXCUSED_STATUSES.has(s)) {
-    return { conducted: true, attended: Boolean(merged.excusedCountsAsPresent), category: 'excused' };
+    const ok = Boolean(merged.excusedCountsAsPresent);
+    return { conducted: true, attended: ok, weight: ok ? 1 : 0, category: 'excused' };
   }
   if (LEAVE_STATUSES.has(s)) {
-    return { conducted: true, attended: Boolean(merged.approvedLeaveCountsAsPresent), category: 'leave' };
+    const ok = Boolean(merged.approvedLeaveCountsAsPresent);
+    return { conducted: true, attended: ok, weight: ok ? 1 : 0, category: 'leave' };
   }
   if (s === 'absent') {
-    return { conducted: true, attended: false, category: 'absent' };
+    return { conducted: true, attended: false, weight: 0, category: 'absent' };
   }
   // Unknown status treated conservatively as conducted & absent unless explicitly non-conducted
-  return { conducted: true, attended: false, category: s };
+  return { conducted: true, attended: false, weight: 0, category: s };
 }
 
 function tallyRecords(records = [], policy = {}) {
   let attended = 0;
+  let attendedWeight = 0;
   let conducted = 0;
   let missed = 0;
   let late = 0;
   let excused = 0;
   let leave = 0;
+  let halfDay = 0;
   let cancelled = 0;
   let pending = 0;
+  let voided = 0;
 
   for (const rec of records) {
+    if (rec && typeof rec === 'object' && rec.is_voided) {
+      voided++;
+      continue;
+    }
     const raw = typeof rec === 'string' ? rec : rec?.status;
     const s = String(raw || '').trim().toLowerCase();
     if (s === 'cancelled' || s === 'cancelled session') {
@@ -81,9 +99,14 @@ function tallyRecords(records = [], policy = {}) {
       pending++;
       continue;
     }
+    if (s === 'voided') {
+      voided++;
+      continue;
+    }
     const cls = classifyAttendanceStatus(raw, policy);
     if (!cls.conducted) continue;
     conducted++;
+    attendedWeight += cls.weight ?? (cls.attended ? 1 : 0);
     if (cls.attended) {
       attended++;
     } else {
@@ -92,18 +115,22 @@ function tallyRecords(records = [], policy = {}) {
     if (cls.category === 'late') late++;
     if (cls.category === 'excused') excused++;
     if (cls.category === 'leave') leave++;
+    if (cls.category === 'half_day') halfDay++;
   }
 
-  const percentage = conducted > 0 ? round2((attended / conducted) * 100) : null;
+  const effectiveAttended = attendedWeight !== attended ? round2(attendedWeight) : attended;
+  const percentage = conducted > 0 ? round2((attendedWeight / conducted) * 100) : null;
   return {
-    attended,
+    attended: effectiveAttended,
     conducted,
     missed,
     late,
     excused,
     leave,
+    half_day: halfDay,
     cancelled,
     pending,
+    voided,
     percentage,
   };
 }

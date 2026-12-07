@@ -521,112 +521,112 @@ router.post('/parents/link', authenticate, requireRole(['admin', 'super_admin', 
       return res.status(403).json({ detail: 'Forbidden: Cross-institution parent linking denied.' });
     }
 
-      const prevChildren = Array.isArray(parent.children) ? [...parent.children] : [];
-      const prevLinked = Array.isArray(parent.linked_children)
-        ? parent.linked_children.map((c) => (typeof c?.toObject === 'function' ? c.toObject() : { ...c }))
-        : [];
+    const prevChildren = Array.isArray(parent.children) ? [...parent.children] : [];
+    const prevLinked = Array.isArray(parent.linked_children)
+      ? parent.linked_children.map((c) => (typeof c?.toObject === 'function' ? c.toObject() : { ...c }))
+      : [];
 
-      const childSet = new Set([...prevChildren, student.email.toLowerCase()]);
-      const nextChildren = Array.from(childSet);
-      const nextLinked = [...prevLinked];
-      if (!nextLinked.some((c) => c.email?.toLowerCase() === student.email.toLowerCase())) {
-        nextLinked.push({ email: student.email, full_name: student.full_name, student_id: student.student_id || student.usn || '' });
-      }
+    const childSet = new Set([...prevChildren, student.email.toLowerCase()]);
+    const nextChildren = Array.from(childSet);
+    const nextLinked = [...prevLinked];
+    if (!nextLinked.some((c) => c.email?.toLowerCase() === student.email.toLowerCase())) {
+      nextLinked.push({ email: student.email, full_name: student.full_name, student_id: student.student_id || student.usn || '' });
+    }
 
-              const applyLinkWrites = async (session) => {
-                parent.children = nextChildren;
-                parent.linked_children = nextLinked;
-                await parent.save(session ? { session } : {});
-                await GuardianRelationship.findOneAndUpdate(
-                  { parent_email: parentEmail, student_email: studentEmail },
-                  {
-                    $set: {
-                      college_id: tenant.collegeId || student.college_id || undefined,
-                      relationship_type: relationshipType,
-                      status: 'active',
-                      verification_method: 'admin_approval',
-                      consent_granted: true,
-                      consent_granted_at: new Date(),
-                      consent_granted_by: req.userEmail,
-                      approved_by: req.userEmail,
-                      approved_at: new Date(),
-                      updated_at: new Date(),
-                    },
-                    $push: {
-                      audit_trail: {
-                        action: 'admin_linked',
-                        actor: req.userEmail,
-                        role: req.userRole,
-                        note: `Verified relationship linked by ${req.userEmail}`,
-                        timestamp: new Date(),
-                      },
-                    },
-                  },
-      { upsert: true, returnDocument: 'after', ...(session ? { session } : {}) }
-);
-    };
-
-const tx = await runWithOptionalTransaction(applyLinkWrites);
-if (!tx.usedTransaction) {
-  parent.children = nextChildren;
-  parent.linked_children = nextLinked;
-  await parent.save();
-  try {
-    await GuardianRelationship.findOneAndUpdate(
-      { parent_email: parentEmail, student_email: studentEmail },
-      {
-        $set: {
-          college_id: tenant.collegeId || student.college_id || undefined,
-          relationship_type: relationshipType,
-          status: 'active',
-          verification_method: 'admin_approval',
-          consent_granted: true,
-          consent_granted_at: new Date(),
-          consent_granted_by: req.userEmail,
-          approved_by: req.userEmail,
-          approved_at: new Date(),
-          updated_at: new Date(),
-        },
-        $push: {
-          audit_trail: {
-            action: 'admin_linked',
-            actor: req.userEmail,
-            role: req.userRole,
-            note: `Verified relationship linked by ${req.userEmail}`,
-            timestamp: new Date(),
+    const applyLinkWrites = async (session) => {
+      parent.children = nextChildren;
+      parent.linked_children = nextLinked;
+      await parent.save(session ? { session } : {});
+      await GuardianRelationship.findOneAndUpdate(
+        { parent_email: parentEmail, student_email: studentEmail },
+        {
+          $set: {
+            college_id: tenant.collegeId || student.college_id || undefined,
+            relationship_type: relationshipType,
+            status: 'active',
+            verification_method: 'admin_approval',
+            consent_granted: true,
+            consent_granted_at: new Date(),
+            consent_granted_by: req.userEmail,
+            approved_by: req.userEmail,
+            approved_at: new Date(),
+            updated_at: new Date(),
+          },
+          $push: {
+            audit_trail: {
+              action: 'admin_linked',
+              actor: req.userEmail,
+              role: req.userRole,
+              note: `Verified relationship linked by ${req.userEmail}`,
+              timestamp: new Date(),
+            },
           },
         },
-      },
-      { upsert: true, returnDocument: 'after' }
-    );
-  } catch (relErr) {
-    parent.children = prevChildren;
-    parent.linked_children = prevLinked;
-    await parent.save().catch(() => { });
-    throw relErr;
-  }
-}
+        { upsert: true, returnDocument: 'after', ...(session ? { session } : {}) }
+      );
+    };
 
-emitAdminDomainEvent(DOMAIN_EVENTS.GUARDIAN_REVOKED, {
-  collegeId: tenant.collegeId,
-  actorEmail: req.userEmail,
-  resourceType: 'guardian_relationship',
-  resourceId: `${parentEmail}:${studentEmail}`,
-  summary: { action: 'linked', student_email: studentEmail },
-  targetEmails: [parentEmail, studentEmail],
-});
+    const tx = await runWithOptionalTransaction(applyLinkWrites);
+    if (!tx.usedTransaction) {
+      parent.children = nextChildren;
+      parent.linked_children = nextLinked;
+      await parent.save();
+      try {
+        await GuardianRelationship.findOneAndUpdate(
+          { parent_email: parentEmail, student_email: studentEmail },
+          {
+            $set: {
+              college_id: tenant.collegeId || student.college_id || undefined,
+              relationship_type: relationshipType,
+              status: 'active',
+              verification_method: 'admin_approval',
+              consent_granted: true,
+              consent_granted_at: new Date(),
+              consent_granted_by: req.userEmail,
+              approved_by: req.userEmail,
+              approved_at: new Date(),
+              updated_at: new Date(),
+            },
+            $push: {
+              audit_trail: {
+                action: 'admin_linked',
+                actor: req.userEmail,
+                role: req.userRole,
+                note: `Verified relationship linked by ${req.userEmail}`,
+                timestamp: new Date(),
+              },
+            },
+          },
+          { upsert: true, returnDocument: 'after' }
+        );
+      } catch (relErr) {
+        parent.children = prevChildren;
+        parent.linked_children = prevLinked;
+        await parent.save().catch(() => { });
+        throw relErr;
+      }
+    }
 
-await auditService.log('PARENT_STUDENT_LINKED', req.userEmail, req.userRole, {
-  parent_email: parentEmail,
-  student_email: studentEmail,
-  relationship_type: relationshipType,
-  college_id: tenant.collegeId,
-}, req.ip, { module: 'ADMIN', entityId: parent._id.toString(), collegeId: tenant.collegeId });
+    emitAdminDomainEvent(DOMAIN_EVENTS.GUARDIAN_REVOKED, {
+      collegeId: tenant.collegeId,
+      actorEmail: req.userEmail,
+      resourceType: 'guardian_relationship',
+      resourceId: `${parentEmail}:${studentEmail}`,
+      summary: { action: 'linked', student_email: studentEmail },
+      targetEmails: [parentEmail, studentEmail],
+    });
 
-res.json({ success: true, message: 'Parent linked to student.', children: parent.children });
+    await auditService.log('PARENT_STUDENT_LINKED', req.userEmail, req.userRole, {
+      parent_email: parentEmail,
+      student_email: studentEmail,
+      relationship_type: relationshipType,
+      college_id: tenant.collegeId,
+    }, req.ip, { module: 'ADMIN', entityId: parent._id.toString(), collegeId: tenant.collegeId });
+
+    res.json({ success: true, message: 'Parent linked to student.', children: parent.children });
   } catch (error) {
-  reportInternalError(res, error, 'AdminOps:LinkParent');
-}
+    reportInternalError(res, error, 'AdminOps:LinkParent');
+  }
 });
 
 router.delete('/parents/unlink', authenticate, requireRole(['admin', 'super_admin', 'principal']), async (req, res) => {
@@ -667,19 +667,19 @@ router.delete('/parents/unlink', authenticate, requireRole(['admin', 'super_admi
       },
     };
 
-        const applyUnlinkWrites = async (session) => {
-          parent.children = nextChildren;
-          parent.linked_children = nextLinked;
-          await parent.save(session ? { session } : {});
-          await GuardianRelationship.findOneAndUpdate(
-            { parent_email: parentEmail, student_email: studentEmail },
-            relUpdate,
-            session ? { session } : {}
-          );
-        };
+    const applyUnlinkWrites = async (session) => {
+      parent.children = nextChildren;
+      parent.linked_children = nextLinked;
+      await parent.save(session ? { session } : {});
+      await GuardianRelationship.findOneAndUpdate(
+        { parent_email: parentEmail, student_email: studentEmail },
+        relUpdate,
+        session ? { session } : {}
+      );
+    };
 
-        const tx = await runWithOptionalTransaction(applyUnlinkWrites);
-        if(!tx.usedTransaction) {
+    const tx = await runWithOptionalTransaction(applyUnlinkWrites);
+    if (!tx.usedTransaction) {
       parent.children = nextChildren;
       parent.linked_children = nextLinked;
       await parent.save();
@@ -696,25 +696,25 @@ router.delete('/parents/unlink', authenticate, requireRole(['admin', 'super_admi
       }
     }
 
-emitAdminDomainEvent(DOMAIN_EVENTS.GUARDIAN_REVOKED, {
-  collegeId: tenant.collegeId,
-  actorEmail: req.userEmail,
-  resourceType: 'guardian_relationship',
-  resourceId: `${parentEmail}:${studentEmail}`,
-  summary: { action: 'revoked', student_email: studentEmail },
-  targetEmails: [parentEmail, studentEmail],
-});
+    emitAdminDomainEvent(DOMAIN_EVENTS.GUARDIAN_REVOKED, {
+      collegeId: tenant.collegeId,
+      actorEmail: req.userEmail,
+      resourceType: 'guardian_relationship',
+      resourceId: `${parentEmail}:${studentEmail}`,
+      summary: { action: 'revoked', student_email: studentEmail },
+      targetEmails: [parentEmail, studentEmail],
+    });
 
-await auditService.log('PARENT_STUDENT_UNLINKED', req.userEmail, req.userRole, {
-  parent_email: parentEmail,
-  student_email: studentEmail,
-  college_id: tenant.collegeId,
-}, req.ip, { module: 'ADMIN', entityId: parent._id.toString(), collegeId: tenant.collegeId });
+    await auditService.log('PARENT_STUDENT_UNLINKED', req.userEmail, req.userRole, {
+      parent_email: parentEmail,
+      student_email: studentEmail,
+      college_id: tenant.collegeId,
+    }, req.ip, { module: 'ADMIN', entityId: parent._id.toString(), collegeId: tenant.collegeId });
 
-res.json({ success: true, message: 'Parent-student link revoked.' });
+    res.json({ success: true, message: 'Parent-student link revoked.' });
   } catch (error) {
-  reportInternalError(res, error, 'AdminOps:UnlinkParent');
-}
+    reportInternalError(res, error, 'AdminOps:UnlinkParent');
+  }
 });
 
 // ─── 4. Academic Infrastructure (Departments, Courses, Sections, Semesters, Holidays) ─
@@ -1151,30 +1151,30 @@ router.patch('/devices/:id', authenticate, requireRole(['admin', 'super_admin', 
     }
     const device = await CampusDevice.findById(id);
     if (!device) return res.status(404).json({ detail: 'Device not found.' });
-      if (!tenant.isSuperAdmin && (!device.college_id || device.college_id !== tenant.collegeId)) {
-        return res.status(403).json({ detail: 'Forbidden: Cross-institution device access denied.' });
+    if (!tenant.isSuperAdmin && (!device.college_id || device.college_id !== tenant.collegeId)) {
+      return res.status(403).json({ detail: 'Forbidden: Cross-institution device access denied.' });
+    }
+    if (req.body.status !== undefined) {
+      const nextStatus = String(req.body.status).trim().toLowerCase();
+      if (device.status === 'revoked' && nextStatus === 'active') {
+        return res.status(409).json({ detail: 'Revoked devices cannot be reactivated directly. Re-provision device credentials first.' });
       }
-        if (req.body.status !== undefined) {
-          const nextStatus = String(req.body.status).trim().toLowerCase();
-          if (device.status === 'revoked' && nextStatus === 'active') {
-            return res.status(409).json({ detail: 'Revoked devices cannot be reactivated directly. Re-provision device credentials first.' });
-          }
-          device.status = nextStatus;
-        }
-        for (const f of ['name', 'campus', 'classroom', 'software_version']) {
-          if (req.body[f] !== undefined) device[f] = String(req.body[f]).trim();
-        }
-        await device.save();
-        await auditService.log('CAMPUS_DEVICE_UPDATED', req.userEmail, req.userRole, {
-          device_id: device.device_id,
-          status: device.status,
-          college_id: tenant.collegeId,
-        }, req.ip, { module: 'ADMIN', entityId: id, collegeId: tenant.collegeId });
-        res.json({ success: true, device: { ...device.toObject(), id: device._id.toString(), credential_hash: undefined } });
-      } catch (error) {
-        reportInternalError(res, error, 'AdminOps:UpdateDevice');
-      }
-    });
+      device.status = nextStatus;
+    }
+    for (const f of ['name', 'campus', 'classroom', 'software_version']) {
+      if (req.body[f] !== undefined) device[f] = String(req.body[f]).trim();
+    }
+    await device.save();
+    await auditService.log('CAMPUS_DEVICE_UPDATED', req.userEmail, req.userRole, {
+      device_id: device.device_id,
+      status: device.status,
+      college_id: tenant.collegeId,
+    }, req.ip, { module: 'ADMIN', entityId: id, collegeId: tenant.collegeId });
+    res.json({ success: true, device: { ...device.toObject(), id: device._id.toString(), credential_hash: undefined } });
+  } catch (error) {
+    reportInternalError(res, error, 'AdminOps:UpdateDevice');
+  }
+});
 
 router.post('/devices/:id/rotate-credential', authenticate, requireRole(['admin', 'super_admin', 'principal']), async (req, res) => {
   try {
@@ -1506,10 +1506,12 @@ router.post('/backups/verify', authenticate, requireRole(['admin', 'super_admin'
 router.get('/sessions', authenticate, requireRole(ADMIN_ROLES), async (req, res) => {
   try {
     const tenant = await resolveAdminTenant(req);
-    const facultyEmails = await User.find(buildTenantUserFilter(tenant, { role: { $in: ['teacher', 'faculty'] } }), 'email full_name').lean();
+    const facultyEmails = await User.find(buildTenantUserFilter(tenant, { role: { $in: ['teacher', 'faculty', 'hod', 'principal', 'admin'] } }), 'email full_name').lean();
     const facultyMap = new Map(facultyEmails.map((f) => [f.email.toLowerCase(), f.full_name]));
     const emails = facultyEmails.map((f) => f.email);
-    const sessFilter = emails.length > 0 ? { teacher_id: { $in: emails } } : (tenant.isSuperAdmin && !tenant.collegeId ? {} : { _id: null });
+    const sessFilter = tenant.collegeId
+      ? { $or: [{ college_id: tenant.collegeId }, ...(emails.length > 0 ? [{ college_id: { $in: [null, ''] }, teacher_id: { $in: emails } }] : [])] }
+      : (tenant.isSuperAdmin ? {} : { _id: null });
     const sessions = await Session.find(sessFilter).sort({ start_time: -1 }).limit(50).lean();
     const sessionIds = sessions.map((s) => s._id.toString());
     const counts = sessionIds.length > 0
@@ -1554,39 +1556,39 @@ router.patch('/sessions/:id/status', authenticate, requireRole(['admin', 'super_
     if (!isSameTenant(tenant, teacher || { college_id: sess.college_id })) {
       return res.status(403).json({ detail: 'Forbidden: Cross-institution session access denied.' });
     }
-      if (sess.status === 'finalised') {
-        return res.status(409).json({ detail: 'Finalised sessions cannot be modified or reopened via status toggle. Use the attendance correction workflow instead.' });
-      }
-      const prevActive = Boolean(sess.is_active);
-      sess.is_active = isActive;
-      sess.status = isActive ? 'active' : 'closed';
-      if (!isActive && !sess.closed_at) sess.closed_at = new Date();
-      if (isActive) sess.resumed_at = new Date();
-      await sess.save();
-
-      emitAdminDomainEvent(DOMAIN_EVENTS.SESSION_CLOSED, {
-        collegeId: tenant.collegeId,
-        actorEmail: req.userEmail,
-        resourceType: 'session',
-        resourceId: id,
-        summary: { status: sess.status, reason },
-        targetEmails: sess.teacher_id ? [sess.teacher_id] : [],
-      });
-
-      await auditService.log(isActive ? 'SESSION_REOPENED' : 'SESSION_CLOSED', req.userEmail, req.userRole, {
-        session_id: id,
-        subject: sess.subject,
-        previous_active: prevActive,
-        new_active: isActive,
-        reason,
-        college_id: tenant.collegeId,
-      }, req.ip, { module: 'ATTENDANCE', entityId: id, collegeId: tenant.collegeId });
-
-      res.json({ success: true, id, is_active: sess.is_active, status: sess.status });
-    } catch (error) {
-      reportInternalError(res, error, 'AdminOps:SessionStatus');
+    if (sess.status === 'finalised') {
+      return res.status(409).json({ detail: 'Finalised sessions cannot be modified or reopened via status toggle. Use the attendance correction workflow instead.' });
     }
-  });
+    const prevActive = Boolean(sess.is_active);
+    sess.is_active = isActive;
+    sess.status = isActive ? 'active' : 'closed';
+    if (!isActive && !sess.closed_at) sess.closed_at = new Date();
+    if (isActive) sess.resumed_at = new Date();
+    await sess.save();
+
+    emitAdminDomainEvent(DOMAIN_EVENTS.SESSION_CLOSED, {
+      collegeId: tenant.collegeId,
+      actorEmail: req.userEmail,
+      resourceType: 'session',
+      resourceId: id,
+      summary: { status: sess.status, reason },
+      targetEmails: sess.teacher_id ? [sess.teacher_id] : [],
+    });
+
+    await auditService.log(isActive ? 'SESSION_REOPENED' : 'SESSION_CLOSED', req.userEmail, req.userRole, {
+      session_id: id,
+      subject: sess.subject,
+      previous_active: prevActive,
+      new_active: isActive,
+      reason,
+      college_id: tenant.collegeId,
+    }, req.ip, { module: 'ATTENDANCE', entityId: id, collegeId: tenant.collegeId });
+
+    res.json({ success: true, id, is_active: sess.is_active, status: sess.status });
+  } catch (error) {
+    reportInternalError(res, error, 'AdminOps:SessionStatus');
+  }
+});
 
 router.get('/settings', authenticate, requireRole(['admin', 'super_admin', 'principal']), async (req, res) => {
   try {

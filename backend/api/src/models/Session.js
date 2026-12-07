@@ -10,18 +10,28 @@ const SESSION_STATUSES = [
   'cancelled',
   'under_review',
   'finalised',
+  'archived',
 ];
 
 const SessionSchema = new mongoose.Schema({
   teacher_id: { type: String, required: true, index: true },
   college_id: { type: String, index: true },
+  campus_id: { type: String },
   department: { type: String, index: true },
+  department_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Department', default: null },
+  programme_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Course', default: null },
   subject: { type: String, required: true },
   subject_code: { type: String },
+  subject_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Subject', default: null },
+  subject_offering_id: { type: mongoose.Schema.Types.ObjectId, ref: 'SubjectOffering', default: null },
   section: { type: String },
+  section_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Section', default: null },
   semester: { type: String },
   class_key: { type: String, index: true },
   academic_year: { type: String },
+  academic_year_id: { type: mongoose.Schema.Types.ObjectId, ref: 'AcademicYear', default: null },
+  academic_term_id: { type: mongoose.Schema.Types.ObjectId, ref: 'AcademicTerm', default: null },
+  session_type: { type: String, enum: ['lecture', 'lab', 'tutorial', 'seminar', 'makeup'], default: 'lecture' },
   room: { type: String },
   duration: { type: String, default: "1 Hour" },
   duration_minutes: { type: Number, default: 60 },
@@ -30,6 +40,8 @@ const SessionSchema = new mongoose.Schema({
   occurrence_id: { type: mongoose.Schema.Types.ObjectId, ref: 'ScheduledOccurrence', default: null },
   is_makeup: { type: Boolean, default: false },
   original_cancelled_occurrence_id: { type: mongoose.Schema.Types.ObjectId, ref: 'ScheduledOccurrence', default: null },
+  created_by_email: { type: String },
+  created_by_role: { type: String },
   scheduled_start: { type: Date },
   start_time: {
     type: Date,
@@ -49,6 +61,8 @@ const SessionSchema = new mongoose.Schema({
   cancellation_reason: { type: String },
   finalised_at: { type: Date },
   finalised_by: { type: String },
+  archived_at: { type: Date },
+  archived_by: { type: String },
   status: {
     type: String,
     enum: SESSION_STATUSES,
@@ -90,6 +104,16 @@ SessionSchema.index({ subject: 1 });
 SessionSchema.index(
   { teacher_id: 1, subject: 1 },
   { unique: true, partialFilterExpression: { is_active: true } }
+);
+SessionSchema.index(
+  { college_id: 1, occurrence_id: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      occurrence_id: { $type: 'objectId' },
+      status: { $in: ['scheduled', 'ready', 'active', 'paused', 'resumed', 'under_review', 'finalised'] },
+    },
+  }
 );
 
 SessionSchema.statics.SESSION_STATUSES = SESSION_STATUSES;

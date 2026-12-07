@@ -99,6 +99,15 @@ const DOMAIN_EVENTS = Object.freeze({
   LECTURE_SUBSTITUTE_ASSIGNED: 'lecture.substitute.assigned',
   SCHEDULE_EXCEPTION_CREATED: 'schedule.exception.created',
   TIMETABLE_ARCHIVED: 'timetable.archived',
+  ATTENDANCE_BULK_RECORDED: 'attendance.bulk_recorded',
+  ATTENDANCE_VOIDED: 'attendance.voided',
+  ATTENDANCE_REOPENED: 'attendance.reopened',
+  ATTENDANCE_IMPORTED: 'attendance.imported',
+  ATTENDANCE_ANOMALY_DETECTED: 'attendance.anomaly.detected',
+  ATTENDANCE_RECONCILED: 'attendance.reconciled',
+  SESSION_PAUSED: 'session.paused',
+  SESSION_RESUMED: 'session.resumed',
+  SESSION_ARCHIVED: 'session.archived',
 });
 
 class DomainEventBus extends EventEmitter {

@@ -116,13 +116,18 @@ export function useAttendanceLive(options: UseAttendanceLiveOptions = {}) {
           if (unmounted) return;
           try {
             const data = JSON.parse(event.data);
+            const t = String(data?.type || '');
             if (
-              data?.type === 'attendance_update' ||
-              data?.type === 'session_status' ||
-              data?.type === 'security_alert' ||
-              data?.type === 'leave_status' ||
-              data?.type === 'announcement' ||
-              data?.type === 'attendance'
+              t === 'attendance_update' ||
+              t === 'attendance_corrected' ||
+              t === 'session_status' ||
+              t === 'session_state_changed' ||
+              t === 'security_alert' ||
+              t === 'leave_status' ||
+              t === 'announcement' ||
+              t === 'attendance' ||
+              t.startsWith('attendance.') ||
+              t.startsWith('session.')
             ) {
               handleIncoming(data);
             }

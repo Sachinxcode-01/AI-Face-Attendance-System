@@ -148,6 +148,35 @@ function registerAttendanceTools(registry) {
       };
     },
   });
+
+  registry.register({
+    name: 'get_institutional_attendance_snapshot',
+    description: 'Read-only institutional attendance command centre summary for administrators (live sessions, shortage counts, anomalies, and reconciliations).',
+    allowedRoles: ['admin', 'super_admin', 'principal', 'hod', 'management'],
+    schema: z.object({
+      department: z.string().max(120).optional(),
+      section: z.string().max(60).optional(),
+    }),
+    async execute(args, authCtx) {
+      const { getCommandDashboard } = require('../../attendance/adminCommandCentre.service');
+      const { resolveAdminTenant } = require('../../../utils/tenantScope');
+      const fakeReq = {
+        userEmail: authCtx.userEmail,
+        userRole: authCtx.userRole,
+        userCollegeId: authCtx.collegeId || null,
+        query: {},
+      };
+      const tenant = await resolveAdminTenant(fakeReq);
+      const out = await getCommandDashboard(tenant, {
+        ...(args.department ? { department: args.department } : {}),
+        ...(args.section ? { section: args.section } : {}),
+      });
+      if (out.status !== 200) {
+        return { available: false, reason: out.body?.detail || 'Unavailable.' };
+      }
+      return { available: true, ...out.body };
+    },
+  });
 }
 
 module.exports = { registerAttendanceTools };

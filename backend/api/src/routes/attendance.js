@@ -1095,7 +1095,7 @@ router.get('/command-center', authenticate, requireRole(['admin', 'teacher']), a
 
     const criticalCount = (totals && totals.criticalCount) || 0;
     const warningCount = (totals && totals.warningCount) || 0;
-    const avgHealth = totals ? Math.round(totals.avgHealth) : 85;
+    const avgHealth = totals && totals.avgHealth != null ? Math.round(totals.avgHealth) : null;
 
     res.json({
       average_attendance: avgHealth,
@@ -1111,662 +1111,662 @@ router.get('/command-center', authenticate, requireRole(['admin', 'teacher']), a
 
 // ─── GET /attendance/live-monitor ─────────────────────────────────
 router.get('/live-monitor', authenticate, requireRole(['admin', 'teacher', 'hod', 'principal', 'management', 'super_admin']), async (req, res) => {
-      try {
-        const role = (req.userRole || '').toLowerCase();
-        const sessionFilter = { is_active: true };
-        if (role === 'teacher') {
-          sessionFilter.teacher_id = new RegExp(`^${req.userEmail.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i');
-        } else if (role !== 'super_admin') {
-          const tenant = await resolveAdminTenant(req);
-          if (tenant.collegeId) {
-            sessionFilter.college_id = tenant.collegeId;
-          } else {
-            sessionFilter._id = null;
+  try {
+    const role = (req.userRole || '').toLowerCase();
+    const sessionFilter = { is_active: true };
+    if (role === 'teacher') {
+      sessionFilter.teacher_id = new RegExp(`^${req.userEmail.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i');
+    } else if (role !== 'super_admin') {
+      const tenant = await resolveAdminTenant(req);
+      if (tenant.collegeId) {
+        sessionFilter.college_id = tenant.collegeId;
+      } else {
+        sessionFilter._id = null;
+      }
+    }
+    const activeSessions = await Session.find(sessionFilter).lean();
+
+    const sessionIds = activeSessions.map((session) => session._id.toString());
+
+    // One grouped tally + one user lookup replace three queries per session.
+    const [attendanceCounts, teachers] = await Promise.all([
+      Attendance.aggregate([
+        { $match: { session_id: { $in: sessionIds } } },
+        {
+          $group: {
+            _id: '$session_id',
+            presentCount: { $sum: { $cond: [{ $eq: ['$status', 'Present'] }, 1, 0] } },
+            faceCount: { $sum: { $cond: [{ $eq: ['$verified_by', 'face'] }, 1, 0] } }
           }
         }
-        const activeSessions = await Session.find(sessionFilter).lean();
+      ]),
+      User.find(
+        { email: { $in: activeSessions.map((session) => session.teacher_id) } },
+        'email full_name'
+      ).lean()
+    ]);
 
-        const sessionIds = activeSessions.map((session) => session._id.toString());
+    const countsBySession = new Map(attendanceCounts.map((row) => [row._id, row]));
+    const teacherByEmail = new Map(teachers.map((teacher) => [teacher.email, teacher]));
 
-        // One grouped tally + one user lookup replace three queries per session.
-        const [attendanceCounts, teachers] = await Promise.all([
-          Attendance.aggregate([
-            { $match: { session_id: { $in: sessionIds } } },
-            {
-              $group: {
-                _id: '$session_id',
-                presentCount: { $sum: { $cond: [{ $eq: ['$status', 'Present'] }, 1, 0] } },
-                faceCount: { $sum: { $cond: [{ $eq: ['$verified_by', 'face'] }, 1, 0] } }
-              }
-            }
-          ]),
-          User.find(
-            { email: { $in: activeSessions.map((session) => session.teacher_id) } },
-            'email full_name'
-          ).lean()
-        ]);
+    const sessionsTelemetry = [];
+    for (const session of activeSessions) {
+      const counts = countsBySession.get(session._id.toString());
+      const presentCount = (counts && counts.presentCount) || 0;
+      const faceCount = (counts && counts.faceCount) || 0;
 
-        const countsBySession = new Map(attendanceCounts.map((row) => [row._id, row]));
-        const teacherByEmail = new Map(teachers.map((teacher) => [teacher.email, teacher]));
+      const teacher = teacherByEmail.get(session.teacher_id);
 
-        const sessionsTelemetry = [];
-        for (const session of activeSessions) {
-          const counts = countsBySession.get(session._id.toString());
-          const presentCount = (counts && counts.presentCount) || 0;
-          const faceCount = (counts && counts.faceCount) || 0;
+      sessionsTelemetry.push({
+        session_id: session._id.toString(),
+        subject: session.subject,
+        teacher_name: teacher ? teacher.full_name : session.teacher_id,
+        students_present: presentCount,
+        face_scans: faceCount,
+        duration: session.duration,
+        status: getEffectiveSessionStatus(session),
+        start_time: session.start_time
+      });
+    }
 
-          const teacher = teacherByEmail.get(session.teacher_id);
+    res.json(sessionsTelemetry);
+  } catch (error) {
+    reportInternalError(res, error, 'Attendance');
+  }
+});
 
-          sessionsTelemetry.push({
-            session_id: session._id.toString(),
-            subject: session.subject,
-            teacher_name: teacher ? teacher.full_name : session.teacher_id,
-            students_present: presentCount,
-            face_scans: faceCount,
-            duration: session.duration,
-            status: getEffectiveSessionStatus(session),
-            start_time: session.start_time
-          });
-        }
+// ─── GET /attendance/risk-analysis ────────────────────────────────
+router.get('/risk-analysis', authenticate, requireRole(['admin', 'teacher', 'hod', 'principal', 'management', 'super_admin']), async (req, res) => {
+  try {
+    const role = (req.userRole || '').toLowerCase();
+    const riskType = req.query.type || 'below_75'; // below_75, below_60, frequent_late
+    let filter = {};
 
-        res.json(sessionsTelemetry);
-      } catch (error) {
-        reportInternalError(res, error, 'Attendance');
+    if (riskType === 'below_60') {
+      filter = { health_score: { $lt: 60 } };
+    } else if (riskType === 'frequent_late') {
+      filter = { late_arrivals_count: { $gte: 3 } };
+    } else {
+      filter = { health_score: { $gte: 60, $lt: 75 } }; // default: below 75 warning
+    }
+
+    if (role === 'teacher') {
+      const ctx = await resolveTeacherContext(req.userEmail);
+      const students = ctx ? await getAuthorisedStudentsForTeacher(ctx) : [];
+      filter.student_email = { $in: students.map((s) => s.email.toLowerCase()) };
+    } else if (role !== 'super_admin') {
+      const tenant = await resolveAdminTenant(req);
+      const tenantStudents = await User.find(buildTenantUserFilter(tenant, { role: 'student' }), 'email').lean();
+      filter.student_email = { $in: tenantStudents.map((s) => s.email.toLowerCase()) };
+    }
+
+    const analytics = await AttendanceAnalytics.find(filter)
+      .limit(500)
+      .lean();
+
+    const students = await User.find(
+      { email: { $in: analytics.map((record) => record.student_email) } },
+      'email full_name usn student_id department semester'
+    ).lean();
+    const studentByEmail = new Map(students.map((student) => [student.email, student]));
+
+    const riskStudentsList = [];
+    for (const record of analytics) {
+      const student = studentByEmail.get(record.student_email);
+      if (student) {
+        riskStudentsList.push({
+          name: student.full_name,
+          email: student.email,
+          usn: student.usn || student.student_id,
+          department: student.department || 'Computer Science',
+          semester: student.semester || '6th',
+          health_score: record.health_score,
+          standing: record.standing,
+          lates: record.late_arrivals_count
+        });
       }
+    }
+
+    res.json(riskStudentsList);
+  } catch (error) {
+    reportInternalError(res, error, 'Attendance');
+  }
+});
+
+// ─── GET /attendance/heatmap ──────────────────────────────────────
+router.get('/heatmap', authenticate, async (req, res) => {
+  try {
+    const email = req.userEmail.toLowerCase();
+    const daysCount = Math.min(90, Math.max(7, parseInt(req.query.days || '30', 10)));
+
+    const checkins = await Attendance.find({ student_email: email }).lean();
+    const dateCounts = {};
+
+    for (const c of checkins) {
+      if (!c.timestamp) continue;
+      const dateStr = new Date(c.timestamp).toISOString().split('T')[0];
+      const st = (c.status || '').toLowerCase();
+      if (st === 'cancelled' || st === 'cancelled session' || st === 'absent') {
+        if (!(dateStr in dateCounts)) dateCounts[dateStr] = 0;
+        continue;
+      }
+      dateCounts[dateStr] = (dateCounts[dateStr] || 0) + 1;
+    }
+
+    const dayLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const now = new Date();
+    const heatmap = [];
+    for (let i = daysCount - 1; i >= 0; i--) {
+      const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - i));
+      const iso = d.toISOString().split('T')[0];
+      const count = dateCounts[iso] || 0;
+      const intensity = count === 0 ? 0 : count === 1 ? 1 : count <= 3 ? 2 : count <= 5 ? 3 : 4;
+      heatmap.push({
+        day: dayLabels[d.getUTCDay()],
+        date: iso,
+        count,
+        intensity,
+      });
+    }
+
+    const totalCheckins = heatmap.reduce((s, d) => s + d.count, 0);
+    const activeDays = heatmap.filter((d) => d.count > 0).length;
+
+    res.json({
+      ...dateCounts,
+      heatmap,
+      total_checkins: totalCheckins,
+      active_days: activeDays,
+    });
+  } catch (error) {
+    reportInternalError(res, error, 'Attendance');
+  }
+});
+
+// ─── GET /attendance/report/generate ──────────────────────────────
+router.get('/report/generate', authenticate, async (req, res) => {
+  try {
+    const format = req.query.format || 'csv';
+    const email = req.userEmail;
+    const user = await User.findOne({ email }).lean();
+    if (!user) return res.status(404).json({ detail: "User not found" });
+
+    // Fetch student check-ins
+    const records = await Attendance.find({ student_email: email }).lean();
+    const reportSessions = await Session.find(
+      { _id: { $in: records.map((record) => record.session_id) } },
+      'subject'
+    ).lean();
+    const reportSubjectBySessionId = new Map(
+      reportSessions.map((session) => [session._id.toString(), session.subject])
+    );
+
+    if (format === 'csv') {
+      res.setHeader('Content-disposition', 'attachment; filename=attendance_ledger.csv');
+      res.set('Content-Type', 'text/csv');
+
+      const lines = ['Date,Time,Subject,Verified By,Status'];
+      for (const rec of records) {
+        const dateStr = rec.timestamp.toISOString().split('T')[0];
+        const timeStr = rec.timestamp.toISOString().split('T')[1].substring(0, 5);
+        lines.push([dateStr, timeStr, reportSubjectBySessionId.get(rec.session_id) || 'Class', rec.verified_by, rec.status].map(csvCell).join(','));
+      }
+      return res.send(lines.join('\n'));
+    } else if (format === 'excel') {
+      // Stream tab-separated spreadsheet which opens in Excel directly
+      res.setHeader('Content-disposition', 'attachment; filename=attendance_ledger.xls');
+      res.set('Content-Type', 'application/vnd.ms-excel');
+
+      const lines = ['Date\tTime\tSubject\tVerified By\tStatus'];
+      for (const rec of records) {
+        const dateStr = rec.timestamp.toISOString().split('T')[0];
+        const timeStr = rec.timestamp.toISOString().split('T')[1].substring(0, 5);
+        lines.push([dateStr, timeStr, reportSubjectBySessionId.get(rec.session_id) || 'Class', rec.verified_by, rec.status].map(csvCell).join('\t'));
+      }
+      return res.send(lines.join('\n'));
+    } else {
+      // Stream simple report metadata
+      res.json({
+        student: user.full_name,
+        email: user.email,
+        records_count: records.length,
+        status: "verified"
+      });
+    }
+  } catch (error) {
+    reportInternalError(res, error, 'Attendance');
+  }
+});
+
+// ─── GET /attendance/audit-logs ───────────────────────────────────
+router.get('/audit-logs', authenticate, requireRole(['admin', 'super_admin']), async (req, res) => {
+  try {
+    const tenant = await resolveAdminTenant(req);
+    const filter = (tenant.isSuperAdmin && !tenant.collegeId)
+      ? {}
+      : (tenant.collegeId ? { college_id: tenant.collegeId } : { _id: null });
+    const logs = await AttendanceAuditLog.find(filter).sort({ timestamp: -1 }).limit(100).lean();
+    res.json(logs);
+  } catch (error) {
+    reportInternalError(res, error, 'Attendance');
+  }
+});
+
+// ─── GET /attendance/student/:email & /attendance/history/:email ──
+router.get(['/student/:email', '/history/:email'], authenticate, async (req, res) => {
+  try {
+    const email = req.params.email.trim().toLowerCase();
+    if (!(await canReadStudentAttendance(req, email))) {
+      return res.status(403).json({ detail: 'Forbidden: cannot access this student attendance.' });
+    }
+    const history = await getStudentAttendanceHistory(email, req.query);
+    if (!history) {
+      return res.status(404).json({ detail: 'Student not found.' });
+    }
+    res.json(history);
+  } catch (error) {
+    reportInternalError(res, error, 'Attendance');
+  }
+});
+
+// ─── GET /attendance/student/analytics/:email & /attendance/analytics/:email ──
+router.get(['/student/analytics/:email', '/analytics/:email'], authenticate, async (req, res) => {
+  try {
+    const email = req.params.email.trim().toLowerCase();
+    if (!(await canReadStudentAttendance(req, email))) {
+      return res.status(403).json({ detail: 'Forbidden: cannot access this student analytics.' });
+    }
+    const target = req.query.target != null ? Number(req.query.target) : undefined;
+    const summary = await getStudentAttendanceSummary(email, { targetPercentage: target });
+    if (!summary) {
+      return res.status(404).json({ detail: 'Student not found.' });
+    }
+
+    res.json({
+      overall_percentage: summary.overall_attendance ?? 0,
+      has_records: summary.total_conducted > 0,
+      total_present: summary.total_present,
+      total_conducted: summary.total_conducted,
+      total_missed: summary.total_missed,
+      total_late: summary.total_late,
+      total_excused: summary.total_excused,
+      total_cancelled: summary.total_cancelled,
+      health_score: summary.health_score,
+      standing: summary.standing,
+      eligible: summary.eligible,
+      biometric_accuracy: summary.biometric_accuracy,
+      policy: summary.policy,
+      subjects: summary.subjects,
+      weekly_trends: summary.weekly_trends,
+      monthly_trends: summary.monthly_trends,
+      streak: summary.streak,
+      forecast: summary.forecast,
+      risk: summary.risk,
+      risk_alerts: summary.risk_alerts,
+      predictions: {
+        semester_projection: summary.forecast.maxPossiblePercentage ?? summary.overall_attendance ?? null,
+        trend_direction: summary.risk.trendDirection,
+        risk_level: summary.risk.riskLevel,
+        missable_classes: summary.forecast.allowableAbsences,
+        classes_needed: summary.forecast.classesNeeded,
+      },
+      personal_insights: summary.risk.recommendations.map((text) => ({ text, type: 'info' })),
+      last_synced_at: summary.last_synced_at,
+    });
+  } catch (error) {
+    reportInternalError(res, error, 'Attendance');
+  }
+});
+
+// ─── POST /attendance/forecast/simulate ───────────────────────────
+router.post('/forecast/simulate', authenticate, async (req, res) => {
+  try {
+    const email = req.userEmail.toLowerCase();
+    const summary = await getStudentAttendanceSummary(email);
+    if (!summary) return res.status(404).json({ detail: 'Student not found.' });
+
+    const target = req.body?.target != null ? Number(req.body.target) : summary.policy.minPercentage;
+    const attendUpcoming = Math.max(0, Math.min(500, parseInt(req.body?.attend_upcoming ?? '0', 10) || 0));
+    const missUpcoming = Math.max(0, Math.min(500, parseInt(req.body?.miss_upcoming ?? '0', 10) || 0));
+    const subjectName = typeof req.body?.subject === 'string' && req.body.subject.trim() ? req.body.subject.trim() : null;
+
+    let baseAttended = summary.total_present;
+    let baseConducted = summary.total_conducted;
+    if (subjectName && subjectName !== 'all') {
+      const sub = summary.subjects.find((s) => s.subject.toLowerCase() === subjectName.toLowerCase());
+      if (sub) {
+        baseAttended = sub.attended;
+        baseConducted = sub.conducted;
+      } else {
+        baseAttended = 0;
+        baseConducted = 0;
+      }
+    }
+
+    const simulation = simulateScenario({
+      attended: baseAttended,
+      conducted: baseConducted,
+      attendUpcoming,
+      missUpcoming,
+      target,
     });
 
-    // ─── GET /attendance/risk-analysis ────────────────────────────────
-    router.get('/risk-analysis', authenticate, requireRole(['admin', 'teacher', 'hod', 'principal', 'management', 'super_admin']), async (req, res) => {
-          try {
-            const role = (req.userRole || '').toLowerCase();
-            const riskType = req.query.type || 'below_75'; // below_75, below_60, frequent_late
-            let filter = {};
+    res.json({
+      success: true,
+      scope: subjectName || 'overall',
+      current: { attended: baseAttended, conducted: baseConducted },
+      simulation,
+    });
+  } catch (error) {
+    reportInternalError(res, error, 'Attendance');
+  }
+});
 
-            if (riskType === 'below_60') {
-              filter = { health_score: { $lt: 60 } };
-            } else if (riskType === 'frequent_late') {
-              filter = { late_arrivals_count: { $gte: 3 } };
-            } else {
-              filter = { health_score: { $gte: 60, $lt: 75 } }; // default: below 75 warning
-            }
+// ─── POST /attendance/disputes ────────────────────────────────────
+router.post('/disputes', authenticate, requireRole(['student', 'parent']), async (req, res) => {
+  try {
+    const { session_id, reason, reason_category, requested_status, subject, attendance_id, evidence_url, evidence_name } = req.body;
+    if (!session_id || !reason || String(reason).trim().length < 5) {
+      return res.status(400).json({ detail: 'session_id and a detailed reason (min 5 chars) are required.' });
+    }
+    let studentEmail = req.userEmail.toLowerCase();
+    if ((req.userRole || '').toLowerCase() === 'parent') {
+      if (!req.body.student_email) {
+        return res.status(400).json({ detail: 'student_email is required when submitting as a guardian.' });
+      }
+      studentEmail = String(req.body.student_email).trim().toLowerCase();
+      const { authorizeWardAccess } = require('../services/guardianService');
+      const authz = await authorizeWardAccess(req, studentEmail, 'submit_dispute');
+      if (!authz.allowed) {
+        return res.status(403).json({ detail: authz.reason });
+      }
+    }
 
-            if (role === 'teacher') {
-              const ctx = await resolveTeacherContext(req.userEmail);
-              const students = ctx ? await getAuthorisedStudentsForTeacher(ctx) : [];
-              filter.student_email = { $in: students.map((s) => s.email.toLowerCase()) };
-            } else if (role !== 'super_admin') {
-              const tenant = await resolveAdminTenant(req);
-              const tenantStudents = await User.find(buildTenantUserFilter(tenant, { role: 'student' }), 'email').lean();
-              filter.student_email = { $in: tenantStudents.map((s) => s.email.toLowerCase()) };
-            }
+    const user = await User.findOne({ email: studentEmail }, 'college_id college').lean();
+    const policy = await getInstitutionPolicy(user);
 
-            const analytics = await AttendanceAnalytics.find(filter)
-              .limit(500)
-              .lean();
+    // Check institutional submission deadline if session exists
+    if (mongoose.Types.ObjectId.isValid(session_id)) {
+      const sess = await Session.findById(session_id, 'start_time subject').lean();
+      if (sess?.start_time && policy.disputeDeadlineDays > 0) {
+        const ageDays = (Date.now() - new Date(sess.start_time).getTime()) / 86400000;
+        if (ageDays > policy.disputeDeadlineDays) {
+          return res.status(400).json({
+            detail: `Correction requests must be submitted within ${policy.disputeDeadlineDays} days of the class session.`
+          });
+        }
+      }
+    }
 
-            const students = await User.find(
-              { email: { $in: analytics.map((record) => record.student_email) } },
-              'email full_name usn student_id department semester'
-            ).lean();
-            const studentByEmail = new Map(students.map((student) => [student.email, student]));
+    const existing = await AttendanceDispute.findOne({
+      student_email: studentEmail,
+      session_id: String(session_id),
+      status: { $in: ['Pending', 'Under Review'] }
+    });
+    if (existing) {
+      return res.status(409).json({ detail: 'A pending correction request already exists for this session.' });
+    }
 
-            const riskStudentsList = [];
-            for (const record of analytics) {
-              const student = studentByEmail.get(record.student_email);
-              if (student) {
-                riskStudentsList.push({
-                  name: student.full_name,
-                  email: student.email,
-                  usn: student.usn || student.student_id,
-                  department: student.department || 'Computer Science',
-                  semester: student.semester || '6th',
-                  health_score: record.health_score,
-                  standing: record.standing,
-                  lates: record.late_arrivals_count
-                });
-              }
-            }
+    const validCategories = new Set([
+      'facial_recognition_failure', 'qr_scanning_failure', 'incorrect_absence',
+      'incorrect_late_marking', 'network_failure', 'faculty_recording_error',
+      'institutional_activity', 'technical_issue', 'other'
+    ]);
+    const category = validCategories.has(reason_category) ? reason_category : 'other';
 
-            res.json(riskStudentsList);
-          } catch (error) {
-            reportInternalError(res, error, 'Attendance');
-          }
-        });
+    const dispute = await AttendanceDispute.create({
+      student_email: studentEmail,
+      session_id: String(session_id),
+      attendance_id: attendance_id || undefined,
+      college_id: user?.college_id || req.userCollege || undefined,
+      subject: subject || undefined,
+      reason_category: category,
+      reason: String(reason).trim().slice(0, 1000),
+      requested_status: ['Present', 'Excused', 'Late'].includes(requested_status) ? requested_status : 'Present',
+      evidence_url: typeof evidence_url === 'string' && /^(\/static\/|https:\/\/)/i.test(evidence_url) ? evidence_url : undefined,
+      evidence_name: typeof evidence_name === 'string' ? evidence_name.slice(0, 150) : undefined,
+      status: 'Pending',
+      audit_trail: [{
+        status: 'Pending',
+        actor: req.userEmail,
+        role: req.userRole,
+        note: 'Correction request submitted',
+        timestamp: new Date()
+      }]
+    });
 
-        // ─── GET /attendance/heatmap ──────────────────────────────────────
-        router.get('/heatmap', authenticate, async (req, res) => {
-          try {
-            const email = req.userEmail.toLowerCase();
-            const daysCount = Math.min(90, Math.max(7, parseInt(req.query.days || '30', 10)));
+    await auditLog(req.userEmail, req.userRole, 'DISPUTE_SUBMITTED', { dispute_id: dispute._id.toString(), session_id, category }, req);
+    trackJob(notificationService.createNotification(
+      studentEmail,
+      'Correction Request Submitted',
+      `Your attendance correction request for ${subject || session_id} has been submitted for faculty review.`,
+      'attendance',
+      'Info',
+      { dispute_id: dispute._id.toString(), session_id }
+    ).catch(console.error));
 
-            const checkins = await Attendance.find({ student_email: email }).lean();
-            const dateCounts = {};
+    res.status(201).json({ success: true, id: dispute._id.toString(), dispute: { ...dispute.toObject(), id: dispute._id.toString() } });
+  } catch (error) {
+    reportInternalError(res, error, 'Attendance');
+  }
+});
 
-            for (const c of checkins) {
-              if (!c.timestamp) continue;
-              const dateStr = new Date(c.timestamp).toISOString().split('T')[0];
-              const st = (c.status || '').toLowerCase();
-              if (st === 'cancelled' || st === 'cancelled session' || st === 'absent') {
-                if (!(dateStr in dateCounts)) dateCounts[dateStr] = 0;
-                continue;
-              }
-              dateCounts[dateStr] = (dateCounts[dateStr] || 0) + 1;
-            }
+// ─── GET /attendance/disputes ─────────────────────────────────────
+router.get('/disputes', authenticate, async (req, res) => {
+  try {
+    const role = (req.userRole || '').toLowerCase();
+    let filter = {};
+    if (role === 'student') {
+      filter = { student_email: req.userEmail.toLowerCase() };
+    } else if (role === 'parent') {
+      const { getAuthorizedWards } = require('../services/guardianService');
+      const wards = await getAuthorizedWards(req.userEmail);
+      const wardEmails = wards.map((w) => w.email.toLowerCase());
+      if (wardEmails.length === 0) return res.json({ disputes: [] });
+      filter = { student_email: { $in: wardEmails } };
+    } else if (role === 'teacher') {
+      const ctx = await resolveTeacherContext(req.userEmail);
+      const sessionIds = (ctx?.teacherSessions || []).map((s) => s._id.toString());
+      const subjects = ctx?.subjects || [];
+      const students = ctx ? await getAuthorisedStudentsForTeacher(ctx) : [];
+      const studentEmails = students.map((s) => s.email.toLowerCase());
+      if (ctx?.teacher?.college_id) {
+        filter.college_id = ctx.teacher.college_id;
+      }
+      const orClauses = [];
+      if (sessionIds.length) orClauses.push({ session_id: { $in: sessionIds } });
+      if (subjects.length) orClauses.push({ subject: { $in: subjects } });
+      if (studentEmails.length) orClauses.push({ student_email: { $in: studentEmails } });
+      if (orClauses.length === 0) {
+        return res.json({ disputes: [] });
+      }
+      filter.$or = orClauses;
+    } else if (req.userCollege && role !== 'super_admin') {
+      filter = { college_id: req.userCollege };
+    } else if (role !== 'super_admin') {
+      const tenant = await resolveAdminTenant(req);
+      filter = tenant.collegeId ? { college_id: tenant.collegeId } : { _id: null };
+    }
 
-            const dayLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-            const now = new Date();
-            const heatmap = [];
-            for (let i = daysCount - 1; i >= 0; i--) {
-              const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - i));
-              const iso = d.toISOString().split('T')[0];
-              const count = dateCounts[iso] || 0;
-              const intensity = count === 0 ? 0 : count === 1 ? 1 : count <= 3 ? 2 : count <= 5 ? 3 : 4;
-              heatmap.push({
-                day: dayLabels[d.getUTCDay()],
-                date: iso,
-                count,
-                intensity,
-              });
-            }
+    if (req.query.status && req.query.status !== 'all') {
+      filter.status = String(req.query.status);
+    }
 
-            const totalCheckins = heatmap.reduce((s, d) => s + d.count, 0);
-            const activeDays = heatmap.filter((d) => d.count > 0).length;
+    const disputes = await AttendanceDispute.find(filter).sort({ created_at: -1 }).limit(100).lean();
+    const emails = [...new Set(disputes.map((d) => String(d.student_email).toLowerCase()))];
+    const students = emails.length
+      ? await User.find({ email: { $in: emails } }, 'email full_name student_id roll_number usn').lean()
+      : [];
+    const stMap = new Map(students.map((s) => [s.email.toLowerCase(), s]));
 
-            res.json({
-              ...dateCounts,
-              heatmap,
-              total_checkins: totalCheckins,
-              active_days: activeDays,
-            });
-          } catch (error) {
-            reportInternalError(res, error, 'Attendance');
-          }
-        });
+    const formatted = disputes.map((d) => {
+      const st = stMap.get(String(d.student_email).toLowerCase());
+      return {
+        ...d,
+        id: d._id.toString(),
+        student_name: st?.full_name || d.student_email.split('@')[0],
+        student_id: st?.student_id || st?.roll_number || st?.usn || null,
+      };
+    });
+    res.json({ disputes: formatted });
+  } catch (error) {
+    reportInternalError(res, error, 'Attendance');
+  }
+});
 
-        // ─── GET /attendance/report/generate ──────────────────────────────
-        router.get('/report/generate', authenticate, async (req, res) => {
-          try {
-            const format = req.query.format || 'csv';
-            const email = req.userEmail;
-            const user = await User.findOne({ email }).lean();
-            if (!user) return res.status(404).json({ detail: "User not found" });
+// ─── POST /attendance/disputes/:id/resolve ────────────────────────
+router.post('/disputes/:id/resolve', authenticate, requireRole(['teacher', 'hod', 'principal', 'admin', 'super_admin']), async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ detail: 'Invalid dispute ID.' });
+    }
+    const { action, remarks, updated_status } = req.body || {};
+    const normalizedAction = String(action || '').toLowerCase().trim();
+    const ALLOWED_ACTIONS = ['approve', 'approved', 'reject', 'rejected', 'under_review', 'clarification', 'escalate', 'escalated', 'excused'];
+    if (!ALLOWED_ACTIONS.includes(normalizedAction)) {
+      return res.status(400).json({ detail: 'Action must be approve, reject, under_review, clarification, escalate, or excused.' });
+    }
 
-            // Fetch student check-ins
-            const records = await Attendance.find({ student_email: email }).lean();
-            const reportSessions = await Session.find(
-              { _id: { $in: records.map((record) => record.session_id) } },
-              'subject'
-            ).lean();
-            const reportSubjectBySessionId = new Map(
-              reportSessions.map((session) => [session._id.toString(), session.subject])
-            );
+    const existing = await AttendanceDispute.findById(id);
+    if (!existing) {
+      return res.status(404).json({ detail: 'Dispute not found.' });
+    }
 
-            if (format === 'csv') {
-              res.setHeader('Content-disposition', 'attachment; filename=attendance_ledger.csv');
-              res.set('Content-Type', 'text/csv');
+    const role = (req.userRole || '').toLowerCase();
+    const isAdmin = ['admin', 'super_admin', 'principal'].includes(role);
+    if (isAdmin) {
+      const tenant = await resolveAdminTenant(req);
+      if (!isSameTenant(tenant, { college_id: existing.college_id })) {
+        await auditLog(req.userEmail, req.userRole, 'PERMISSION_DENIED', { dispute_id: id, reason: 'cross_institution' }, req);
+        return res.status(403).json({ detail: 'Forbidden: cross-institution dispute resolution denied.' });
+      }
+    } else {
+      const ctx = await resolveTeacherContext(req.userEmail);
+      if (existing.college_id && ctx?.teacher?.college_id && existing.college_id !== ctx.teacher.college_id) {
+        await auditLog(req.userEmail, req.userRole, 'PERMISSION_DENIED', { dispute_id: id, reason: 'cross_institution' }, req);
+        return res.status(403).json({ detail: 'Forbidden: cross-institution dispute resolution denied.' });
+      }
+      if (mongoose.Types.ObjectId.isValid(existing.session_id)) {
+        const sess = await Session.findById(existing.session_id, 'teacher_id college_id').lean();
+        if (sess && String(sess.teacher_id).toLowerCase() !== req.userEmail.toLowerCase() && role === 'teacher') {
+          await auditLog(req.userEmail, req.userRole, 'PERMISSION_DENIED', { dispute_id: id, reason: 'not_session_owner' }, req);
+          return res.status(403).json({ detail: 'Forbidden: you can only resolve disputes for your own classes.' });
+        }
+      }
+    }
 
-              const lines = ['Date,Time,Subject,Verified By,Status'];
-              for (const rec of records) {
-                const dateStr = rec.timestamp.toISOString().split('T')[0];
-                const timeStr = rec.timestamp.toISOString().split('T')[1].substring(0, 5);
-                lines.push([dateStr, timeStr, reportSubjectBySessionId.get(rec.session_id) || 'Class', rec.verified_by, rec.status].map(csvCell).join(','));
-              }
-              return res.send(lines.join('\n'));
-            } else if (format === 'excel') {
-              // Stream tab-separated spreadsheet which opens in Excel directly
-              res.setHeader('Content-disposition', 'attachment; filename=attendance_ledger.xls');
-              res.set('Content-Type', 'application/vnd.ms-excel');
+    const isApproved = normalizedAction.startsWith('approve') || normalizedAction === 'excused';
+    const isRejected = normalizedAction.startsWith('reject');
+    const isUnderReview = normalizedAction === 'under_review';
+    const isClarification = normalizedAction === 'clarification';
+    const isEscalated = normalizedAction.startsWith('escalat');
 
-              const lines = ['Date\tTime\tSubject\tVerified By\tStatus'];
-              for (const rec of records) {
-                const dateStr = rec.timestamp.toISOString().split('T')[0];
-                const timeStr = rec.timestamp.toISOString().split('T')[1].substring(0, 5);
-                lines.push([dateStr, timeStr, reportSubjectBySessionId.get(rec.session_id) || 'Class', rec.verified_by, rec.status].map(csvCell).join('\t'));
-              }
-              return res.send(lines.join('\n'));
-            } else {
-              // Stream simple report metadata
-              res.json({
-                student: user.full_name,
-                email: user.email,
-                records_count: records.length,
-                status: "verified"
-              });
-            }
-          } catch (error) {
-            reportInternalError(res, error, 'Attendance');
-          }
-        });
+    const nextStatus = isApproved
+      ? 'Approved'
+      : isRejected
+        ? 'Rejected'
+        : isClarification
+          ? 'Clarification'
+          : isEscalated
+            ? 'Escalated'
+            : 'Under Review';
 
-        // ─── GET /attendance/audit-logs ───────────────────────────────────
-        router.get('/audit-logs', authenticate, requireRole(['admin', 'super_admin']), async (req, res) => {
-          try {
-            const tenant = await resolveAdminTenant(req);
-            const filter = (tenant.isSuperAdmin && !tenant.collegeId)
-              ? {}
-              : (tenant.collegeId ? { college_id: tenant.collegeId } : { _id: null });
-            const logs = await AttendanceAuditLog.find(filter).sort({ timestamp: -1 }).limit(100).lean();
-            res.json(logs);
-          } catch (error) {
-            reportInternalError(res, error, 'Attendance');
-          }
-        });
+    const now = new Date();
+    const cleanRemarks = remarks ? String(remarks).trim().slice(0, 1000) : '';
 
-        // ─── GET /attendance/student/:email & /attendance/history/:email ──
-        router.get(['/student/:email', '/history/:email'], authenticate, async (req, res) => {
-          try {
-            const email = req.params.email.trim().toLowerCase();
-            if (!(await canReadStudentAttendance(req, email))) {
-              return res.status(403).json({ detail: 'Forbidden: cannot access this student attendance.' });
-            }
-            const history = await getStudentAttendanceHistory(email, req.query);
-            if (!history) {
-              return res.status(404).json({ detail: 'Student not found.' });
-            }
-            res.json(history);
-          } catch (error) {
-            reportInternalError(res, error, 'Attendance');
-          }
-        });
+    // Atomic conditional update prevents duplicate final decisions
+    const dispute = await AttendanceDispute.findOneAndUpdate(
+      { _id: id, status: { $in: ['Pending', 'Under Review', 'Clarification', 'Escalated'] } },
+      {
+        $set: {
+          status: nextStatus,
+          resolved_by: req.userEmail,
+          remarks: cleanRemarks,
+          updated_at: now,
+          ...(isApproved || isRejected ? { resolved_at: now } : {}),
+          ...(isEscalated ? { escalated_to: 'admin' } : {}),
+        },
+        $push: {
+          audit_trail: {
+            status: nextStatus,
+            actor: req.userEmail,
+            role: req.userRole,
+            note: cleanRemarks || `Marked as ${nextStatus}`,
+            timestamp: now,
+          },
+        },
+      },
+      { new: true }
+    );
 
-          // ─── GET /attendance/student/analytics/:email & /attendance/analytics/:email ──
-          router.get(['/student/analytics/:email', '/analytics/:email'], authenticate, async (req, res) => {
-            try {
-              const email = req.params.email.trim().toLowerCase();
-              if (!(await canReadStudentAttendance(req, email))) {
-                return res.status(403).json({ detail: 'Forbidden: cannot access this student analytics.' });
-              }
-              const target = req.query.target != null ? Number(req.query.target) : undefined;
-              const summary = await getStudentAttendanceSummary(email, { targetPercentage: target });
-              if (!summary) {
-                      return res.status(404).json({ detail: 'Student not found.' });
-                    }
+    if (!dispute) {
+      return res.status(409).json({ detail: `Dispute has already been finalized (${existing.status}).` });
+    }
 
-                    res.json({
-                      overall_percentage: summary.overall_attendance ?? 0,
-                      has_records: summary.total_conducted > 0,
-                      total_present: summary.total_present,
-                      total_conducted: summary.total_conducted,
-                      total_missed: summary.total_missed,
-                      total_late: summary.total_late,
-                      total_excused: summary.total_excused,
-                      total_cancelled: summary.total_cancelled,
-                      health_score: summary.health_score,
-                      standing: summary.standing,
-                      eligible: summary.eligible,
-                      biometric_accuracy: summary.biometric_accuracy,
-                      policy: summary.policy,
-                      subjects: summary.subjects,
-                      weekly_trends: summary.weekly_trends,
-                      monthly_trends: summary.monthly_trends,
-                      streak: summary.streak,
-                      forecast: summary.forecast,
-                      risk: summary.risk,
-                      risk_alerts: summary.risk_alerts,
-                      predictions: {
-                        semester_projection: summary.forecast.maxPossiblePercentage ?? summary.overall_attendance ?? null,
-                        trend_direction: summary.risk.trendDirection,
-                        risk_level: summary.risk.riskLevel,
-                        missable_classes: summary.forecast.allowableAbsences,
-                        classes_needed: summary.forecast.classesNeeded,
-                      },
-                      personal_insights: summary.risk.recommendations.map((text) => ({ text, type: 'info' })),
-                      last_synced_at: summary.last_synced_at,
-                    });
-                  } catch (error) {
-                    reportInternalError(res, error, 'Attendance');
-                  }
-                });
+    if (isApproved) {
+      const targetAttendanceStatus = normalizedAction === 'excused'
+        ? 'Excused'
+        : (['Present', 'Excused', 'Late'].includes(updated_status) ? updated_status : (dispute.requested_status || 'Present'));
 
-                // ─── POST /attendance/forecast/simulate ───────────────────────────
-                router.post('/forecast/simulate', authenticate, async (req, res) => {
-                  try {
-                    const email = req.userEmail.toLowerCase();
-                    const summary = await getStudentAttendanceSummary(email);
-                    if (!summary) return res.status(404).json({ detail: 'Student not found.' });
+      await Attendance.updateOne(
+        { student_email: dispute.student_email, session_id: dispute.session_id },
+        {
+          $set: {
+            status: targetAttendanceStatus,
+            verified_by: 'manual',
+            marked_by: req.userEmail,
+            previous_status: dispute.original_status || 'Absent',
+            reason: cleanRemarks || 'Approved via attendance correction request',
+            subject: dispute.subject || undefined,
+            college_id: dispute.college_id || req.userCollege || undefined,
+            remarks: cleanRemarks || 'Approved via attendance correction request',
+            updated_at: now,
+            timestamp: now,
+          },
+          $push: {
+            edit_history: {
+              previous_status: dispute.original_status || 'Absent',
+              updated_status: targetAttendanceStatus,
+              actor_email: req.userEmail,
+              reason: cleanRemarks || 'Dispute approved',
+              timestamp: now,
+            },
+          },
+        },
+        { upsert: true }
+      );
+      cache.invalidateAnalyticsForUser(dispute.student_email);
+      trackJob(calculateHealthScore(dispute.student_email).catch(console.error));
+    }
 
-                    const target = req.body?.target != null ? Number(req.body.target) : summary.policy.minPercentage;
-                    const attendUpcoming = Math.max(0, Math.min(500, parseInt(req.body?.attend_upcoming ?? '0', 10) || 0));
-                    const missUpcoming = Math.max(0, Math.min(500, parseInt(req.body?.miss_upcoming ?? '0', 10) || 0));
-                    const subjectName = typeof req.body?.subject === 'string' && req.body.subject.trim() ? req.body.subject.trim() : null;
+    trackJob(notificationService.createNotification(
+      dispute.student_email,
+      `Attendance Correction ${dispute.status}`,
+      `Your attendance correction request for ${dispute.subject || dispute.session_id} was marked ${dispute.status.toLowerCase()}.`,
+      'attendance',
+      isApproved ? 'Info' : 'High',
+      { dispute_id: dispute._id.toString(), session_id: dispute.session_id }
+    ).catch(console.error));
 
-                    let baseAttended = summary.total_present;
-                    let baseConducted = summary.total_conducted;
-                    if (subjectName && subjectName !== 'all') {
-                      const sub = summary.subjects.find((s) => s.subject.toLowerCase() === subjectName.toLowerCase());
-                      if (sub) {
-                        baseAttended = sub.attended;
-                        baseConducted = sub.conducted;
-                      } else {
-                        baseAttended = 0;
-                        baseConducted = 0;
-                      }
-                    }
+    // Notify all active authorized guardians
+    const { notifyAuthorizedGuardians } = require('../services/guardianService');
+    trackJob((async () => {
+      const studentUser = await User.findOne({ email: dispute.student_email }, 'full_name').lean();
+      await notifyAuthorizedGuardians(dispute.student_email, {
+        title: `Ward Correction ${dispute.status}`,
+        message: `Attendance correction for ${studentUser?.full_name || 'your ward'} (${dispute.subject || 'Class'}) was marked ${dispute.status.toLowerCase()}.`,
+        type: 'attendance',
+        priority: 'Info',
+        extraData: { dispute_id: dispute._id.toString() },
+      });
+    })().catch(() => { }));
 
-                    const simulation = simulateScenario({
-                      attended: baseAttended,
-                      conducted: baseConducted,
-                      attendUpcoming,
-                      missUpcoming,
-                      target,
-                    });
+    await auditLog(req.userEmail, req.userRole, 'DISPUTE_RESOLVED', { dispute_id: id, status: dispute.status, remarks: cleanRemarks }, req);
+    res.json({ success: true, status: dispute.status, dispute });
+  } catch (error) {
+    reportInternalError(res, error, 'Attendance');
+  }
+});
 
-                    res.json({
-                      success: true,
-                      scope: subjectName || 'overall',
-                      current: { attended: baseAttended, conducted: baseConducted },
-                      simulation,
-                    });
-                  } catch (error) {
-                    reportInternalError(res, error, 'Attendance');
-                  }
-                });
-
-                // ─── POST /attendance/disputes ────────────────────────────────────
-                router.post('/disputes', authenticate, requireRole(['student', 'parent']), async (req, res) => {
-                  try {
-                    const { session_id, reason, reason_category, requested_status, subject, attendance_id, evidence_url, evidence_name } = req.body;
-                    if (!session_id || !reason || String(reason).trim().length < 5) {
-                      return res.status(400).json({ detail: 'session_id and a detailed reason (min 5 chars) are required.' });
-                    }
-                    let studentEmail = req.userEmail.toLowerCase();
-                    if ((req.userRole || '').toLowerCase() === 'parent') {
-                      if (!req.body.student_email) {
-                        return res.status(400).json({ detail: 'student_email is required when submitting as a guardian.' });
-                      }
-                      studentEmail = String(req.body.student_email).trim().toLowerCase();
-                      const { authorizeWardAccess } = require('../services/guardianService');
-                      const authz = await authorizeWardAccess(req, studentEmail, 'submit_dispute');
-                      if (!authz.allowed) {
-                        return res.status(403).json({ detail: authz.reason });
-                      }
-                    }
-
-                    const user = await User.findOne({ email: studentEmail }, 'college_id college').lean();
-                    const policy = await getInstitutionPolicy(user);
-
-                    // Check institutional submission deadline if session exists
-                    if (mongoose.Types.ObjectId.isValid(session_id)) {
-                      const sess = await Session.findById(session_id, 'start_time subject').lean();
-                      if (sess?.start_time && policy.disputeDeadlineDays > 0) {
-                        const ageDays = (Date.now() - new Date(sess.start_time).getTime()) / 86400000;
-                        if (ageDays > policy.disputeDeadlineDays) {
-                          return res.status(400).json({
-                            detail: `Correction requests must be submitted within ${policy.disputeDeadlineDays} days of the class session.`
-                          });
-                        }
-                      }
-                    }
-
-                    const existing = await AttendanceDispute.findOne({
-                      student_email: studentEmail,
-                      session_id: String(session_id),
-                      status: { $in: ['Pending', 'Under Review'] }
-                    });
-                    if (existing) {
-                      return res.status(409).json({ detail: 'A pending correction request already exists for this session.' });
-                    }
-
-                    const validCategories = new Set([
-                      'facial_recognition_failure', 'qr_scanning_failure', 'incorrect_absence',
-                      'incorrect_late_marking', 'network_failure', 'faculty_recording_error',
-                      'institutional_activity', 'technical_issue', 'other'
-                    ]);
-                    const category = validCategories.has(reason_category) ? reason_category : 'other';
-
-                    const dispute = await AttendanceDispute.create({
-                      student_email: studentEmail,
-                      session_id: String(session_id),
-                      attendance_id: attendance_id || undefined,
-                      college_id: user?.college_id || req.userCollege || undefined,
-                      subject: subject || undefined,
-                      reason_category: category,
-                      reason: String(reason).trim().slice(0, 1000),
-                      requested_status: ['Present', 'Excused', 'Late'].includes(requested_status) ? requested_status : 'Present',
-                      evidence_url: typeof evidence_url === 'string' && /^(\/static\/|https:\/\/)/i.test(evidence_url) ? evidence_url : undefined,
-                      evidence_name: typeof evidence_name === 'string' ? evidence_name.slice(0, 150) : undefined,
-                      status: 'Pending',
-                      audit_trail: [{
-                        status: 'Pending',
-                        actor: req.userEmail,
-                        role: req.userRole,
-                        note: 'Correction request submitted',
-                        timestamp: new Date()
-                      }]
-                    });
-
-                    await auditLog(req.userEmail, req.userRole, 'DISPUTE_SUBMITTED', { dispute_id: dispute._id.toString(), session_id, category }, req);
-                    trackJob(notificationService.createNotification(
-                      studentEmail,
-                      'Correction Request Submitted',
-                      `Your attendance correction request for ${subject || session_id} has been submitted for faculty review.`,
-                      'attendance',
-                      'Info',
-                      { dispute_id: dispute._id.toString(), session_id }
-                    ).catch(console.error));
-
-                    res.status(201).json({ success: true, id: dispute._id.toString(), dispute: { ...dispute.toObject(), id: dispute._id.toString() } });
-                  } catch (error) {
-                    reportInternalError(res, error, 'Attendance');
-                  }
-                });
-
-                // ─── GET /attendance/disputes ─────────────────────────────────────
-                router.get('/disputes', authenticate, async (req, res) => {
-                  try {
-                    const role = (req.userRole || '').toLowerCase();
-                    let filter = {};
-                    if (role === 'student') {
-                      filter = { student_email: req.userEmail.toLowerCase() };
-                    } else if (role === 'parent') {
-                      const { getAuthorizedWards } = require('../services/guardianService');
-                      const wards = await getAuthorizedWards(req.userEmail);
-                      const wardEmails = wards.map((w) => w.email.toLowerCase());
-                      if (wardEmails.length === 0) return res.json({ disputes: [] });
-                      filter = { student_email: { $in: wardEmails } };
-                    } else if (role === 'teacher') {
-                      const ctx = await resolveTeacherContext(req.userEmail);
-                      const sessionIds = (ctx?.teacherSessions || []).map((s) => s._id.toString());
-                      const subjects = ctx?.subjects || [];
-                      const students = ctx ? await getAuthorisedStudentsForTeacher(ctx) : [];
-                      const studentEmails = students.map((s) => s.email.toLowerCase());
-                      if (ctx?.teacher?.college_id) {
-                        filter.college_id = ctx.teacher.college_id;
-                      }
-                      const orClauses = [];
-                      if (sessionIds.length) orClauses.push({ session_id: { $in: sessionIds } });
-                      if (subjects.length) orClauses.push({ subject: { $in: subjects } });
-                      if (studentEmails.length) orClauses.push({ student_email: { $in: studentEmails } });
-                      if (orClauses.length === 0) {
-                        return res.json({ disputes: [] });
-                      }
-                      filter.$or = orClauses;
-                    } else if (req.userCollege && role !== 'super_admin') {
-                      filter = { college_id: req.userCollege };
-                    } else if (role !== 'super_admin') {
-                      const tenant = await resolveAdminTenant(req);
-                      filter = tenant.collegeId ? { college_id: tenant.collegeId } : { _id: null };
-                    }
-
-                    if (req.query.status && req.query.status !== 'all') {
-                      filter.status = String(req.query.status);
-                    }
-
-                    const disputes = await AttendanceDispute.find(filter).sort({ created_at: -1 }).limit(100).lean();
-                    const emails = [...new Set(disputes.map((d) => String(d.student_email).toLowerCase()))];
-                    const students = emails.length
-                      ? await User.find({ email: { $in: emails } }, 'email full_name student_id roll_number usn').lean()
-                      : [];
-                    const stMap = new Map(students.map((s) => [s.email.toLowerCase(), s]));
-
-                    const formatted = disputes.map((d) => {
-                      const st = stMap.get(String(d.student_email).toLowerCase());
-                      return {
-                        ...d,
-                        id: d._id.toString(),
-                        student_name: st?.full_name || d.student_email.split('@')[0],
-                        student_id: st?.student_id || st?.roll_number || st?.usn || null,
-                      };
-                    });
-                    res.json({ disputes: formatted });
-                  } catch (error) {
-                    reportInternalError(res, error, 'Attendance');
-                  }
-                });
-
-                // ─── POST /attendance/disputes/:id/resolve ────────────────────────
-                router.post('/disputes/:id/resolve', authenticate, requireRole(['teacher', 'hod', 'principal', 'admin', 'super_admin']), async (req, res) => {
-                  try {
-                    const { id } = req.params;
-                    if (!mongoose.Types.ObjectId.isValid(id)) {
-                      return res.status(400).json({ detail: 'Invalid dispute ID.' });
-                    }
-                    const { action, remarks, updated_status } = req.body || {};
-                    const normalizedAction = String(action || '').toLowerCase().trim();
-                    const ALLOWED_ACTIONS = ['approve', 'approved', 'reject', 'rejected', 'under_review', 'clarification', 'escalate', 'escalated', 'excused'];
-                    if (!ALLOWED_ACTIONS.includes(normalizedAction)) {
-                      return res.status(400).json({ detail: 'Action must be approve, reject, under_review, clarification, escalate, or excused.' });
-                    }
-
-                    const existing = await AttendanceDispute.findById(id);
-                    if (!existing) {
-                      return res.status(404).json({ detail: 'Dispute not found.' });
-                    }
-
-                    const role = (req.userRole || '').toLowerCase();
-                    const isAdmin = ['admin', 'super_admin', 'principal'].includes(role);
-                    if (isAdmin) {
-                      const tenant = await resolveAdminTenant(req);
-                      if (!isSameTenant(tenant, { college_id: existing.college_id })) {
-                        await auditLog(req.userEmail, req.userRole, 'PERMISSION_DENIED', { dispute_id: id, reason: 'cross_institution' }, req);
-                        return res.status(403).json({ detail: 'Forbidden: cross-institution dispute resolution denied.' });
-                      }
-                    } else {
-                      const ctx = await resolveTeacherContext(req.userEmail);
-                      if (existing.college_id && ctx?.teacher?.college_id && existing.college_id !== ctx.teacher.college_id) {
-                        await auditLog(req.userEmail, req.userRole, 'PERMISSION_DENIED', { dispute_id: id, reason: 'cross_institution' }, req);
-                        return res.status(403).json({ detail: 'Forbidden: cross-institution dispute resolution denied.' });
-                      }
-                      if (mongoose.Types.ObjectId.isValid(existing.session_id)) {
-                        const sess = await Session.findById(existing.session_id, 'teacher_id college_id').lean();
-                        if (sess && String(sess.teacher_id).toLowerCase() !== req.userEmail.toLowerCase() && role === 'teacher') {
-                          await auditLog(req.userEmail, req.userRole, 'PERMISSION_DENIED', { dispute_id: id, reason: 'not_session_owner' }, req);
-                          return res.status(403).json({ detail: 'Forbidden: you can only resolve disputes for your own classes.' });
-                        }
-                      }
-                    }
-
-                    const isApproved = normalizedAction.startsWith('approve') || normalizedAction === 'excused';
-                    const isRejected = normalizedAction.startsWith('reject');
-                    const isUnderReview = normalizedAction === 'under_review';
-                    const isClarification = normalizedAction === 'clarification';
-                    const isEscalated = normalizedAction.startsWith('escalat');
-
-                    const nextStatus = isApproved
-                      ? 'Approved'
-                      : isRejected
-                        ? 'Rejected'
-                        : isClarification
-                          ? 'Clarification'
-                          : isEscalated
-                            ? 'Escalated'
-                            : 'Under Review';
-
-                    const now = new Date();
-                    const cleanRemarks = remarks ? String(remarks).trim().slice(0, 1000) : '';
-
-                    // Atomic conditional update prevents duplicate final decisions
-                    const dispute = await AttendanceDispute.findOneAndUpdate(
-                      { _id: id, status: { $in: ['Pending', 'Under Review', 'Clarification', 'Escalated'] } },
-                      {
-                        $set: {
-                          status: nextStatus,
-                          resolved_by: req.userEmail,
-                          remarks: cleanRemarks,
-                          updated_at: now,
-                          ...(isApproved || isRejected ? { resolved_at: now } : {}),
-                          ...(isEscalated ? { escalated_to: 'admin' } : {}),
-                        },
-                        $push: {
-                          audit_trail: {
-                            status: nextStatus,
-                            actor: req.userEmail,
-                            role: req.userRole,
-                            note: cleanRemarks || `Marked as ${nextStatus}`,
-                            timestamp: now,
-                          },
-                        },
-                      },
-                      { new: true }
-                    );
-
-                    if (!dispute) {
-                      return res.status(409).json({ detail: `Dispute has already been finalized (${existing.status}).` });
-                    }
-
-                    if (isApproved) {
-                      const targetAttendanceStatus = normalizedAction === 'excused'
-                        ? 'Excused'
-                        : (['Present', 'Excused', 'Late'].includes(updated_status) ? updated_status : (dispute.requested_status || 'Present'));
-
-                      await Attendance.updateOne(
-                        { student_email: dispute.student_email, session_id: dispute.session_id },
-                        {
-                          $set: {
-                            status: targetAttendanceStatus,
-                            verified_by: 'manual',
-                            marked_by: req.userEmail,
-                            previous_status: dispute.original_status || 'Absent',
-                            reason: cleanRemarks || 'Approved via attendance correction request',
-                            subject: dispute.subject || undefined,
-                            college_id: dispute.college_id || req.userCollege || undefined,
-                            remarks: cleanRemarks || 'Approved via attendance correction request',
-                            updated_at: now,
-                            timestamp: now,
-                          },
-                          $push: {
-                            edit_history: {
-                              previous_status: dispute.original_status || 'Absent',
-                              updated_status: targetAttendanceStatus,
-                              actor_email: req.userEmail,
-                              reason: cleanRemarks || 'Dispute approved',
-                              timestamp: now,
-                            },
-                          },
-                        },
-                        { upsert: true }
-                      );
-                      cache.invalidateAnalyticsForUser(dispute.student_email);
-                      trackJob(calculateHealthScore(dispute.student_email).catch(console.error));
-                    }
-
-                    trackJob(notificationService.createNotification(
-                      dispute.student_email,
-                      `Attendance Correction ${dispute.status}`,
-                      `Your attendance correction request for ${dispute.subject || dispute.session_id} was marked ${dispute.status.toLowerCase()}.`,
-                      'attendance',
-                      isApproved ? 'Info' : 'High',
-                      { dispute_id: dispute._id.toString(), session_id: dispute.session_id }
-                    ).catch(console.error));
-
-                    // Notify all active authorized guardians
-                    const { notifyAuthorizedGuardians } = require('../services/guardianService');
-                    trackJob((async () => {
-                      const studentUser = await User.findOne({ email: dispute.student_email }, 'full_name').lean();
-                      await notifyAuthorizedGuardians(dispute.student_email, {
-                        title: `Ward Correction ${dispute.status}`,
-                        message: `Attendance correction for ${studentUser?.full_name || 'your ward'} (${dispute.subject || 'Class'}) was marked ${dispute.status.toLowerCase()}.`,
-                        type: 'attendance',
-                        priority: 'Info',
-                        extraData: { dispute_id: dispute._id.toString() },
-                      });
-                    })().catch(() => { }));
-
-                    await auditLog(req.userEmail, req.userRole, 'DISPUTE_RESOLVED', { dispute_id: id, status: dispute.status, remarks: cleanRemarks }, req);
-                    res.json({ success: true, status: dispute.status, dispute });
-                  } catch (error) {
-                    reportInternalError(res, error, 'Attendance');
-                  }
-                });
-
-                module.exports = router;
+module.exports = router;

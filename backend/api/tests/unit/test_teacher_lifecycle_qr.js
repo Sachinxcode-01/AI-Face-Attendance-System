@@ -29,9 +29,10 @@ assert.ok(SESSION_TRANSITIONS.paused.has('resumed'));
 assert.ok(!SESSION_TRANSITIONS.paused.has('finalised'));
 assert.ok(SESSION_TRANSITIONS.closed.has('under_review'));
 assert.ok(SESSION_TRANSITIONS.closed.has('finalised'));
-assert.strictEqual(SESSION_TRANSITIONS.finalised.size, 0);
-assert.strictEqual(SESSION_TRANSITIONS.cancelled.size, 0);
-console.log('  ✅ 9-state session lifecycle transition graph verified');
+assert.ok(SESSION_TRANSITIONS.finalised.has('archived'));
+assert.ok(SESSION_TRANSITIONS.cancelled.has('archived'));
+assert.strictEqual(SESSION_TRANSITIONS.archived.size, 0);
+console.log('  ✅ 10-state session lifecycle transition graph (including archived) verified');
 
 // 2. Manual status normalization checks
 assert.strictEqual(normalizeManualStatus('present'), 'Present');

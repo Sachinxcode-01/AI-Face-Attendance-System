@@ -7,7 +7,7 @@ const User = require('../../models/User');
 const UserSession = require('../../models/UserSession');
 const { resolveCanonicalCollegeId } = require('../../services/teacherService');
 
-const LIVE_LOGS_ROLES = new Set(['admin', 'super_admin', 'hod', 'principal']);
+const LIVE_LOGS_ROLES = new Set(['admin', 'super_admin', 'hod', 'principal', 'management']);
 
 async function authenticateWebSocketUpgrade(request) {
   const parsedUrl = url.parse(request.url, true);

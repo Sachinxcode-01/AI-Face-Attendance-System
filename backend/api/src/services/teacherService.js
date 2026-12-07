@@ -32,15 +32,16 @@ const {
 } = require('./studentAttendanceService');
 
 const SESSION_TRANSITIONS = Object.freeze({
-  scheduled: new Set(['ready', 'active', 'cancelled']),
-  ready: new Set(['active', 'cancelled']),
+  scheduled: new Set(['ready', 'active', 'cancelled', 'archived']),
+  ready: new Set(['active', 'cancelled', 'archived']),
   active: new Set(['paused', 'closed', 'under_review', 'cancelled']),
   paused: new Set(['resumed', 'closed', 'cancelled']),
   resumed: new Set(['paused', 'closed', 'under_review', 'cancelled']),
-  closed: new Set(['under_review', 'finalised']),
+  closed: new Set(['under_review', 'finalised', 'archived']),
   under_review: new Set(['finalised', 'closed']),
-  finalised: new Set([]),
-  cancelled: new Set([]),
+  finalised: new Set(['archived']),
+  cancelled: new Set(['archived']),
+  archived: new Set([]),
 });
 
 const ACTION_TO_STATUS = Object.freeze({
@@ -56,6 +57,7 @@ const ACTION_TO_STATUS = Object.freeze({
   under_review: 'under_review',
   finalise: 'finalised',
   finalize: 'finalised',
+  archive: 'archived',
 });
 
 const ALLOWED_MANUAL_STATUSES = new Set([
@@ -66,6 +68,7 @@ const ALLOWED_MANUAL_STATUSES = new Set([
   'Excused absence',
   'Approved leave',
   'Medical leave',
+  'Half-day',
   'Pending verification',
   'Manually recorded',
   'Cancelled session',
@@ -119,10 +122,10 @@ async function resolveTeacherContext(teacherEmail) {
     resolveCanonicalCollegeId(teacher),
     getInstitutionPolicy(teacher),
     Timetable.find({
-        $and: [
-          { $or: [{ status: 'published' }, { status: { $exists: false } }, { status: null }, { status: '' }] },
-          { $or: [{ teacher_email: cleanEmail }, { user_id: cleanEmail.toUpperCase() }] },
-        ],
+      $and: [
+        { $or: [{ status: 'published' }, { status: { $exists: false } }, { status: null }, { status: '' }] },
+        { $or: [{ teacher_email: cleanEmail }, { user_id: cleanEmail.toUpperCase() }] },
+      ],
     }).lean(),
     Session.find({ teacher_id: cleanEmail })
       .sort({ start_time: -1 })
@@ -762,7 +765,7 @@ async function transitionSessionState({ sessionId, actorEmail, actorRole, action
 
   const normalizedRole = String(actorRole || '').toLowerCase();
   const isSuperAdmin = normalizedRole === 'super_admin';
-  const isAdmin = ['admin', 'super_admin'].includes(normalizedRole);
+  const isAdmin = ['admin', 'super_admin', 'principal'].includes(normalizedRole);
   const isOwner = String(session.teacher_id || '').toLowerCase() === String(actorEmail || '').toLowerCase();
 
   let crossInstitution = false;
@@ -917,6 +920,10 @@ async function transitionSessionState({ sessionId, actorEmail, actorRole, action
   if (nextStatus === 'paused') updateFields.paused_at = now;
   if (nextStatus === 'resumed') updateFields.resumed_at = now;
   if (nextStatus === 'closed') updateFields.closed_at = now;
+  if (nextStatus === 'archived') {
+    updateFields.archived_at = now;
+    updateFields.archived_by = actorEmail;
+  }
   if (nextStatus === 'cancelled') {
     updateFields.cancelled_at = now;
     updateFields.cancellation_reason = typeof reason === 'string' && reason.trim()
@@ -1034,6 +1041,7 @@ async function transitionSessionState({ sessionId, actorEmail, actorRole, action
     cancelled: 'SESSION_CANCELLED',
     under_review: 'SESSION_UNDER_REVIEW',
     finalised: 'SESSION_FINALISED',
+    archived: 'SESSION_ARCHIVED',
   };
   await AttendanceAuditLog.create({
     actor_email: actorEmail,

@@ -374,6 +374,48 @@ for (const eventName of enrolmentLifecycleEvents) {
       }).catch(() => { });
     });
   }
+
+  const attendanceCommandEvents = [
+    DOMAIN_EVENTS.ATTENDANCE_RECORDED,
+    DOMAIN_EVENTS.ATTENDANCE_BULK_RECORDED,
+    DOMAIN_EVENTS.ATTENDANCE_FINALISED,
+    DOMAIN_EVENTS.ATTENDANCE_VOIDED,
+    DOMAIN_EVENTS.ATTENDANCE_REOPENED,
+    DOMAIN_EVENTS.ATTENDANCE_IMPORTED,
+    DOMAIN_EVENTS.ATTENDANCE_ANOMALY_DETECTED,
+    DOMAIN_EVENTS.ATTENDANCE_RECONCILED,
+    DOMAIN_EVENTS.SESSION_STARTED,
+    DOMAIN_EVENTS.SESSION_PAUSED,
+    DOMAIN_EVENTS.SESSION_RESUMED,
+    DOMAIN_EVENTS.SESSION_ARCHIVED,
+  ];
+  for (const eventName of attendanceCommandEvents) {
+    eventBus.on(eventName, (evt) => {
+      const p = evt.payload || {};
+      cache.invalidate('t:');
+      invalidateUserScope(p.targetEmails);
+      for (const email of p.targetEmails || []) {
+        notificationService.sendPersonalMessage(email, {
+          type: eventName,
+          eventId: p.eventId,
+          collegeId: p.collegeId,
+          resourceType: p.resourceType,
+          resourceId: p.resourceId,
+          summary: p.summary,
+          timestamp: evt.timestamp,
+        }).catch(() => { });
+      }
+      notificationService.broadcastLiveLogs({
+        type: eventName,
+        eventId: p.eventId,
+        collegeId: p.collegeId,
+        resourceType: p.resourceType,
+        resourceId: p.resourceId,
+        summary: p.summary,
+        timestamp: evt.timestamp,
+      }, p.collegeId || null).catch(() => { });
+    });
+  }
 }
 
 module.exports = {
