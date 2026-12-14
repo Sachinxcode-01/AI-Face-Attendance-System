@@ -35,6 +35,13 @@ const UserSchema = new mongoose.Schema({
   children: { type: [String], default: [] }, // student emails linked to a parent account
   language_preference: { type: String, default: 'English' },
   theme_preference: { type: String, default: 'dark' },
+  workspace_preferences: {
+    reduced_motion: { type: Boolean, default: false },
+    default_academic_view: { type: String, default: 'dashboard' },
+    timetable_view: { type: String, default: 'day' },
+    preferred_report_format: { type: String, default: 'csv' },
+    compact_density: { type: Boolean, default: false },
+  },
   academic_year: { type: String },
   notification_preferences: {
     email: { type: Boolean, default: true },

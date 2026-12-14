@@ -3,6 +3,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { studentKeys } from '@/core/query/queryKeys';
 import { studentNotificationsApi } from './notifications.api';
+import { api } from '@/lib/api';
 
 export function useStudentNotificationsQuery(
   email?: string | null,
@@ -20,6 +21,45 @@ export function useMarkNotificationReadMutation(email?: string | null) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: studentNotificationsApi.markRead,
+    onSuccess: () => {
+      if (email) {
+        qc.invalidateQueries({ queryKey: [...studentKeys.all(email), 'notifications'] });
+        qc.invalidateQueries({ queryKey: studentKeys.dashboard(email) });
+      }
+    },
+  });
+}
+
+export function useMarkNotificationUnreadMutation(email?: string | null) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.notifications.markUnread(id),
+    onSuccess: () => {
+      if (email) {
+        qc.invalidateQueries({ queryKey: [...studentKeys.all(email), 'notifications'] });
+        qc.invalidateQueries({ queryKey: studentKeys.dashboard(email) });
+      }
+    },
+  });
+}
+
+export function useArchiveNotificationMutation(email?: string | null) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.notifications.archive(id),
+    onSuccess: () => {
+      if (email) {
+        qc.invalidateQueries({ queryKey: [...studentKeys.all(email), 'notifications'] });
+        qc.invalidateQueries({ queryKey: studentKeys.dashboard(email) });
+      }
+    },
+  });
+}
+
+export function useDeleteNotificationMutation(email?: string | null) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.notifications.remove(id),
     onSuccess: () => {
       if (email) {
         qc.invalidateQueries({ queryKey: [...studentKeys.all(email), 'notifications'] });

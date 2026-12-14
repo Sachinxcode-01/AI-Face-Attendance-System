@@ -1,0 +1,186 @@
+{
+  "executed_at": "2026-12-14T17:32:14.186Z",
+  "routes": [
+    {
+      "route": "/student",
+      "status": 200,
+      "load_ms": 618
+    },
+    {
+      "route": "/student/checkin",
+      "status": 200,
+      "load_ms": 544
+    },
+    {
+      "route": "/student/attendance",
+      "status": 200,
+      "load_ms": 613
+    },
+    {
+      "route": "/student/attendance/heatmap",
+      "status": 200,
+      "load_ms": 560
+    },
+    {
+      "route": "/student/analytics",
+      "status": 200,
+      "load_ms": 700
+    },
+    {
+      "route": "/student/calculator",
+      "status": 200,
+      "load_ms": 633
+    },
+    {
+      "route": "/student/streaks",
+      "status": 200,
+      "load_ms": 610
+    },
+    {
+      "route": "/student/corrections",
+      "status": 200,
+      "load_ms": 623
+    },
+    {
+      "route": "/student/timetable",
+      "status": 200,
+      "load_ms": 578
+    },
+    {
+      "route": "/student/subjects",
+      "status": 200,
+      "load_ms": 616
+    },
+    {
+      "route": "/student/calendar",
+      "status": 200,
+      "load_ms": 537
+    },
+    {
+      "route": "/student/academic-history",
+      "status": 200,
+      "load_ms": 668
+    },
+    {
+      "route": "/student/leave",
+      "status": 200,
+      "load_ms": 537
+    },
+    {
+      "route": "/student/leave/apply",
+      "status": 200,
+      "load_ms": 578
+    },
+    {
+      "route": "/student/digital-id",
+      "status": 200,
+      "load_ms": 568
+    },
+    {
+      "route": "/student/reports",
+      "status": 200,
+      "load_ms": 533
+    },
+    {
+      "route": "/student/guardians",
+      "status": 200,
+      "load_ms": 609
+    },
+    {
+      "route": "/student/notifications",
+      "status": 200,
+      "load_ms": 608
+    },
+    {
+      "route": "/student/announcements",
+      "status": 200,
+      "load_ms": 546
+    },
+    {
+      "route": "/student/support",
+      "status": 200,
+      "load_ms": 537
+    },
+    {
+      "route": "/student/ai-chat",
+      "status": 200,
+      "load_ms": 599
+    },
+    {
+      "route": "/student/profile",
+      "status": 200,
+      "load_ms": 608
+    },
+    {
+      "route": "/student/security",
+      "status": 200,
+      "load_ms": 687
+    },
+    {
+      "route": "/student/preferences",
+      "status": 200,
+      "load_ms": 579
+    },
+    {
+      "route": "/student/onboarding",
+      "status": 200,
+      "load_ms": 598
+    }
+  ],
+  "workflows": {
+    "login": "PASS",
+    "command_palette": "PASS",
+    "qr_checkin": "PASS",
+    "calculator": "PASS",
+    "leave_draft": "PASS",
+    "digital_id": "PASS",
+    "nexa_chat": "PASS",
+    "logout": "PASS"
+  },
+  "responsive_widths": [
+    {
+      "width": 320,
+      "scrollWidth": 320,
+      "innerWidth": 320,
+      "overflowX": false
+    },
+    {
+      "width": 360,
+      "scrollWidth": 360,
+      "innerWidth": 360,
+      "overflowX": false
+    },
+    {
+      "width": 390,
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "overflowX": false
+    },
+    {
+      "width": 768,
+      "scrollWidth": 768,
+      "innerWidth": 768,
+      "overflowX": false
+    },
+    {
+      "width": 1024,
+      "scrollWidth": 1024,
+      "innerWidth": 1024,
+      "overflowX": false
+    },
+    {
+      "width": 1440,
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "overflowX": false
+    },
+    {
+      "width": 1920,
+      "scrollWidth": 1920,
+      "innerWidth": 1920,
+      "overflowX": false
+    }
+  ],
+  "console_errors": [],
+  "page_errors": []
+}

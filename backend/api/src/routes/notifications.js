@@ -154,6 +154,9 @@ router.post('/send', authenticate, requireRole(['teacher', 'hod', 'principal', '
     try {
       const email = req.userEmail.toLowerCase();
       const filter = { user_id: email };
+      if (req.query.include_archived !== 'true') {
+        filter.archived = { $ne: true };
+      }
       if (req.query.type && req.query.type !== 'all') {
         filter.type = String(req.query.type);
       }
@@ -164,7 +167,7 @@ router.post('/send', authenticate, requireRole(['teacher', 'hod', 'principal', '
 
       const [notifications, unreadCount, user] = await Promise.all([
         Notification.find(filter).sort({ created_at: -1 }).limit(limit).lean(),
-        Notification.countDocuments({ user_id: email, is_read: { $ne: true } }),
+        Notification.countDocuments({ user_id: email, is_read: { $ne: true }, archived: { $ne: true } }),
         User.findOne({ email }, 'notification_preferences').lean()
       ]);
 
@@ -188,7 +191,7 @@ router.post('/send', authenticate, requireRole(['teacher', 'hod', 'principal', '
   router.patch('/read-all', authenticate, async (req, res) => {
     try {
       await Notification.updateMany(
-        { user_id: req.userEmail.toLowerCase() },
+        { user_id: req.userEmail.toLowerCase(), archived: { $ne: true } },
         { $set: { is_read: true } }
       );
       res.json({ success: true, message: 'All notifications marked as read' });
@@ -211,6 +214,62 @@ router.post('/send', authenticate, requireRole(['teacher', 'hod', 'principal', '
       ).lean();
       if (!updated) return res.status(404).json({ detail: 'Notification not found.' });
       res.json({ success: true, id, is_read: true });
+    } catch (error) {
+      reportInternalError(res, error, 'Notifications');
+    }
+  });
+
+  // ─── PATCH /notifications/:id/unread ──────────────────────────────
+  router.patch('/:id/unread', authenticate, async (req, res) => {
+    try {
+      const { id } = req.params;
+      if (!mongoose.Types.ObjectId.isValid(id)) {
+        return res.status(400).json({ detail: 'Invalid notification ID.' });
+      }
+      const updated = await Notification.findOneAndUpdate(
+        { _id: id, user_id: req.userEmail.toLowerCase() },
+        { $set: { is_read: false } },
+        { new: true }
+      ).lean();
+      if (!updated) return res.status(404).json({ detail: 'Notification not found.' });
+      res.json({ success: true, id, is_read: false });
+    } catch (error) {
+      reportInternalError(res, error, 'Notifications');
+    }
+  });
+
+  // ─── PATCH /notifications/:id/archive ─────────────────────────────
+  router.patch('/:id/archive', authenticate, async (req, res) => {
+    try {
+      const { id } = req.params;
+      if (!mongoose.Types.ObjectId.isValid(id)) {
+        return res.status(400).json({ detail: 'Invalid notification ID.' });
+      }
+      const updated = await Notification.findOneAndUpdate(
+        { _id: id, user_id: req.userEmail.toLowerCase() },
+        { $set: { archived: true, archived_at: new Date(), is_read: true } },
+        { new: true }
+      ).lean();
+      if (!updated) return res.status(404).json({ detail: 'Notification not found.' });
+      res.json({ success: true, id, archived: true });
+    } catch (error) {
+      reportInternalError(res, error, 'Notifications');
+    }
+  });
+
+  // ─── DELETE /notifications/:id ────────────────────────────────────
+  router.delete('/:id', authenticate, async (req, res) => {
+    try {
+      const { id } = req.params;
+      if (!mongoose.Types.ObjectId.isValid(id)) {
+        return res.status(400).json({ detail: 'Invalid notification ID.' });
+      }
+      const deleted = await Notification.findOneAndDelete({
+        _id: id,
+        user_id: req.userEmail.toLowerCase(),
+      }).lean();
+      if (!deleted) return res.status(404).json({ detail: 'Notification not found.' });
+      res.json({ success: true, id, deleted: true });
     } catch (error) {
       reportInternalError(res, error, 'Notifications');
     }

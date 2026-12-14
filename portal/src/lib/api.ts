@@ -342,10 +342,27 @@ export const api = {
         reason: string;
         requested_status?: 'Present' | 'Excused' | 'Late';
         attendance_id?: string;
+        evidence_url?: string;
+        evidence_name?: string;
+        save_as_draft?: boolean;
       }) =>
         apiFetch<{ success: boolean; id: string; dispute: any }>('/attendance/disputes', {
           method: 'POST',
           body: JSON.stringify(data),
+        }),
+      update: (id: string, data: { reason?: string; requested_status?: string; evidence_url?: string; evidence_name?: string; submit?: boolean }) =>
+        apiFetch<{ success: boolean; dispute: any }>(`/attendance/disputes/${encodeURIComponent(id)}`, {
+          method: 'PATCH',
+          body: JSON.stringify(data),
+        }),
+      withdraw: (id: string) =>
+        apiFetch<{ success: boolean; status: string; dispute: any }>(`/attendance/disputes/${encodeURIComponent(id)}/withdraw`, {
+          method: 'PATCH',
+        }),
+      uploadEvidence: (formData: FormData) =>
+        apiFetch<{ success: boolean; evidence_url: string; evidence_name: string }>('/attendance/disputes/upload-evidence', {
+          method: 'POST',
+          body: formData,
         }),
       resolve: (id: string, data: { action: string; remarks?: string; updated_status?: string }) =>
         apiFetch<{ success: boolean; status: string; dispute: any }>(`/attendance/disputes/${encodeURIComponent(id)}/resolve`, {
@@ -505,6 +522,14 @@ export const api = {
       address?: string;
       language_preference?: string;
       theme_preference?: string;
+      setup_completed?: boolean;
+      workspace_preferences?: {
+        reduced_motion?: boolean;
+        default_academic_view?: string;
+        timetable_view?: string;
+        preferred_report_format?: string;
+        compact_density?: boolean;
+      };
       avatar_url?: string;
     }) =>
       apiFetch<{ success: boolean; message: string; user?: any }>('/auth/update-profile', {
@@ -516,6 +541,78 @@ export const api = {
         method: 'POST',
         body: formData,
       }),
+    enrolment: (signal?: AbortSignal) => apiFetch<{ success: boolean; data: any }>('/api/v1/student/enrolment', { signal }),
+    subjects: (signal?: AbortSignal) => apiFetch<{ success: boolean; data: { subjects: any[]; policy: any; semester: string } }>('/api/v1/student/subjects', { signal }),
+    academicHistory: (signal?: AbortSignal) => apiFetch<{ success: boolean; data: any }>('/api/v1/student/academic-history', { signal }),
+    streaks: (signal?: AbortSignal) => apiFetch<{ success: boolean; data: any }>('/api/v1/student/streaks', { signal }),
+    digitalId: (signal?: AbortSignal) => apiFetch<{ success: boolean; data: any }>('/api/v1/student/digital-id', { signal }),
+    verifyDigitalId: (token: string) => apiFetch<{ success: boolean; valid: boolean; verified_at: string; status: string; institution: string }>(`/api/v1/student/digital-id/verify?token=${encodeURIComponent(token)}`),
+    announcements: (params: Record<string, string> = {}, signal?: AbortSignal) => {
+      const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v && v !== 'all')).toString();
+      return apiFetch<{ success: boolean; data: { announcements: any[] } }>(`/api/v1/student/announcements${qs ? `?${qs}` : ''}`, { signal });
+    },
+    guardians: {
+      list: (signal?: AbortSignal) => apiFetch<{ success: boolean; data: { relationships: any[] } }>('/api/v1/student/guardians', { signal }),
+      invite: (data: { intended_parent_email?: string; relationship_type?: string }) =>
+        apiFetch<{ success: boolean; data: { invitation_id: string; code: string; expires_at: string } }>('/api/v1/student/guardians/invite', {
+          method: 'POST',
+          body: JSON.stringify(data),
+        }),
+      approve: (id: string) =>
+        apiFetch<{ success: boolean; status: string }>(`/api/v1/student/guardians/${encodeURIComponent(id)}/approve`, { method: 'POST' }),
+      reject: (id: string) =>
+        apiFetch<{ success: boolean; status: string }>(`/api/v1/student/guardians/${encodeURIComponent(id)}/reject`, { method: 'POST' }),
+      updatePermissions: (id: string, permissions: Record<string, boolean>) =>
+        apiFetch<{ success: boolean; permissions: Record<string, boolean> }>(`/api/v1/student/guardians/${encodeURIComponent(id)}/permissions`, {
+          method: 'PATCH',
+          body: JSON.stringify({ permissions }),
+        }),
+      revoke: (id: string, reason?: string) =>
+        apiFetch<{ success: boolean; status: string }>(`/api/v1/student/guardians/${encodeURIComponent(id)}/revoke`, {
+          method: 'POST',
+          body: JSON.stringify({ reason }),
+        }),
+    },
+    reports: {
+      jobs: (signal?: AbortSignal) => apiFetch<{ success: boolean; data: { jobs: any[] } }>('/api/v1/student/reports/jobs', { signal }),
+      create: (data: { report_type: string; format: 'csv' | 'excel' | 'html' | 'json'; filters?: Record<string, string> }) =>
+        apiFetch<{ success: boolean; data: { job: any } }>('/api/v1/student/reports/jobs', {
+          method: 'POST',
+          body: JSON.stringify(data),
+        }),
+      download: (id: string, format = 'csv') =>
+        apiDownload(`/api/v1/student/reports/jobs/${encodeURIComponent(id)}/download?format=${encodeURIComponent(format)}`, `student_report_${id.slice(-6)}.${format === 'excel' ? 'xls' : format}`),
+      remove: (id: string) =>
+        apiFetch<{ success: boolean; deleted: boolean }>(`/api/v1/student/reports/jobs/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+    },
+    support: {
+      articles: (params: { q?: string; category?: string } = {}, signal?: AbortSignal) => {
+        const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v && v !== 'all')).toString();
+        return apiFetch<{ success: boolean; data: { articles: any[] } }>(`/api/v1/student/support/articles${qs ? `?${qs}` : ''}`, { signal });
+      },
+      tickets: (signal?: AbortSignal) => apiFetch<{ success: boolean; data: { tickets: any[] } }>('/api/v1/student/support/tickets', { signal }),
+      createTicket: (data: { category: string; subject: string; description: string; attachment_url?: string; attachment_name?: string }) =>
+        apiFetch<{ success: boolean; data: { ticket: any } }>('/api/v1/student/support/tickets', {
+          method: 'POST',
+          body: JSON.stringify(data),
+        }),
+      uploadAttachment: (formData: FormData) =>
+        apiFetch<{ success: boolean; attachment_url: string; attachment_name: string }>('/api/v1/student/support/upload', {
+          method: 'POST',
+          body: formData,
+        }),
+      addMessage: (id: string, body: string) =>
+        apiFetch<{ success: boolean; data: { ticket: any } }>(`/api/v1/student/support/tickets/${encodeURIComponent(id)}/messages`, {
+          method: 'POST',
+          body: JSON.stringify({ body }),
+        }),
+      closeTicket: (id: string) =>
+        apiFetch<{ success: boolean; data: { ticket: any } }>(`/api/v1/student/support/tickets/${encodeURIComponent(id)}/close`, {
+          method: 'PATCH',
+        }),
+    },
+    securityActivity: (signal?: AbortSignal) =>
+      apiFetch<{ success: boolean; data: { events: any[] } }>('/api/v1/student/security-activity', { signal }),
   },
   teacher: {
     dashboard: (signal?: AbortSignal) => apiFetch<any>('/teacher/dashboard', { signal }),
@@ -654,9 +751,19 @@ export const api = {
       category?: string;
       document_url?: string;
       document_name?: string;
+      save_as_draft?: boolean;
     }) =>
       apiFetch<{ success?: boolean; message: string; id: string; leave?: any }>('/leave/apply', {
         method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    previewSessions: (startDate: string, endDate: string) =>
+      apiFetch<{ success: boolean; duration_days: number; affected_count: number; affected_sessions: any[] }>(
+        `/leave/preview-sessions?start_date=${encodeURIComponent(startDate)}&end_date=${encodeURIComponent(endDate)}`
+      ),
+    update: (leaveId: string, data: { reason?: string; start_date?: string; end_date?: string; category?: string; document_url?: string; document_name?: string; submit?: boolean }) =>
+      apiFetch<{ success: boolean; leave: any }>(`/leave/${encodeURIComponent(leaveId)}`, {
+        method: 'PATCH',
         body: JSON.stringify(data),
       }),
     uploadDocument: (formData: FormData) =>
@@ -1675,6 +1782,18 @@ export const api = {
             markRead: (id: string) =>
               apiFetch<{ success: boolean; id: string; is_read: boolean }>(`/notifications/${encodeURIComponent(id)}/read`, {
                 method: 'PATCH',
+              }),
+            markUnread: (id: string) =>
+              apiFetch<{ success: boolean; id: string; is_read: boolean }>(`/notifications/${encodeURIComponent(id)}/unread`, {
+                method: 'PATCH',
+              }),
+            archive: (id: string) =>
+              apiFetch<{ success: boolean; id: string; archived: boolean }>(`/notifications/${encodeURIComponent(id)}/archive`, {
+                method: 'PATCH',
+              }),
+            remove: (id: string) =>
+              apiFetch<{ success: boolean; id: string; deleted: boolean }>(`/notifications/${encodeURIComponent(id)}`, {
+                method: 'DELETE',
               }),
             markAllRead: () =>
               apiFetch<{ success: boolean; message: string }>('/notifications/read-all', {

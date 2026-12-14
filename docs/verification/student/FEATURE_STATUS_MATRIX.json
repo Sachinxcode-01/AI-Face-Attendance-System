@@ -1,0 +1,33 @@
+{
+  "generated_at": "2026-12-14T17:34:36.000Z",
+  "scope": "SmartFace Student Portal",
+  "features": [
+    { "id": "dashboard", "route": "/student", "status": "VERIFIED", "backend": "GET /attendance/dashboard, GET /api/v1/student/announcements", "e2e": "PASS", "integration": "PASS" },
+    { "id": "onboarding", "route": "/student/onboarding", "status": "VERIFIED", "backend": "GET /api/v1/student/enrolment, POST /auth/send-verification, POST /auth/verify-email, POST /auth/update-profile", "e2e": "PASS", "integration": "PASS" },
+    { "id": "mark-attendance-qr", "route": "/student/checkin", "status": "VERIFIED", "backend": "GET /sessions/active, POST /attendance/mark-qr", "e2e": "PASS", "integration": "PASS" },
+    { "id": "mark-attendance-biometric", "route": "/student/checkin", "status": "PARTIAL_EXTERNAL", "backend": "GET /auth/biometric-status, POST /auth/biometrics/register, POST /attendance/face-verify", "e2e": "UI_VERIFIED", "note": "Live camera/AI inference external; no biometric model altered" },
+    { "id": "attendance-history", "route": "/student/attendance", "status": "VERIFIED", "backend": "GET /attendance/student/:email", "e2e": "PASS", "integration": "PASS" },
+    { "id": "attendance-heatmap", "route": "/student/attendance/heatmap", "status": "VERIFIED", "backend": "GET /attendance/heatmap?days=365", "e2e": "PASS", "integration": "PASS" },
+    { "id": "attendance-analytics", "route": "/student/analytics", "status": "VERIFIED", "backend": "GET /attendance/analytics/:email", "e2e": "PASS", "integration": "PASS" },
+    { "id": "attendance-calculator", "route": "/student/calculator", "status": "VERIFIED", "backend": "GET /attendance/analytics/:email, POST /attendance/forecast/simulate", "e2e": "PASS", "integration": "PASS" },
+    { "id": "streaks", "route": "/student/streaks", "status": "VERIFIED", "backend": "GET /api/v1/student/streaks", "e2e": "PASS", "integration": "PASS" },
+    { "id": "corrections", "route": "/student/corrections", "status": "VERIFIED", "backend": "GET/POST /attendance/disputes, PATCH /attendance/disputes/:id, PATCH /attendance/disputes/:id/withdraw, POST /attendance/disputes/upload-evidence", "e2e": "PASS", "integration": "PASS" },
+    { "id": "timetable", "route": "/student/timetable", "status": "VERIFIED", "backend": "GET /academic/timetable/summary, GET /academic/timetable/ics", "e2e": "PASS", "integration": "PASS" },
+    { "id": "subjects", "route": "/student/subjects", "status": "VERIFIED", "backend": "GET /api/v1/student/subjects", "e2e": "PASS", "integration": "PASS" },
+    { "id": "academic-calendar", "route": "/student/calendar", "status": "VERIFIED", "backend": "GET /academic/calendar", "e2e": "PASS", "integration": "PASS" },
+    { "id": "academic-history", "route": "/student/academic-history", "status": "VERIFIED", "backend": "GET /api/v1/student/academic-history", "e2e": "PASS", "integration": "PASS" },
+    { "id": "leave-list", "route": "/student/leave", "status": "VERIFIED", "backend": "GET /leave/student/:email, GET /api/v1/student/leave, PATCH /leave/:id/withdraw", "e2e": "PASS", "integration": "PASS" },
+    { "id": "leave-apply", "route": "/student/leave/apply", "status": "VERIFIED", "backend": "GET /leave/preview-sessions, POST /leave/apply, PATCH /leave/:id, POST /leave/upload-document", "e2e": "PASS", "integration": "PASS" },
+    { "id": "digital-id", "route": "/student/digital-id", "status": "VERIFIED", "backend": "GET /api/v1/student/digital-id, GET /api/v1/student/digital-id/verify", "e2e": "PASS", "integration": "PASS" },
+    { "id": "reports", "route": "/student/reports", "status": "VERIFIED", "backend": "GET/POST /api/v1/student/reports/jobs, GET /api/v1/student/reports/jobs/:id/download, DELETE /api/v1/student/reports/jobs/:id", "e2e": "PASS", "integration": "PASS" },
+    { "id": "guardians", "route": "/student/guardians", "status": "VERIFIED", "backend": "GET/POST /api/v1/student/guardians*, POST /parent/invitations/redeem", "e2e": "PASS", "integration": "PASS" },
+    { "id": "notifications", "route": "/student/notifications", "status": "VERIFIED", "backend": "GET /notifications, PATCH /:id/read|unread|archive, DELETE /:id", "e2e": "PASS", "integration": "PASS" },
+    { "id": "announcements", "route": "/student/announcements", "status": "VERIFIED", "backend": "GET /api/v1/student/announcements", "e2e": "PASS", "integration": "PASS" },
+    { "id": "support", "route": "/student/support", "status": "VERIFIED", "backend": "GET /api/v1/student/support/articles, GET/POST /tickets, POST /tickets/:id/messages, PATCH /tickets/:id/close, POST /upload", "e2e": "PASS", "integration": "PASS" },
+    { "id": "nexa-ai", "route": "/student/ai-chat", "status": "VERIFIED_DETERMINISTIC", "backend": "POST /ai/chat/stream, GET/PATCH/DELETE /ai/conversations, POST /ai/feedback", "e2e": "PASS", "note": "Cloud LLM provider returned 404 for configured model IDs; deterministic backend tools & fallback verified" },
+    { "id": "profile", "route": "/student/profile", "status": "VERIFIED", "backend": "GET /auth/profile, POST /auth/update-profile, POST /auth/upload-avatar", "e2e": "PASS", "integration": "PASS" },
+    { "id": "security", "route": "/student/security", "status": "VERIFIED", "backend": "POST /auth/change-password, GET /sessions/devices, DELETE /sessions/devices/:id, POST /sessions/logout-all, GET /api/v1/student/security-activity", "e2e": "PASS", "integration": "PASS" },
+    { "id": "preferences", "route": "/student/preferences", "status": "VERIFIED", "backend": "POST /auth/update-profile, POST /auth/update-notification-preferences", "e2e": "PASS", "integration": "PASS" },
+    { "id": "settings-alias", "route": "/student/settings", "status": "VERIFIED", "backend": "Reuses StudentPreferencesView", "e2e": "N/A", "integration": "BUILD_VERIFIED" }
+  ]
+}

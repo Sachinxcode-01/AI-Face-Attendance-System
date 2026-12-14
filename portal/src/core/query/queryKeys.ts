@@ -29,6 +29,18 @@ export const studentKeys = {
     [...studentKeys.all(email), 'profile-extras'] as const,
   nexaConversations: (email?: string | null) =>
     [...studentKeys.all(email), 'nexa-conversations'] as const,
+  subjects: (email?: string | null) => [...studentKeys.all(email), 'subjects'] as const,
+  enrolment: (email?: string | null) => [...studentKeys.all(email), 'enrolment'] as const,
+  academicHistory: (email?: string | null) => [...studentKeys.all(email), 'academic-history'] as const,
+  calendar: (email?: string | null) => [...studentKeys.all(email), 'calendar'] as const,
+  streaks: (email?: string | null) => [...studentKeys.all(email), 'streaks'] as const,
+  digitalId: (email?: string | null) => [...studentKeys.all(email), 'digital-id'] as const,
+  reportJobs: (email?: string | null) => [...studentKeys.all(email), 'report-jobs'] as const,
+  guardians: (email?: string | null) => [...studentKeys.all(email), 'guardians'] as const,
+  announcements: (email?: string | null, filters?: Record<string, string>) =>
+    [...studentKeys.all(email), 'announcements', filters ?? {}] as const,
+  supportTickets: (email?: string | null) => [...studentKeys.all(email), 'support-tickets'] as const,
+  securityActivity: (email?: string | null) => [...studentKeys.all(email), 'security-activity'] as const,
 };
 
 export const teacherKeys = {

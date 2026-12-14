@@ -61,10 +61,10 @@ router.get('/profile', async (req, res) => {
   try {
     const user = await User.findOne(
       { email: req.userEmail.toLowerCase() },
-      'email full_name role usn student_id roll_number department semester course section college college_id phone dob gender address profilePhotoUrl avatar_url email_verified mfa_enabled biometric_registered setup_completed language_preference theme_preference notification_preferences'
+      'email full_name role usn student_id roll_number department semester course section college college_id academic_year phone dob gender address profilePhotoUrl avatar_url email_verified mfa.enabled biometric_registered setup_completed language_preference theme_preference workspace_preferences notification_preferences'
     ).lean();
     if (!user) return res.status(404).json({ detail: 'Student not found.' });
-    res.json({ success: true, data: user, meta: { requestId: req.requestId || null } });
+    res.json({ success: true, data: { ...user, mfa_enabled: Boolean(user.mfa?.enabled), mfa: undefined }, meta: { requestId: req.requestId || null } });
   } catch (error) {
     reportInternalError(res, error, 'StudentV1:Profile');
   }
@@ -72,11 +72,20 @@ router.get('/profile', async (req, res) => {
 
 router.get('/digital-id', async (req, res) => {
   try {
+    const { signDigitalIdToken } = require('./workspace.routes');
     const user = await User.findOne(
       { email: req.userEmail.toLowerCase() },
-      'email full_name usn student_id roll_number department semester course section college college_id profilePhotoUrl avatar_url biometric_registered account_status'
+      'email full_name usn student_id roll_number department semester course section college college_id academic_year profilePhotoUrl avatar_url biometric_registered account_status email_verified'
     ).lean();
     if (!user) return res.status(404).json({ detail: 'Student not found.' });
+    const issuedAt = Date.now();
+    const expiresAt = issuedAt + 5 * 60 * 1000;
+    const verificationToken = signDigitalIdToken({
+      sub: user._id.toString(),
+      cid: user.college_id || '',
+      iat: issuedAt,
+      exp: expiresAt,
+    });
     res.json({
       success: true,
       data: {
@@ -89,11 +98,16 @@ router.get('/digital-id', async (req, res) => {
         semester: user.semester || null,
         course: user.course || null,
         section: user.section || null,
+        academic_year: user.academic_year || null,
         college: user.college || null,
         college_id: user.college_id || null,
         avatar_url: user.profilePhotoUrl || user.avatar_url || null,
         biometric_registered: Boolean(user.biometric_registered),
+        email_verified: Boolean(user.email_verified),
         status: user.account_status || 'active',
+        verification_token: verificationToken,
+        verification_expires_at: new Date(expiresAt).toISOString(),
+        issued_at: new Date(issuedAt).toISOString(),
       },
       meta: { requestId: req.requestId || null },
     });

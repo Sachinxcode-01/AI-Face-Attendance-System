@@ -38,6 +38,7 @@ const integrationTests = [
   'tests/integration/run_calendar_validation.js',
   'tests/integration/run_notification_validation.js',
   'tests/integration/run_student_portal_validation.js',
+  'tests/integration/run_student_workspace_validation.js',
   'tests/integration/run_teacher_portal_validation.js'
 ];
 

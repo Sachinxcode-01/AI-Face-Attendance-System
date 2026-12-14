@@ -166,18 +166,21 @@ router.post('/apply', authenticate, requireRole(['student', 'parent']), validate
       const startStr = startDt.toISOString().slice(0, 10);
       const endStr = endDt.toISOString().slice(0, 10);
 
-      // Detect overlapping active leave applications
-      const overlapping = await Leave.findOne({
-        user_id: targetUserId,
-        status: { $in: ['Pending', 'Under Review', 'Clarification', 'Approved'] },
-        start_date: { $lte: endStr },
-        end_date: { $gte: startStr }
-      }).lean();
+      const saveAsDraft = req.body?.save_as_draft === true || String(req.body?.status || '').toLowerCase() === 'draft';
+      // Detect overlapping active leave applications (skip blocking if saving a draft)
+      if (!saveAsDraft) {
+        const overlapping = await Leave.findOne({
+          user_id: targetUserId,
+          status: { $in: ['Pending', 'Under Review', 'Clarification', 'Approved'] },
+          start_date: { $lte: endStr },
+          end_date: { $gte: startStr }
+        }).lean();
 
-      if (overlapping) {
-        return res.status(409).json({
-          detail: `Overlapping ${overlapping.status.toLowerCase()} leave exists (${overlapping.start_date} to ${overlapping.end_date}).`
-        });
+        if (overlapping) {
+          return res.status(409).json({
+            detail: `Overlapping ${overlapping.status.toLowerCase()} leave exists (${overlapping.start_date} to ${overlapping.end_date}).`
+          });
+        }
       }
 
       const studentUser = await User.findOne({ email: targetUserId }, 'college_id college department section semester').lean();
@@ -186,7 +189,7 @@ router.post('/apply', authenticate, requireRole(['student', 'parent']), validate
         const colDoc = await require('../models/College').findById(studentUser.college_id, 'leave_rules').lean();
         leaveRules = colDoc?.leave_rules || null;
       }
-      if (leaveRules) {
+      if (leaveRules && !saveAsDraft) {
         const maxDays = Number(leaveRules.max_days_per_request || 90);
         if (durationDays > maxDays) {
           return res.status(400).json({ detail: `Leave duration (${durationDays} days) exceeds institutional maximum (${maxDays} days).` });
@@ -199,6 +202,7 @@ router.post('/apply', authenticate, requireRole(['student', 'parent']), validate
       }
       const resolvedCategory = ALLOWED_CATEGORIES.includes(category) ? category : (ALLOWED_CATEGORIES.includes(leave_type) ? leave_type : 'Academic');
       const safeDocUrl = typeof document_url === 'string' && document_url.startsWith('/leave/document/') ? document_url : undefined;
+      const initialStatus = saveAsDraft ? 'Draft' : 'Pending';
 
       const newLeave = new Leave({
         user_id: targetUserId,
@@ -213,49 +217,51 @@ router.post('/apply', authenticate, requireRole(['student', 'parent']), validate
         end_date: endStr,
         document_url: safeDocUrl,
         document_name: typeof document_name === 'string' ? document_name.slice(0, 120) : undefined,
-        status: "Pending",
+        status: initialStatus,
         status_history: [{
-          status: 'Pending',
+          status: initialStatus,
           actor: req.userEmail,
-          note: 'Application submitted',
+          note: saveAsDraft ? 'Saved as draft' : 'Application submitted',
           timestamp: new Date()
         }]
       });
 
       await newLeave.save();
 
-      // Notify student & institutional admins
-      trackJob(notificationService.createNotification(
-        targetUserId,
-        'Leave Application Submitted',
-        `Your ${resolvedCategory} leave (${startStr} to ${endStr}) has been submitted for review.`,
-        'leave_status',
-        'Info',
-        { leave_id: newLeave._id.toString() }
-      ).catch(console.error));
+      if (!saveAsDraft) {
+        // Notify student & institutional admins
+        trackJob(notificationService.createNotification(
+          targetUserId,
+          'Leave Application Submitted',
+          `Your ${resolvedCategory} leave (${startStr} to ${endStr}) has been submitted for review.`,
+          'leave_status',
+          'Info',
+          { leave_id: newLeave._id.toString() }
+        ).catch(console.error));
 
-      if (studentUser?.college_id) {
-        trackJob((async () => {
-          const admins = await User.find(
-            { college_id: studentUser.college_id, role: { $in: ['admin', 'principal'] }, account_status: 'active' },
-            'email'
-          ).limit(5).lean();
-          for (const adm of admins) {
-            await notificationService.createNotification(
-              adm.email,
-              'New Leave Request',
-              `${targetUserId} has requested ${resolvedCategory} leave from ${startStr} to ${endStr}`,
-              'leave_request',
-              'High',
-              { leave_id: newLeave._id.toString(), user_id: targetUserId }
-            ).catch(() => {});
-          }
-        })());
+        if (studentUser?.college_id) {
+          trackJob((async () => {
+            const admins = await User.find(
+              { college_id: studentUser.college_id, role: { $in: ['admin', 'principal'] }, account_status: 'active' },
+              'email'
+            ).limit(5).lean();
+            for (const adm of admins) {
+              await notificationService.createNotification(
+                adm.email,
+                'New Leave Request',
+                `${targetUserId} has requested ${resolvedCategory} leave from ${startStr} to ${endStr}`,
+                'leave_request',
+                'High',
+                { leave_id: newLeave._id.toString(), user_id: targetUserId }
+              ).catch(() => {});
+            }
+          })());
+        }
       }
 
       res.json({
         success: true,
-        message: "Leave application submitted",
+        message: saveAsDraft ? "Leave draft saved" : "Leave application submitted",
         id: newLeave._id.toString(),
         leave: { ...newLeave.toObject(), id: newLeave._id.toString() }
       });
@@ -263,6 +269,77 @@ router.post('/apply', authenticate, requireRole(['student', 'parent']), validate
       reportInternalError(res, error, 'Leave');
     }
   });
+
+// ─── GET /leave/preview-sessions ─────────────────────────────────
+router.get('/preview-sessions', authenticate, requireRole(['student', 'parent']), async (req, res) => {
+  try {
+    const startRaw = String(req.query.start_date || '').slice(0, 10);
+    const endRaw = String(req.query.end_date || '').slice(0, 10);
+    const startDt = new Date(`${startRaw}T00:00:00.000Z`);
+    const endDt = new Date(`${endRaw}T00:00:00.000Z`);
+    if (!startRaw || !endRaw || Number.isNaN(startDt.getTime()) || Number.isNaN(endDt.getTime()) || endDt < startDt) {
+      return res.status(400).json({ detail: 'Valid start_date and end_date (YYYY-MM-DD) are required.' });
+    }
+    const daySpan = Math.ceil((endDt - startDt) / 86400000) + 1;
+    if (daySpan > 90) {
+      return res.status(400).json({ detail: 'Preview window cannot exceed 90 days.' });
+    }
+
+    const email = req.userEmail.toLowerCase();
+    const user = await User.findOne({ email }, 'email college_id college department semester section').lean();
+    if (!user) return res.status(404).json({ detail: 'User not found.' });
+
+    const { buildTimetableKeys, toDateKey } = require('../services/studentAttendanceService');
+    const Timetable = require('../models/Timetable');
+    const Holiday = require('../models/Holiday');
+    const keys = buildTimetableKeys(user);
+    const ttPublish = { $or: [{ status: 'published' }, { status: { $exists: false } }, { status: null }, { status: '' }] };
+    const ttTenant = user.college_id ? { college_id: { $in: [String(user.college_id), '', null] } } : {};
+    const holidayFilter = user.college_id
+      ? { $or: [{ college_id: String(user.college_id) }, { college_id: null }, { college_id: { $exists: false } }] }
+      : { $or: [{ college_id: null }, { college_id: { $exists: false } }] };
+
+    const [slots, holidays] = await Promise.all([
+      Timetable.find({ user_id: { $in: keys.length ? keys : [email.toUpperCase()] }, ...ttPublish, ...ttTenant }).lean(),
+      Holiday.find(holidayFilter).lean(),
+    ]);
+
+    const holidaySet = new Set(holidays.map((h) => toDateKey(h.date)).filter(Boolean));
+    const dayNames = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+    const affected = [];
+    const cursor = new Date(startDt);
+    while (cursor <= endDt) {
+      const iso = cursor.toISOString().slice(0, 10);
+      const dowKey = dayNames[cursor.getUTCDay()];
+      if (!holidaySet.has(iso)) {
+        for (const s of slots) {
+          if (s.is_cancelled) continue;
+          const sDay = String(s.day || '').trim().slice(0, 3).toLowerCase();
+          if (sDay === dowKey) {
+            affected.push({
+              date: iso,
+              day: s.day,
+              time: s.time,
+              subject: s.subject,
+              subject_code: s.subject_code || '',
+              room: s.room || 'TBA',
+            });
+          }
+        }
+      }
+      cursor.setUTCDate(cursor.getUTCDate() + 1);
+    }
+
+    res.json({
+      success: true,
+      duration_days: daySpan,
+      affected_count: affected.length,
+      affected_sessions: affected.slice(0, 100),
+    });
+  } catch (error) {
+    reportInternalError(res, error, 'Leave:PreviewSessions');
+  }
+});
 
 // ─── PATCH /leave/:id/withdraw ──────────────────────────────────
 router.patch('/:id/withdraw', authenticate, requireRole(['student', 'parent']), async (req, res) => {
@@ -640,6 +717,83 @@ router.get('/analytics', authenticate, requireRole(leaveReviewRoles), async (req
   } catch (error) {
     console.error('[Leave] Analytics error:', error);
     res.status(500).json({ detail: 'Unable to load leave analytics.' });
+  }
+});
+
+// ─── PATCH /leave/:id (edit Draft or Pending/Clarification request or submit Draft) ──
+router.patch('/:id', authenticate, requireRole(['student', 'parent']), async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ detail: 'Invalid leave ID.' });
+    }
+    const leave = await Leave.findById(id);
+    if (!leave) return res.status(404).json({ detail: 'Leave request not found.' });
+
+    if (req.userRole === 'student' && leave.user_id.toLowerCase() !== req.userEmail.toLowerCase()) {
+      return res.status(403).json({ detail: 'Forbidden: cannot edit another student\'s leave request.' });
+    }
+    if (!['Draft', 'Pending', 'Clarification'].includes(leave.status)) {
+      return res.status(400).json({ detail: `Cannot edit leave in "${leave.status}" status.` });
+    }
+
+    const startRaw = req.body.start_date !== undefined ? String(req.body.start_date).slice(0, 10) : leave.start_date;
+    const endRaw = req.body.end_date !== undefined ? String(req.body.end_date).slice(0, 10) : leave.end_date;
+    const startDt = new Date(`${startRaw}T00:00:00.000Z`);
+    const endDt = new Date(`${endRaw}T00:00:00.000Z`);
+    if (Number.isNaN(startDt.getTime()) || Number.isNaN(endDt.getTime()) || endDt < startDt) {
+      return res.status(400).json({ detail: 'Valid start_date and end_date are required.' });
+    }
+    const durationDays = Math.ceil((endDt - startDt) / 86400000) + 1;
+    if (durationDays > 90) {
+      return res.status(400).json({ detail: 'Single leave application cannot exceed 90 days.' });
+    }
+
+    const submitDraft = req.body.submit === true || String(req.body.status || '').toLowerCase() === 'pending';
+    const nextStatus = leave.status === 'Draft' ? (submitDraft ? 'Pending' : 'Draft') : leave.status;
+
+    if (nextStatus !== 'Draft') {
+      const overlapping = await Leave.findOne({
+        _id: { $ne: leave._id },
+        user_id: leave.user_id,
+        status: { $in: ['Pending', 'Under Review', 'Clarification', 'Approved'] },
+        start_date: { $lte: endRaw },
+        end_date: { $gte: startRaw },
+      }).lean();
+      if (overlapping) {
+        return res.status(409).json({
+          detail: `Overlapping ${overlapping.status.toLowerCase()} leave exists (${overlapping.start_date} to ${overlapping.end_date}).`
+        });
+      }
+    }
+
+    if (typeof req.body.reason === 'string' && req.body.reason.trim().length >= 3) {
+      leave.reason = req.body.reason.trim().slice(0, 1000);
+    }
+    if (ALLOWED_CATEGORIES.includes(req.body.category)) {
+      leave.category = req.body.category;
+    }
+    if (typeof req.body.document_url === 'string' && req.body.document_url.startsWith('/leave/document/')) {
+      leave.document_url = req.body.document_url;
+      leave.document_name = typeof req.body.document_name === 'string' ? req.body.document_name.slice(0, 120) : leave.document_name;
+    }
+    leave.start_date = startRaw;
+    leave.end_date = endRaw;
+    leave.duration_days = durationDays;
+    leave.status = nextStatus;
+    leave.updated_at = new Date();
+    leave.status_history = leave.status_history || [];
+    leave.status_history.push({
+      status: nextStatus,
+      actor: req.userEmail,
+      note: submitDraft ? 'Draft submitted for review' : 'Leave request updated',
+      timestamp: new Date(),
+    });
+    await leave.save();
+
+    res.json({ success: true, leave: { ...leave.toObject(), id: leave._id.toString() } });
+  } catch (error) {
+    reportInternalError(res, error, 'Leave:Update');
   }
 });
 

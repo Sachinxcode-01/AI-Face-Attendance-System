@@ -19,6 +19,7 @@ export interface UserProfile {
   academic_year?: string;
   email_verified?: boolean;
   biometric_registered?: boolean;
+  setup_completed?: boolean;
   streakDays?: number;
   streakTier?: 'Bronze Flame' | 'Silver Spark' | 'Golden Blaze' | 'Diamond Inferno';
   childName?: string;
@@ -189,6 +190,9 @@ export interface HeatmapDay {
   date: string;
   count: number;
   intensity: 0 | 1 | 2 | 3 | 4;
+  day_status?: 'present' | 'absent' | 'late' | 'approved_leave' | 'holiday' | 'non_teaching' | 'unrecorded';
+  holiday_title?: string | null;
+  breakdown?: { present: number; absent: number; late: number; excused: number };
 }
 
 export interface SystemService {

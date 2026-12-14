@@ -29,7 +29,7 @@ const AttendanceDisputeSchema = new mongoose.Schema({
   evidence_name: { type: String },
   status: {
     type: String,
-    enum: ['Pending', 'Under Review', 'Clarification', 'Escalated', 'Approved', 'Rejected'],
+    enum: ['Draft', 'Pending', 'Under Review', 'Clarification', 'Escalated', 'Approved', 'Rejected', 'Withdrawn'],
     default: 'Pending',
     index: true
   },

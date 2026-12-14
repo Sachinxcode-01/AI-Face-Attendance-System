@@ -1237,19 +1237,56 @@ router.get('/risk-analysis', authenticate, requireRole(['admin', 'teacher', 'hod
 router.get('/heatmap', authenticate, async (req, res) => {
   try {
     const email = req.userEmail.toLowerCase();
-    const daysCount = Math.min(90, Math.max(7, parseInt(req.query.days || '30', 10)));
+    const daysCount = Math.min(365, Math.max(7, parseInt(req.query.days || '30', 10)));
+    const user = await User.findOne({ email }, 'college_id college').lean();
+    const Holiday = require('../models/Holiday');
+    const holidayFilter = user?.college_id
+      ? { $or: [{ college_id: String(user.college_id) }, { college_id: null }, { college_id: { $exists: false } }] }
+      : { $or: [{ college_id: null }, { college_id: { $exists: false } }] };
 
-    const checkins = await Attendance.find({ student_email: email }).lean();
+    const [checkins, holidays, approvedLeaves] = await Promise.all([
+      Attendance.find({ student_email: email }).lean(),
+      Holiday.find(holidayFilter).lean(),
+      Leave.find({ user_id: email, status: 'Approved' }, 'start_date end_date category').lean(),
+    ]);
+
+    const holidayMap = new Map();
+    for (const h of holidays) {
+      const k = toDateKey(h.date);
+      if (k) holidayMap.set(k, h.title || 'Institutional Holiday');
+    }
+
+    const leaveDateSet = new Set();
+    for (const lv of approvedLeaves) {
+      if (!lv.start_date || !lv.end_date) continue;
+      const cur = new Date(`${String(lv.start_date).slice(0, 10)}T00:00:00.000Z`);
+      const end = new Date(`${String(lv.end_date).slice(0, 10)}T00:00:00.000Z`);
+      if (Number.isNaN(cur.getTime()) || Number.isNaN(end.getTime())) continue;
+      let guard = 0;
+      while (cur <= end && guard < 90) {
+        leaveDateSet.add(cur.toISOString().slice(0, 10));
+        cur.setUTCDate(cur.getUTCDate() + 1);
+        guard++;
+      }
+    }
+
     const dateCounts = {};
+    const dateStatuses = {};
 
     for (const c of checkins) {
       if (!c.timestamp) continue;
       const dateStr = new Date(c.timestamp).toISOString().split('T')[0];
       const st = (c.status || '').toLowerCase();
-      if (st === 'cancelled' || st === 'cancelled session' || st === 'absent') {
+      if (!dateStatuses[dateStr]) dateStatuses[dateStr] = { present: 0, absent: 0, late: 0, excused: 0 };
+      if (st === 'cancelled' || st === 'cancelled session') continue;
+      if (st === 'absent') {
+        dateStatuses[dateStr].absent += 1;
         if (!(dateStr in dateCounts)) dateCounts[dateStr] = 0;
         continue;
       }
+      if (st === 'late') dateStatuses[dateStr].late += 1;
+      else if (st.includes('excused') || st.includes('leave')) dateStatuses[dateStr].excused += 1;
+      else dateStatuses[dateStr].present += 1;
       dateCounts[dateStr] = (dateCounts[dateStr] || 0) + 1;
     }
 
@@ -1259,13 +1296,28 @@ router.get('/heatmap', authenticate, async (req, res) => {
     for (let i = daysCount - 1; i >= 0; i--) {
       const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - i));
       const iso = d.toISOString().split('T')[0];
+      const dow = d.getUTCDay();
       const count = dateCounts[iso] || 0;
       const intensity = count === 0 ? 0 : count === 1 ? 1 : count <= 3 ? 2 : count <= 5 ? 3 : 4;
+      const ds = dateStatuses[iso] || { present: 0, absent: 0, late: 0, excused: 0 };
+      const holidayTitle = holidayMap.get(iso) || null;
+      const isLeave = leaveDateSet.has(iso);
+      let day_status = 'unrecorded';
+      if (holidayTitle) day_status = 'holiday';
+      else if (isLeave) day_status = 'approved_leave';
+      else if (ds.absent > 0 && count === 0) day_status = 'absent';
+      else if (ds.late > 0 && ds.present === 0) day_status = 'late';
+      else if (count > 0) day_status = 'present';
+      else if (dow === 0) day_status = 'non_teaching';
+
       heatmap.push({
-        day: dayLabels[d.getUTCDay()],
+        day: dayLabels[dow],
         date: iso,
         count,
         intensity,
+        day_status,
+        holiday_title: holidayTitle,
+        breakdown: ds,
       });
     }
 
@@ -1462,13 +1514,80 @@ router.post('/forecast/simulate', authenticate, async (req, res) => {
   }
 });
 
+// ─── POST /attendance/disputes/upload-evidence ───────────────────
+const path = require('path');
+const fs = require('fs');
+const disputeDocsDir = path.resolve(__dirname, '../../../data/dispute_docs');
+fs.mkdirSync(disputeDocsDir, { recursive: true });
+
+function detectDisputeDocExt(buf) {
+  if (!buf || buf.length < 4) return null;
+  if (buf.slice(0, 4).toString('ascii') === '%PDF') return '.pdf';
+  if (buf[0] === 0xFF && buf[1] === 0xD8 && buf[2] === 0xFF) return '.jpg';
+  if (buf.length >= 8 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4E && buf[3] === 0x47) return '.png';
+  if (buf.length >= 12 && buf.slice(0, 4).toString('ascii') === 'RIFF' && buf.slice(8, 12).toString('ascii') === 'WEBP') return '.webp';
+  return null;
+}
+
+router.post('/disputes/upload-evidence', authenticate, requireRole(['student', 'parent']), upload.single('file'), async (req, res) => {
+  try {
+    if (!req.file || !req.file.buffer) {
+      return res.status(400).json({ detail: 'Evidence file is required (PDF, JPEG, PNG, or WebP, max 5MB).' });
+    }
+    const ext = detectDisputeDocExt(req.file.buffer);
+    if (!ext) {
+      return res.status(400).json({ detail: 'Unsupported evidence format. Allowed: PDF, JPEG, PNG, WebP.' });
+    }
+    const storedName = `dispute_${crypto.randomUUID()}${ext}`;
+    fs.writeFileSync(path.join(disputeDocsDir, storedName), req.file.buffer);
+    res.status(201).json({
+      success: true,
+      evidence_url: `/attendance/disputes/evidence/${storedName}`,
+      evidence_name: path.basename(req.file.originalname || storedName).slice(0, 120),
+    });
+  } catch (error) {
+    reportInternalError(res, error, 'Attendance:DisputeUpload');
+  }
+});
+
+router.get('/disputes/evidence/:filename', authenticate, async (req, res) => {
+  try {
+    const safeName = path.basename(req.params.filename || '');
+    if (!/^dispute_[a-f0-9-]+\.(pdf|jpg|png|webp)$/i.test(safeName)) {
+      return res.status(400).json({ detail: 'Invalid evidence reference.' });
+    }
+    const evUrl = `/attendance/disputes/evidence/${safeName}`;
+    const dispute = await AttendanceDispute.findOne({ evidence_url: evUrl }).lean();
+    const role = (req.userRole || '').toLowerCase();
+    const isOwner = dispute && dispute.student_email.toLowerCase() === req.userEmail.toLowerCase();
+    const isStaff = ['teacher', 'hod', 'principal', 'management', 'admin', 'super_admin'].includes(role);
+    let isAuthorized = Boolean(isOwner);
+    if (!isAuthorized && isStaff) {
+      if (role === 'super_admin') isAuthorized = true;
+      else if (dispute) {
+        const tenant = await resolveAdminTenant(req);
+        isAuthorized = isSameTenant(tenant, { college_id: dispute.college_id });
+      }
+    }
+    if (!isAuthorized) {
+      return res.status(403).json({ detail: 'Forbidden: you do not have access to this evidence.' });
+    }
+    const filePath = path.join(disputeDocsDir, safeName);
+    if (!fs.existsSync(filePath)) return res.status(404).json({ detail: 'Evidence file not found.' });
+    res.sendFile(filePath);
+  } catch (error) {
+    reportInternalError(res, error, 'Attendance:DisputeEvidence');
+  }
+});
+
 // ─── POST /attendance/disputes ────────────────────────────────────
 router.post('/disputes', authenticate, requireRole(['student', 'parent']), async (req, res) => {
   try {
-    const { session_id, reason, reason_category, requested_status, subject, attendance_id, evidence_url, evidence_name } = req.body;
+    const { session_id, reason, reason_category, requested_status, subject, attendance_id, evidence_url, evidence_name, save_as_draft } = req.body;
     if (!session_id || !reason || String(reason).trim().length < 5) {
       return res.status(400).json({ detail: 'session_id and a detailed reason (min 5 chars) are required.' });
     }
+    const isDraft = save_as_draft === true || String(req.body?.status || '').toLowerCase() === 'draft';
     let studentEmail = req.userEmail.toLowerCase();
     if ((req.userRole || '').toLowerCase() === 'parent') {
       if (!req.body.student_email) {
@@ -1486,7 +1605,7 @@ router.post('/disputes', authenticate, requireRole(['student', 'parent']), async
     const policy = await getInstitutionPolicy(user);
 
     // Check institutional submission deadline if session exists
-    if (mongoose.Types.ObjectId.isValid(session_id)) {
+    if (!isDraft && mongoose.Types.ObjectId.isValid(session_id)) {
       const sess = await Session.findById(session_id, 'start_time subject').lean();
       if (sess?.start_time && policy.disputeDeadlineDays > 0) {
         const ageDays = (Date.now() - new Date(sess.start_time).getTime()) / 86400000;
@@ -1498,13 +1617,15 @@ router.post('/disputes', authenticate, requireRole(['student', 'parent']), async
       }
     }
 
-    const existing = await AttendanceDispute.findOne({
-      student_email: studentEmail,
-      session_id: String(session_id),
-      status: { $in: ['Pending', 'Under Review'] }
-    });
-    if (existing) {
-      return res.status(409).json({ detail: 'A pending correction request already exists for this session.' });
+    if (!isDraft) {
+      const existing = await AttendanceDispute.findOne({
+        student_email: studentEmail,
+        session_id: String(session_id),
+        status: { $in: ['Pending', 'Under Review'] }
+      });
+      if (existing) {
+        return res.status(409).json({ detail: 'A pending correction request already exists for this session.' });
+      }
     }
 
     const validCategories = new Set([
@@ -1516,6 +1637,7 @@ router.post('/disputes', authenticate, requireRole(['student', 'parent']), async
 
     const deadlineDays = Number(policy.disputeDeadlineDays || 14);
     const deadlineAt = new Date(Date.now() + Math.min(30, Math.max(1, deadlineDays)) * 86400000);
+    const initialStatus = isDraft ? 'Draft' : 'Pending';
 
     const dispute = await AttendanceDispute.create({
       student_email: studentEmail,
@@ -1526,32 +1648,110 @@ router.post('/disputes', authenticate, requireRole(['student', 'parent']), async
       reason_category: category,
       reason: String(reason).trim().slice(0, 1000),
       requested_status: ['Present', 'Excused', 'Late'].includes(requested_status) ? requested_status : 'Present',
-      evidence_url: typeof evidence_url === 'string' && /^(\/static\/|https:\/\/)/i.test(evidence_url) ? evidence_url : undefined,
+      evidence_url: typeof evidence_url === 'string' && /^(\/static\/|\/attendance\/disputes\/evidence\/|https:\/\/)/i.test(evidence_url) ? evidence_url : undefined,
       evidence_name: typeof evidence_name === 'string' ? evidence_name.slice(0, 150) : undefined,
-      status: 'Pending',
+      status: initialStatus,
       deadline_at: deadlineAt,
       audit_trail: [{
-        status: 'Pending',
+        status: initialStatus,
         actor: req.userEmail,
         role: req.userRole,
-        note: 'Correction request submitted',
+        note: isDraft ? 'Correction draft saved' : 'Correction request submitted',
         timestamp: new Date()
       }]
     });
 
-    await auditLog(req.userEmail, req.userRole, 'DISPUTE_SUBMITTED', { dispute_id: dispute._id.toString(), session_id, category }, req);
-    trackJob(notificationService.createNotification(
-      studentEmail,
-      'Correction Request Submitted',
-      `Your attendance correction request for ${subject || session_id} has been submitted for faculty review.`,
-      'attendance',
-      'Info',
-      { dispute_id: dispute._id.toString(), session_id }
-    ).catch(console.error));
+    if (!isDraft) {
+      await auditLog(req.userEmail, req.userRole, 'DISPUTE_SUBMITTED', { dispute_id: dispute._id.toString(), session_id, category }, req);
+      trackJob(notificationService.createNotification(
+        studentEmail,
+        'Correction Request Submitted',
+        `Your attendance correction request for ${subject || session_id} has been submitted for faculty review.`,
+        'attendance',
+        'Info',
+        { dispute_id: dispute._id.toString(), session_id }
+      ).catch(console.error));
+    }
 
     res.status(201).json({ success: true, id: dispute._id.toString(), dispute: { ...dispute.toObject(), id: dispute._id.toString() } });
   } catch (error) {
     reportInternalError(res, error, 'Attendance');
+  }
+});
+
+// ─── PATCH /attendance/disputes/:id (edit Draft or submit Draft) ────
+router.patch('/disputes/:id', authenticate, requireRole(['student', 'parent']), async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ detail: 'Invalid correction request ID.' });
+    }
+    const dispute = await AttendanceDispute.findById(id);
+    if (!dispute) return res.status(404).json({ detail: 'Correction request not found.' });
+    if (req.userRole === 'student' && dispute.student_email.toLowerCase() !== req.userEmail.toLowerCase()) {
+      return res.status(403).json({ detail: 'Forbidden: cannot modify another student\'s correction request.' });
+    }
+    if (!['Draft', 'Clarification'].includes(dispute.status)) {
+      return res.status(400).json({ detail: `Cannot edit correction request in "${dispute.status}" status.` });
+    }
+    const submitNow = req.body?.submit === true || String(req.body?.status || '').toLowerCase() === 'pending';
+    const nextStatus = dispute.status === 'Draft' ? (submitNow ? 'Pending' : 'Draft') : 'Pending';
+    if (typeof req.body?.reason === 'string' && req.body.reason.trim().length >= 5) {
+      dispute.reason = req.body.reason.trim().slice(0, 1000);
+    }
+    if (['Present', 'Excused', 'Late'].includes(req.body?.requested_status)) {
+      dispute.requested_status = req.body.requested_status;
+    }
+    if (typeof req.body?.evidence_url === 'string' && /^(\/static\/|\/attendance\/disputes\/evidence\/|https:\/\/)/i.test(req.body.evidence_url)) {
+      dispute.evidence_url = req.body.evidence_url;
+      if (typeof req.body.evidence_name === 'string') dispute.evidence_name = req.body.evidence_name.slice(0, 150);
+    }
+    dispute.status = nextStatus;
+    dispute.updated_at = new Date();
+    dispute.audit_trail = dispute.audit_trail || [];
+    dispute.audit_trail.push({
+      status: nextStatus,
+      actor: req.userEmail,
+      role: req.userRole,
+      note: submitNow ? 'Correction draft submitted for review' : 'Correction request updated',
+      timestamp: new Date(),
+    });
+    await dispute.save();
+    res.json({ success: true, dispute: { ...dispute.toObject(), id: dispute._id.toString() } });
+  } catch (error) {
+    reportInternalError(res, error, 'Attendance:DisputeUpdate');
+  }
+});
+
+// ─── PATCH /attendance/disputes/:id/withdraw ──────────────────────
+router.patch('/disputes/:id/withdraw', authenticate, requireRole(['student', 'parent']), async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ detail: 'Invalid correction request ID.' });
+    }
+    const dispute = await AttendanceDispute.findById(id);
+    if (!dispute) return res.status(404).json({ detail: 'Correction request not found.' });
+    if (req.userRole === 'student' && dispute.student_email.toLowerCase() !== req.userEmail.toLowerCase()) {
+      return res.status(403).json({ detail: 'Forbidden: cannot withdraw another student\'s correction request.' });
+    }
+    if (!['Draft', 'Pending', 'Under Review', 'Clarification'].includes(dispute.status)) {
+      return res.status(400).json({ detail: `Cannot withdraw correction request in "${dispute.status}" status.` });
+    }
+    dispute.status = 'Withdrawn';
+    dispute.updated_at = new Date();
+    dispute.audit_trail = dispute.audit_trail || [];
+    dispute.audit_trail.push({
+      status: 'Withdrawn',
+      actor: req.userEmail,
+      role: req.userRole,
+      note: 'Withdrawn by student',
+      timestamp: new Date(),
+    });
+    await dispute.save();
+    res.json({ success: true, status: dispute.status, dispute: { ...dispute.toObject(), id: dispute._id.toString() } });
+  } catch (error) {
+    reportInternalError(res, error, 'Attendance:DisputeWithdraw');
   }
 });
 

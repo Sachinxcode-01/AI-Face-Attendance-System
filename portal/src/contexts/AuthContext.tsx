@@ -57,6 +57,7 @@ function mapApiUserToProfile(raw: any, fallbackRole: UserRole = 'student'): User
     academic_year: raw?.academic_year || undefined,
     email_verified: Boolean(raw?.email_verified),
     biometric_registered: Boolean(raw?.biometric_registered),
+    setup_completed: Boolean(raw?.setup_completed),
     phone: raw?.phone || undefined,
     dob: raw?.dob || undefined,
     gender: raw?.gender || undefined,

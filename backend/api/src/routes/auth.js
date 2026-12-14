@@ -364,7 +364,7 @@ router.post('/update-profile', authenticate, async (req, res) => {
     const studentEditableKeys = new Set([
       'full_name', 'phone', 'dob', 'gender', 'address',
       'parent_details', 'language_preference', 'theme_preference',
-      'setup_completed', 'profilePhotoUrl', 'avatar_url'
+      'workspace_preferences', 'setup_completed', 'profilePhotoUrl', 'avatar_url'
     ]);
     const teacherEditableKeys = new Set([
       ...studentEditableKeys,
@@ -399,6 +399,20 @@ router.post('/update-profile', authenticate, async (req, res) => {
           return res.status(400).json({ detail: 'Invalid avatar URL.' });
         }
         updateFields[key] = val;
+      } else if (key === 'workspace_preferences' && val && typeof val === 'object' && !Array.isArray(val)) {
+        const wp = {};
+        if (val.reduced_motion !== undefined) wp['workspace_preferences.reduced_motion'] = Boolean(val.reduced_motion);
+        if (typeof val.default_academic_view === 'string' && ['dashboard', 'attendance', 'timetable', 'analytics', 'subjects'].includes(val.default_academic_view)) {
+          wp['workspace_preferences.default_academic_view'] = val.default_academic_view;
+        }
+        if (typeof val.timetable_view === 'string' && ['day', 'week'].includes(val.timetable_view)) {
+          wp['workspace_preferences.timetable_view'] = val.timetable_view;
+        }
+        if (typeof val.preferred_report_format === 'string' && ['csv', 'excel', 'html'].includes(val.preferred_report_format)) {
+          wp['workspace_preferences.preferred_report_format'] = val.preferred_report_format;
+        }
+        if (val.compact_density !== undefined) wp['workspace_preferences.compact_density'] = Boolean(val.compact_density);
+        Object.assign(updateFields, wp);
       } else if (typeof val === 'string') {
         updateFields[key] = val.trim().slice(0, 500);
       } else {

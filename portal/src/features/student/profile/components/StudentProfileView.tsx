@@ -284,12 +284,37 @@ export function StudentProfileView() {
     }
   };
 
+  useEffect(() => {
+    if (!profileDirty) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [profileDirty]);
+
+  const cancelProfileEdits = () => {
+    setName(profile.name || '');
+    setPhone(profile.phone || '');
+    setLanguage(profile.language_preference || 'English');
+    setProfileDirty(false);
+    setSaveError('');
+  };
+
   return (
     <DashboardLayout>
       <PageHeader
         kicker="Account"
         title="Student Profile"
         subtitle="Manage your personal details, notification preferences, biometric consent, and active sessions."
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <Link href="/student/digital-id" className="btn-pill-glass min-h-0 h-8 px-3 text-xs">Digital ID</Link>
+            <Link href="/student/security" className="btn-pill-glass min-h-0 h-8 px-3 text-xs">Security &amp; Devices</Link>
+            <Link href="/student/preferences" className="btn-pill-glass min-h-0 h-8 px-3 text-xs">Preferences</Link>
+          </div>
+        }
       />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -437,6 +462,9 @@ export function StudentProfileView() {
             )}
             <div className="flex flex-wrap gap-3 pt-2">
               <Button type="submit" loading={updateProfileMut.isPending}><Save className="h-3.5 w-3.5" /> Save Changes</Button>
+              {profileDirty && (
+                <Button type="button" variant="secondary" onClick={cancelProfileEdits}>Cancel</Button>
+              )}
               <Button type="button" variant="danger" onClick={logout}>Sign out</Button>
             </div>
           </form>

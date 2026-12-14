@@ -8,6 +8,8 @@ const NotificationSchema = new mongoose.Schema({
   type: { type: String, required: true }, // attendance, leave, security, announcement
   priority: { type: String, default: "Info" },
   is_read: { type: Boolean, default: false, index: true },
+  archived: { type: Boolean, default: false, index: true },
+  archived_at: { type: Date, default: null },
   created_at: { type: Date, default: Date.now, index: -1 },
   extra_data: { type: mongoose.Schema.Types.Mixed, default: {} }
 });

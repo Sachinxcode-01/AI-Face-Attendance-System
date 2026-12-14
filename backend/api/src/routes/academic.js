@@ -971,35 +971,81 @@ router.delete('/holidays/:id', authenticate, requireRole(['admin', 'super_admin'
 // GET /academic/calendar
 router.get('/calendar', authenticate, async (req, res) => {
   try {
-    const email = req.userEmail;
+    const email = req.userEmail.toLowerCase();
+    const user = await User.findOne({ email }, 'college_id college department course semester section').lean();
+    const collegeId = user?.college_id || req.userCollegeId || null;
 
-    // Fetch user leaves
-    const leaves = await Leave.find({ user_id: email }).lean();
+    const holidayFilter = collegeId
+      ? { $or: [{ college_id: String(collegeId) }, { college_id: null }, { college_id: { $exists: false } }] }
+      : { $or: [{ college_id: null }, { college_id: { $exists: false } }] };
+
+    const AcademicCalendarEvent = require('../models/AcademicCalendarEvent');
+    const AcademicTerm = require('../models/AcademicTerm');
+    const College = require('../models/College');
+
+    let resolvedCollegeObjId = mongoose.Types.ObjectId.isValid(collegeId) ? new mongoose.Types.ObjectId(collegeId) : null;
+    if (!resolvedCollegeObjId && collegeId) {
+      const colDoc = await College.findOne({ $or: [{ code: String(collegeId).toUpperCase() }, { name: String(collegeId) }] }, '_id').lean();
+      if (colDoc) resolvedCollegeObjId = colDoc._id;
+    }
+
+    const [leaves, holidays, publishedEvents, academicTerms] = await Promise.all([
+      Leave.find({ user_id: email }).lean(),
+      Holiday.find(holidayFilter).sort({ date: 1 }).lean(),
+      resolvedCollegeObjId
+        ? AcademicCalendarEvent.find({ college_id: resolvedCollegeObjId, status: 'published' }).sort({ start_date: 1 }).limit(200).lean()
+        : Promise.resolve([]),
+      resolvedCollegeObjId
+        ? AcademicTerm.find({ college_id: resolvedCollegeObjId, status: { $in: ['active', 'closed'] } }).sort({ start_date: -1 }).limit(12).lean()
+        : Promise.resolve([]),
+    ]);
+
     const leaveEvents = leaves.map(l => ({
       id: l._id.toString(),
-      title: `Leave: ${l.reason}`,
+      title: `Leave (${l.category || 'Academic'}): ${l.reason}`,
       type: "leave",
+      category: 'leave',
       start_date: l.start_date,
       end_date: l.end_date,
-      status: l.status // Approved, Pending, Rejected
+      status: l.status // Approved, Pending, Rejected, Draft, Withdrawn
     }));
 
-    // Fetch holidays
-    const holidays = await Holiday.find().lean();
     const holidayEvents = holidays.map(h => ({
       id: h._id.toString(),
       title: h.title,
       type: "holiday",
+      category: 'holiday',
       start_date: h.date,
       end_date: h.date,
-      description: h.description
+      description: h.description || ''
+    }));
+
+    const institutionalEvents = publishedEvents.map((ev) => ({
+      id: ev._id.toString(),
+      title: ev.title,
+      type: ev.category === 'holiday' ? 'holiday' : ev.category === 'examination' ? 'exam' : 'academic_event',
+      category: ev.category,
+      start_date: ev.start_date,
+      end_date: ev.end_date,
+      description: ev.description || '',
+      affects_attendance: Boolean(ev.affects_attendance),
+    }));
+
+    const terms = academicTerms.map((t) => ({
+      id: t._id.toString(),
+      name: t.name,
+      term_number: t.term_number,
+      academic_year: t.academic_year,
+      start_date: t.start_date,
+      end_date: t.end_date,
+      status: t.status,
     }));
 
     // Fetch marked attendance logs for student (optimized single session lookup)
     let attendanceEvents = [];
     if (req.userRole === 'student') {
       if (mongoose.connection.readyState === 1) {
-        const records = await Attendance.find({ student_email: email.toLowerCase() }).lean();
+        const records = await Attendance.find({ student_email: email }).lean();
         const sessionIds = [...new Set(records.map((r) => r.session_id).filter((id) => mongoose.Types.ObjectId.isValid(id)))];
         const sessions = sessionIds.length ? await Session.find({ _id: { $in: sessionIds } }, 'subject').lean() : [];
         const subjectById = new Map(sessions.map((s) => [s._id.toString(), s.subject]));
@@ -1009,6 +1055,7 @@ router.get('/calendar', authenticate, async (req, res) => {
             id: rec._id.toString(),
             title: `${rec.status || 'Present'}: ${subjectName}`,
             type: "attendance",
+            category: 'attendance',
             start_date: rec.timestamp,
             end_date: rec.timestamp,
             status: rec.status || "Present"
@@ -1020,6 +1067,8 @@ router.get('/calendar', authenticate, async (req, res) => {
     res.json({
       leaves: leaveEvents,
       holidays: holidayEvents,
+      events: institutionalEvents,
+      terms,
       attendance: attendanceEvents
     });
   } catch (error) {

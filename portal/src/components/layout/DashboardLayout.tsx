@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { Sidebar } from './Sidebar';
+import { StudentWorkspaceShell } from './student/StudentWorkspaceShell';
 import { useAuth } from '@/contexts/AuthContext';
 import gsap from 'gsap';
 
@@ -49,6 +50,10 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   }, [pathname]);
 
   if (loading || !authed) return null;
+
+  if (pathname.startsWith('/student')) {
+    return <StudentWorkspaceShell>{children}</StudentWorkspaceShell>;
+  }
 
   return (
     <div className="min-h-screen bg-[#050507] text-[#B6B6C2]">
