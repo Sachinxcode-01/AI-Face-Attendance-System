@@ -388,6 +388,9 @@ for (const eventName of enrolmentLifecycleEvents) {
     DOMAIN_EVENTS.SESSION_PAUSED,
     DOMAIN_EVENTS.SESSION_RESUMED,
     DOMAIN_EVENTS.SESSION_ARCHIVED,
+    DOMAIN_EVENTS.ATTENDANCE_POLICY_UPDATED,
+    DOMAIN_EVENTS.ATTENDANCE_POLICY_RULE_CHANGED,
+    DOMAIN_EVENTS.DISPUTE_ESCALATED,
   ];
   for (const eventName of attendanceCommandEvents) {
     eventBus.on(eventName, (evt) => {

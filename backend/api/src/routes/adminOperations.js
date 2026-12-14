@@ -1049,7 +1049,12 @@ router.put('/policy', authenticate, requireRole(['admin', 'super_admin', 'princi
     const tenant = await resolveAdminTenant(req);
     if (!tenant.collegeId) return res.status(400).json({ detail: 'Institution required.' });
 
-    const allowed = ['min_percentage', 'approved_leave_counts_as_present', 'excused_counts_as_present', 'late_counts_as_present', 'dispute_deadline_days', 'allow_leave_withdrawal', 'timezone', 'academic_year', 'current_semester'];
+    const allowed = [
+      'min_percentage', 'warning_percentage', 'approved_leave_counts_as_present',
+      'excused_counts_as_present', 'late_counts_as_present', 'half_day_weight',
+      'dispute_deadline_days', 'auto_escalate_dispute_days', 'max_pending_disputes_per_student',
+      'allow_leave_withdrawal', 'timezone', 'academic_year', 'current_semester',
+    ];
     const setFields = {};
     for (const k of allowed) {
       if (req.body[k] !== undefined) setFields[`attendance_policy.${k}`] = req.body[k];
@@ -1060,6 +1065,20 @@ router.put('/policy', authenticate, requireRole(['admin', 'super_admin', 'princi
         return res.status(400).json({ detail: 'min_percentage must be between 0 and 100.' });
       }
       setFields['attendance_policy.min_percentage'] = mp;
+    }
+    if (setFields['attendance_policy.warning_percentage'] !== undefined) {
+      const wp = Number(setFields['attendance_policy.warning_percentage']);
+      if (Number.isNaN(wp) || wp < 0 || wp > 100) {
+        return res.status(400).json({ detail: 'warning_percentage must be between 0 and 100.' });
+      }
+      setFields['attendance_policy.warning_percentage'] = wp;
+    }
+    if (setFields['attendance_policy.half_day_weight'] !== undefined) {
+      const hw = Number(setFields['attendance_policy.half_day_weight']);
+      if (Number.isNaN(hw) || hw < 0 || hw > 1) {
+        return res.status(400).json({ detail: 'half_day_weight must be between 0 and 1.' });
+      }
+      setFields['attendance_policy.half_day_weight'] = hw;
     }
 
     const version = (tenant.collegeDoc?.policy_history?.length || 0) + 1;
@@ -1076,6 +1095,15 @@ router.put('/policy', authenticate, requireRole(['admin', 'super_admin', 'princi
       { $set: setFields, $push: { policy_history: historyEntry } },
       { returnDocument: 'after' }
     ).lean();
+
+    require('../utils/cache').invalidate('t:');
+    emitAdminDomainEvent(DOMAIN_EVENTS.ATTENDANCE_POLICY_UPDATED, {
+      collegeId: tenant.collegeId,
+      actorEmail: req.userEmail,
+      resourceType: 'policy',
+      resourceId: tenant.collegeId,
+      summary: { version, reason: historyEntry.reason },
+    });
 
     await auditService.log('ATTENDANCE_POLICY_UPDATED', req.userEmail, req.userRole, {
       version,

@@ -180,13 +180,33 @@ router.post('/apply', authenticate, requireRole(['student', 'parent']), validate
         });
       }
 
-      const studentUser = await User.findOne({ email: targetUserId }, 'college_id college').lean();
+      const studentUser = await User.findOne({ email: targetUserId }, 'college_id college department section semester').lean();
+      let leaveRules = null;
+      if (studentUser?.college_id && mongoose.Types.ObjectId.isValid(studentUser.college_id)) {
+        const colDoc = await require('../models/College').findById(studentUser.college_id, 'leave_rules').lean();
+        leaveRules = colDoc?.leave_rules || null;
+      }
+      if (leaveRules) {
+        const maxDays = Number(leaveRules.max_days_per_request || 90);
+        if (durationDays > maxDays) {
+          return res.status(400).json({ detail: `Leave duration (${durationDays} days) exceeds institutional maximum (${maxDays} days).` });
+        }
+        const docReqAbove = Number(leaveRules.require_document_above_days || 0);
+        const hasDoc = typeof document_url === 'string' && document_url.startsWith('/leave/document/');
+        if (docReqAbove > 0 && durationDays > docReqAbove && !hasDoc) {
+          return res.status(400).json({ detail: `Supporting documentation is required for leave requests exceeding ${docReqAbove} days.` });
+        }
+      }
       const resolvedCategory = ALLOWED_CATEGORIES.includes(category) ? category : (ALLOWED_CATEGORIES.includes(leave_type) ? leave_type : 'Academic');
       const safeDocUrl = typeof document_url === 'string' && document_url.startsWith('/leave/document/') ? document_url : undefined;
 
       const newLeave = new Leave({
         user_id: targetUserId,
         college_id: studentUser?.college_id || req.userCollege || undefined,
+        department: studentUser?.department || undefined,
+        section: studentUser?.section || undefined,
+        semester: studentUser?.semester || undefined,
+        duration_days: durationDays,
         reason: String(reason).trim().slice(0, 1000),
         category: resolvedCategory,
         start_date: startStr,
@@ -204,7 +224,7 @@ router.post('/apply', authenticate, requireRole(['student', 'parent']), validate
 
       await newLeave.save();
 
-      // Notify student & admin
+      // Notify student & institutional admins
       trackJob(notificationService.createNotification(
         targetUserId,
         'Leave Application Submitted',
@@ -214,14 +234,24 @@ router.post('/apply', authenticate, requireRole(['student', 'parent']), validate
         { leave_id: newLeave._id.toString() }
       ).catch(console.error));
 
-      trackJob(notificationService.createNotification(
-        "admin",
-        "New Leave Request",
-        `${targetUserId} has requested ${resolvedCategory} leave from ${startStr} to ${endStr}`,
-        "leave_request",
-        "High",
-        { leave_id: newLeave._id.toString(), user_id: targetUserId }
-      ).catch(console.error));
+      if (studentUser?.college_id) {
+        trackJob((async () => {
+          const admins = await User.find(
+            { college_id: studentUser.college_id, role: { $in: ['admin', 'principal'] }, account_status: 'active' },
+            'email'
+          ).limit(5).lean();
+          for (const adm of admins) {
+            await notificationService.createNotification(
+              adm.email,
+              'New Leave Request',
+              `${targetUserId} has requested ${resolvedCategory} leave from ${startStr} to ${endStr}`,
+              'leave_request',
+              'High',
+              { leave_id: newLeave._id.toString(), user_id: targetUserId }
+            ).catch(() => {});
+          }
+        })());
+      }
 
       res.json({
         success: true,
@@ -455,6 +485,27 @@ router.patch('/action', authenticate, requireRole(leaveReviewRoles), async (req,
     const scope = await staffLeaveScope(req);
     const now = new Date();
     const cleanRemarks = remarks ? String(remarks).trim() : '';
+    const actorRole = String(req.userRole || '').toLowerCase();
+
+    const preCheck = await Leave.findOne({ _id: leave_id, ...scope }).lean();
+    if (!preCheck) return res.status(404).json({ detail: 'Leave request not found.' });
+
+    let nextStatus = status;
+    let nextStage = ['Approved', 'Rejected'].includes(status) ? 'completed' : preCheck.approval_stage || 'teacher';
+    let extraSet = {};
+
+    if (preCheck.college_id && mongoose.Types.ObjectId.isValid(preCheck.college_id)) {
+      const colDoc = await require('../models/College').findById(preCheck.college_id, 'leave_rules').lean();
+      const chain = colDoc?.leave_rules?.approval_chain || 'teacher_or_admin';
+      if (chain === 'admin_only' && !['admin', 'super_admin', 'principal'].includes(actorRole)) {
+        return res.status(403).json({ detail: 'Institutional leave policy restricts leave decisions to Admin/Principal only.' });
+      }
+      if (chain === 'teacher_then_hod' && status === 'Approved' && actorRole === 'teacher') {
+        nextStatus = 'Under Review';
+        nextStage = 'hod';
+        extraSet = { teacher_approved_by: req.userEmail, teacher_approved_at: now };
+      }
+    }
 
     // Atomic conditional update prevents duplicate final decisions on already Approved/Rejected/Withdrawn requests
     const leave = await Leave.findOneAndUpdate(
@@ -465,7 +516,9 @@ router.patch('/action', authenticate, requireRole(leaveReviewRoles), async (req,
       },
       {
         $set: {
-          status,
+          status: nextStatus,
+          approval_stage: nextStage,
+          ...extraSet,
           remarks: cleanRemarks,
           reviewed_by: req.userEmail,
           reviewed_at: now,
@@ -473,9 +526,9 @@ router.patch('/action', authenticate, requireRole(leaveReviewRoles), async (req,
         },
         $push: {
           status_history: {
-            status,
+            status: nextStatus,
             actor: req.userEmail,
-            note: cleanRemarks || `Marked ${status}`,
+            note: cleanRemarks || (nextStatus !== status ? `Stage 1 teacher endorsement; escalated to HOD` : `Marked ${nextStatus}`),
             timestamp: now,
           },
         },
@@ -499,18 +552,18 @@ router.patch('/action', authenticate, requireRole(leaveReviewRoles), async (req,
       role: req.userRole,
       action: 'LEAVE_DECISION',
       target_resource: `leave:${leave_id}`,
-      details: { student_email: leave.user_id, status, remarks: cleanRemarks || null },
+      details: { student_email: leave.user_id, status: leave.status, approval_stage: leave.approval_stage, remarks: cleanRemarks || null },
       ip_address: req.ip || req.headers['x-forwarded-for'] || '127.0.0.1',
     }).catch(() => { });
 
-    trackJob(EmailService.sendLeaveStatusUpdate(leave.user_id, status, cleanRemarks).catch(console.error));
+    trackJob(EmailService.sendLeaveStatusUpdate(leave.user_id, leave.status, cleanRemarks).catch(console.error));
     trackJob(notificationService.createNotification(
       leave.user_id,
       'Leave Application Status',
-      `Your leave request from ${leave.start_date} to ${leave.end_date} has been ${status.toLowerCase()}.`,
+      `Your leave request from ${leave.start_date} to ${leave.end_date} is now ${leave.status.toLowerCase()}.`,
       'leave_status',
       'High',
-      { leave_id, status }
+      { leave_id, status: leave.status, approval_stage: leave.approval_stage }
     ).catch(console.error));
 
     // Also notify all active authorized guardians of the student
@@ -519,10 +572,10 @@ router.patch('/action', authenticate, requireRole(leaveReviewRoles), async (req,
         const studentUser = await User.findOne({ email: leave.user_id }, 'full_name').lean();
         await notifyAuthorizedGuardians(leave.user_id, {
           title: 'Ward Leave Status Update',
-          message: `Leave request for ${studentUser?.full_name || leave.user_id} (${leave.start_date} to ${leave.end_date}) has been ${status.toLowerCase()}.`,
+          message: `Leave request for ${studentUser?.full_name || leave.user_id} (${leave.start_date} to ${leave.end_date}) is now ${leave.status.toLowerCase()}.`,
           type: 'leave_status',
           priority: 'High',
-          extraData: { leave_id, status },
+          extraData: { leave_id, status: leave.status },
           permissionKey: 'view_leaves',
         });
       } catch (err) {
@@ -530,7 +583,7 @@ router.patch('/action', authenticate, requireRole(leaveReviewRoles), async (req,
       }
     })());
 
-    res.json({ success: true, status, message: `Leave ${status.toLowerCase()} successfully` });
+    res.json({ success: true, status: leave.status, approval_stage: leave.approval_stage, message: `Leave ${leave.status.toLowerCase()} successfully` });
   } catch (error) {
     console.error('[Leave] Review action error:', error);
     res.status(500).json({ detail: 'Unable to update leave request.' });

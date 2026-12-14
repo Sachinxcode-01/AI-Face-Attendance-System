@@ -1433,6 +1433,42 @@ export const api = {
       reopenLock: (id: string, reason: string) =>
         apiFetch<any>(`/management/attendance-center/locks/${encodeURIComponent(id)}/reopen`, { method: 'POST', body: JSON.stringify({ reason }) }),
     },
+    governanceV1: {
+      policyRules: {
+        list: (params: Record<string, string> = {}) => {
+          const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v && v !== 'all')).toString();
+          return apiFetch<any>(`/management/attendance-governance/policy/rules${qs ? `?${qs}` : ''}`);
+        },
+        upsert: (data: Record<string, unknown>) =>
+          apiFetch<any>('/management/attendance-governance/policy/rules', { method: 'POST', body: JSON.stringify(data) }),
+        archive: (id: string) =>
+          apiFetch<any>(`/management/attendance-governance/policy/rules/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+        rollback: (version: number, reason: string) =>
+          apiFetch<any>(`/management/attendance-governance/policy/rollback/${version}`, { method: 'POST', body: JSON.stringify({ reason }) }),
+      },
+      leaves: {
+        list: (params: Record<string, string> = {}) => {
+          const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v && v !== 'all')).toString();
+          return apiFetch<any>(`/management/attendance-governance/leaves${qs ? `?${qs}` : ''}`);
+        },
+        bulkAction: (data: { leave_ids: string[]; status: string; remarks?: string }) =>
+          apiFetch<any>('/management/attendance-governance/leaves/bulk', { method: 'POST', body: JSON.stringify(data) }),
+        syncPreview: (id: string) =>
+          apiFetch<any>(`/management/attendance-governance/leaves/${encodeURIComponent(id)}/sync-preview`),
+        syncCommit: (id: string, reason?: string) =>
+          apiFetch<any>(`/management/attendance-governance/leaves/${encodeURIComponent(id)}/sync-attendance`, { method: 'POST', body: JSON.stringify({ reason }) }),
+      },
+      disputes: {
+        list: (params: Record<string, string> = {}) => {
+          const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v && v !== 'all')).toString();
+          return apiFetch<any>(`/management/attendance-governance/disputes${qs ? `?${qs}` : ''}`);
+        },
+        scanSla: () =>
+          apiFetch<any>('/management/attendance-governance/disputes/sla-scan', { method: 'POST' }),
+        bulkResolve: (data: { dispute_ids: string[]; action: 'approve' | 'reject' | 'escalate'; remarks?: string; confirm_finalised_override?: boolean }) =>
+          apiFetch<any>('/management/attendance-governance/disputes/bulk', { method: 'POST', body: JSON.stringify(data) }),
+      },
+    },
     riskCritical: () => apiFetch<any>('/management/risk/critical'),
     healthScore: () => apiFetch<any>('/management/health-score'),
     principalSummary: () => apiFetch<any>('/management/principal/summary'),

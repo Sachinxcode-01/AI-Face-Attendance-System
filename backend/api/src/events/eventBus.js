@@ -108,6 +108,9 @@ const DOMAIN_EVENTS = Object.freeze({
   SESSION_PAUSED: 'session.paused',
   SESSION_RESUMED: 'session.resumed',
   SESSION_ARCHIVED: 'session.archived',
+  ATTENDANCE_POLICY_UPDATED: 'attendance.policy.updated',
+  ATTENDANCE_POLICY_RULE_CHANGED: 'attendance.policy.rule_changed',
+  DISPUTE_ESCALATED: 'dispute.escalated',
 });
 
 class DomainEventBus extends EventEmitter {

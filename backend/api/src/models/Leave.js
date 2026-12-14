@@ -7,7 +7,15 @@ const LeaveSchema = new mongoose.Schema({
   category: { type: String, default: 'Academic' }, // Medical, Personal, Emergency, Academic, Sports, Institutional Activity, Other
   start_date: { type: String, required: true },
   end_date: { type: String, required: true },
+  duration_days: { type: Number, default: 1 },
   status: { type: String, default: "Pending", index: true }, // Draft, Pending, Under Review, Clarification, Approved, Rejected, Withdrawn, Cancelled
+  approval_stage: { type: String, enum: ['teacher', 'hod', 'admin', 'completed'], default: 'teacher' },
+  teacher_approved_by: { type: String, default: null },
+  teacher_approved_at: { type: Date, default: null },
+  department: { type: String, default: null },
+  section: { type: String, default: null },
+  semester: { type: String, default: null },
+  synced_attendance_count: { type: Number, default: 0 },
   document_url: { type: String },
   document_name: { type: String },
   remarks: { type: String },

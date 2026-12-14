@@ -102,10 +102,14 @@ const collegeSchema = new mongoose.Schema({
   // Attendance & Academic Policy configuration
   attendance_policy: {
     min_percentage: { type: Number, default: 75, min: 0, max: 100 },
+    warning_percentage: { type: Number, default: 80, min: 0, max: 100 },
     approved_leave_counts_as_present: { type: Boolean, default: false },
     excused_counts_as_present: { type: Boolean, default: true },
     late_counts_as_present: { type: Boolean, default: true },
+    half_day_weight: { type: Number, default: 0.5, min: 0, max: 1 },
     dispute_deadline_days: { type: Number, default: 14 },
+    auto_escalate_dispute_days: { type: Number, default: 7, min: 1, max: 60 },
+    max_pending_disputes_per_student: { type: Number, default: 5, min: 1, max: 50 },
     allow_leave_withdrawal: { type: Boolean, default: true },
     timezone: { type: String, default: 'Asia/Kolkata' },
     academic_year: { type: String, default: '2026-2027' },

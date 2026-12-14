@@ -37,6 +37,9 @@ const AttendanceDisputeSchema = new mongoose.Schema({
   escalated_to: { type: String },
   remarks: { type: String },
   deadline_at: { type: Date },
+  sla_breached: { type: Boolean, default: false, index: true },
+  escalated_at: { type: Date, default: null },
+  is_finalised_override: { type: Boolean, default: false },
   resolved_at: { type: Date },
   audit_trail: [{
     status: { type: String },

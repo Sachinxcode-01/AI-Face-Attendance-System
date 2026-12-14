@@ -81,6 +81,53 @@ function registerLeaveAndCorrectionTools(registry) {
       };
     },
   });
+
+  registry.register({
+    name: 'get_policy_and_governance_summary',
+    description: 'Read-only summary of institutional attendance policy version, scoped rules, pending leave requests, and SLA-breached disputes for administrators.',
+    allowedRoles: ['admin', 'super_admin', 'principal', 'hod', 'management'],
+    schema: z.object({}),
+    async execute(_args, authCtx) {
+      if (mongoose.connection.readyState !== 1) return { available: false };
+      const { resolveAdminTenant } = require('../../../utils/tenantScope');
+      const AttendancePolicyRule = require('../../../models/AttendancePolicyRule');
+      const tenant = await resolveAdminTenant({
+        userEmail: authCtx.userEmail,
+        userRole: authCtx.userRole,
+        userCollegeId: authCtx.collegeId || null,
+        query: {},
+      });
+      if (!tenant.isSuperAdmin && !tenant.collegeId) {
+        return { available: false, reason: 'Institution scope required.' };
+      }
+      const cFilter = tenant.collegeId ? { college_id: tenant.collegeId } : {};
+      const [rulesCount, pendingLeaves, openDisputes, overdueDisputes] = await Promise.all([
+        AttendancePolicyRule.countDocuments({ ...cFilter, status: 'active' }),
+        Leave.countDocuments({ ...cFilter, status: { $in: ['Pending', 'Under Review', 'Clarification'] } }),
+        AttendanceDispute.countDocuments({ ...cFilter, status: { $in: ['Pending', 'Under Review', 'Clarification', 'Escalated'] } }),
+        AttendanceDispute.countDocuments({
+          ...cFilter,
+          status: { $in: ['Pending', 'Under Review', 'Clarification'] },
+          deadline_at: { $lt: new Date() },
+        }),
+      ]);
+      const pol = tenant.collegeDoc?.attendance_policy || {};
+      return {
+        available: true,
+        policy: {
+          min_percentage: pol.min_percentage ?? 75,
+          warning_percentage: pol.warning_percentage ?? 80,
+          half_day_weight: pol.half_day_weight ?? 0.5,
+          dispute_deadline_days: pol.dispute_deadline_days ?? 14,
+          current_version: (tenant.collegeDoc?.policy_history || []).length,
+        },
+        scoped_rules_count: rulesCount,
+        pending_leaves_count: pendingLeaves,
+        open_disputes_count: openDisputes,
+        overdue_sla_disputes_count: overdueDisputes,
+      };
+    },
+  });
 }
 
 module.exports = { registerLeaveAndCorrectionTools };

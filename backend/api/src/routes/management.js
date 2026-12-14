@@ -738,6 +738,7 @@ router.use('/timetable', require('../api/v1/admin/timetable'));
 
 // Mount Enterprise Attendance Command Centre v1 sub-router
 router.use('/attendance-center', require('../api/v1/admin/attendance'));
+router.use('/attendance-governance', require('../api/v1/admin/attendance/governance.routes'));
 
 // Mount extended Admin Operations sub-router
 const adminOperationsRouter = require('./adminOperations');

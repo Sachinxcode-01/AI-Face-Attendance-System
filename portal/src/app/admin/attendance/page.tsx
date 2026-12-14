@@ -13,10 +13,13 @@ import { LiveMonitorSessionsPanel } from '@/features/admin/attendance/components
 import { ManualBulkMarkingPanel } from '@/features/admin/attendance/components/ManualBulkMarkingPanel';
 import { AnalyticsShortagesPanel } from '@/features/admin/attendance/components/AnalyticsShortagesPanel';
 import { GovernanceWorkflowsPanel } from '@/features/admin/attendance/components/GovernanceWorkflowsPanel';
+import { PolicyEnginePanel } from '@/features/admin/attendance/components/PolicyEnginePanel';
+import { LeaveGovernancePanel } from '@/features/admin/attendance/components/LeaveGovernancePanel';
+import { DisputeResolutionPanel } from '@/features/admin/attendance/components/DisputeResolutionPanel';
 import { attendanceCmdApi } from '@/features/admin/attendance/api/attendance.api';
 import { useAttendanceLive } from '@/hooks/useAttendanceLive';
 import { api } from '@/lib/api';
-import { Edit3, Ban, CheckCircle2, XCircle, RotateCcw } from 'lucide-react';
+import { Edit3, Ban } from 'lucide-react';
 
 type CommandTab = 'ledger' | 'sessions' | 'marking' | 'shortages' | 'governance' | 'policy' | 'leaves' | 'disputes';
 
@@ -62,10 +65,6 @@ export default function AdminAttendancePolicyPage() {
   const previewReqIdRef = useRef(0);
   const policyDraftRef = useRef(policy);
   policyDraftRef.current = policy;
-
-  const [clarifyTarget, setClarifyTarget] = useState<any | null>(null);
-  const [clarifyText, setClarifyText] = useState('');
-  const [clarifyError, setClarifyError] = useState('');
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -247,22 +246,6 @@ export default function AdminAttendancePolicyPage() {
       setConfirmOverride(false);
       await Promise.all([loadLedger(), loadCommandOverview()]);
     } catch (err: any) { setError(err?.message || 'Modification failed.'); }
-  };
-
-  const handleResolveDispute = async (id: string, action: string) => {
-    try {
-      await api.attendance.disputes.resolve(id, { action, remarks: `Admin ${action}` });
-      setNotice(`Dispute ${action}.`);
-      loadAll();
-    } catch (err: any) { setError(err?.message || 'Failed to resolve dispute.'); }
-  };
-
-  const handleLeaveAction = async (id: string, status: string) => {
-    try {
-      await api.leave.action(id, status, `Admin ${status}`);
-      setNotice(`Leave ${status}.`);
-      loadAll();
-    } catch (err: any) { setError(err?.message || 'Failed to update leave.'); }
   };
 
   const ledgerColumns: AdminColumn<any>[] = [
@@ -466,160 +449,38 @@ export default function AdminAttendancePolicyPage() {
       )}
 
       {tab === 'policy' && (
-        <Card>
-          <h3 className="font-display text-sm font-bold text-white mb-4">Attendance Policy Engine</h3>
-          <form onSubmit={handleSavePolicy} className="space-y-3 text-xs max-w-xl">
-            <div>
-              <label className="block text-gray-400 mb-1">Minimum Attendance (%)</label>
-              <input
-                type="number"
-                min={0}
-                max={100}
-                value={policy.min_percentage ?? 75}
-                onChange={(e) => {
-                  setPolicyDirty(true);
-                  setPolicyPreview(null);
-                  setPolicy({ ...policy, min_percentage: Number(e.target.value) });
-                }}
-                className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white"
-              />
-            </div>
-            <div>
-              <label className="block text-gray-400 mb-1">Dispute Deadline (Days)</label>
-              <input
-                type="number"
-                min={1}
-                max={90}
-                value={policy.dispute_deadline_days ?? 14}
-                onChange={(e) => {
-                  setPolicyDirty(true);
-                  setPolicy({ ...policy, dispute_deadline_days: Number(e.target.value) });
-                }}
-                className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white"
-              />
-            </div>
-            <label className="flex items-center gap-2 text-gray-300">
-              <input
-                type="checkbox"
-                checked={Boolean(policy.late_counts_as_present)}
-                onChange={(e) => {
-                  setPolicyDirty(true);
-                  setPolicyPreview(null);
-                  setPolicy({ ...policy, late_counts_as_present: e.target.checked });
-                }}
-              />
-              <span>Late arrival counts as present</span>
-            </label>
-            <label className="flex items-center gap-2 text-gray-300">
-              <input
-                type="checkbox"
-                checked={Boolean(policy.approved_leave_counts_as_present)}
-                onChange={(e) => {
-                  setPolicyDirty(true);
-                  setPolicyPreview(null);
-                  setPolicy({ ...policy, approved_leave_counts_as_present: e.target.checked });
-                }}
-              />
-              <span>Approved leave counts as present</span>
-            </label>
-            <input placeholder="Change reason (for audit log)" value={reason} onChange={(e) => setReason(e.target.value)} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-            {policyPreview && (
-              <div className="rounded-xl border border-indigo-500/30 bg-indigo-500/10 p-3 text-indigo-200">
-                Impact Preview: Evaluating {policyPreview.evaluated_students} students — shortages change from {policyPreview.currently_shortage_count} to {policyPreview.proposed_shortage_count} (delta: {policyPreview.delta >= 0 ? `+${policyPreview.delta}` : policyPreview.delta}).
-              </div>
-            )}
-            <div className="flex gap-2">
-              <Button type="button" variant="secondary" onClick={handlePreviewPolicy}>Preview Policy Impact</Button>
-              <Button type="submit">Publish Policy Version</Button>
-            </div>
-          </form>
-          {history.length > 0 && (
-            <div className="mt-4 pt-4 border-t border-white/10 space-y-1.5 text-[11px] text-faint">
-              <p className="font-semibold text-gray-300">Recent Policy Versions</p>
-              {history.slice(0, 5).map((h: any, i: number) => (
-                <p key={i}>v{h.version} by {h.changed_by} — {h.reason}</p>
-              ))}
-            </div>
-          )}
-        </Card>
+        <PolicyEnginePanel
+          policy={policy}
+          setPolicy={setPolicy}
+          history={history}
+          policyPreview={policyPreview}
+          setPolicyPreview={setPolicyPreview}
+          setPolicyDirty={setPolicyDirty}
+          reason={reason}
+          setReason={setReason}
+          onSavePolicy={handleSavePolicy}
+          onPreviewPolicy={handlePreviewPolicy}
+          onRefresh={() => loadAll(true)}
+          onNotice={setNotice}
+          onError={setError}
+        />
       )}
 
       {tab === 'leaves' && (
-        <Card>
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <h3 className="font-display text-sm font-bold text-white">Leave Applications ({leaves.length})</h3>
-            <select value={leaveStatusFilter} onChange={(e) => setLeaveStatusFilter(e.target.value)} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-1.5 text-xs text-white">
-              <option value="all">All Statuses</option>
-              <option value="Pending">Pending</option>
-              <option value="Clarification">Clarification</option>
-              <option value="Approved">Approved</option>
-              <option value="Rejected">Rejected</option>
-            </select>
-          </div>
-          <div className="space-y-2 text-xs">
-            {leaves.length === 0 ? <p className="text-faint">No leave applications found.</p> : leaves.map((l) => (
-              <div key={l.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/5 bg-white/[0.02] p-3">
-                <div className="min-w-0">
-                  <p className="font-semibold text-white break-all">{l.user_id} ({l.category}) • {l.start_date} to {l.end_date}</p>
-                  <p className="text-faint break-words">{l.reason}</p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  <Badge tone={l.status === 'Approved' ? 'success' : l.status === 'Rejected' ? 'danger' : 'warning'}>{l.status}</Badge>
-                  {['Pending', 'Clarification'].includes(l.status) ? (
-                    <>
-                      <button onClick={() => handleLeaveAction(l.id, 'Approved')} className="rounded bg-emerald-500/15 px-2 py-1 text-emerald-300"><CheckCircle2 className="h-3.5 w-3.5 inline mr-1" />Approve</button>
-                      <button onClick={() => handleLeaveAction(l.id, 'Rejected')} className="rounded bg-red-500/15 px-2 py-1 text-red-300"><XCircle className="h-3.5 w-3.5 inline mr-1" />Reject</button>
-                      <button onClick={() => { setClarifyTarget(l); setClarifyText(''); setClarifyError(''); }} className="rounded bg-white/5 px-2 py-1 text-gray-300">Clarify</button>
-                    </>
-                  ) : ['Approved', 'Rejected'].includes(l.status) ? (
-                    <button
-                      onClick={async () => {
-                        setError('');
-                        try {
-                          const target = l.status === 'Approved' ? 'Rejected' : 'Approved';
-                          await api.admin.reverseLeave(l.id, target, `Administrative reversal to ${target}`);
-                          setNotice(`Leave decision reversed to ${target}.`);
-                          loadLeaves();
-                        } catch (err: any) {
-                          setError(err?.message || 'Failed to reverse leave decision.');
-                        }
-                      }}
-                      className="rounded bg-white/5 px-2 py-1 text-amber-300"
-                    >
-                      <RotateCcw className="h-3 w-3 inline mr-1" /> Reverse
-                    </button>
-                  ) : null}
-                </div>
-              </div>
-            ))}
-          </div>
-        </Card>
+        <LeaveGovernancePanel
+          initialStatus={leaveStatusFilter}
+          onRefreshAll={() => loadAll()}
+          onNotice={setNotice}
+          onError={setError}
+        />
       )}
 
       {tab === 'disputes' && (
-        <Card>
-          <h3 className="font-display text-sm font-bold text-white mb-3">Attendance Correction &amp; Dispute Centre ({disputes.length})</h3>
-          <div className="space-y-2 text-xs">
-            {disputes.length === 0 ? <p className="text-faint">No disputes found.</p> : disputes.map((d) => (
-              <div key={d.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/5 bg-white/[0.02] p-3">
-                <div className="min-w-0">
-                  <p className="font-semibold text-white break-all">{d.student_email} • {d.subject || 'Session'} (Req: {d.requested_status})</p>
-                  <p className="text-faint break-words">{d.reason}</p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  <Badge tone={String(d.status).toLowerCase() === 'approved' ? 'success' : String(d.status).toLowerCase() === 'rejected' ? 'danger' : 'warning'}>{d.status}</Badge>
-                  {['pending', 'under review', 'clarification', 'escalated'].includes(String(d.status || '').toLowerCase()) && (
-                    <>
-                      <button onClick={() => handleResolveDispute(d.id, 'approve')} className="rounded bg-emerald-500/15 px-2 py-1 text-emerald-300">Approve</button>
-                      <button onClick={() => handleResolveDispute(d.id, 'reject')} className="rounded bg-red-500/15 px-2 py-1 text-red-300">Reject</button>
-                      <button onClick={() => handleResolveDispute(d.id, 'clarification')} className="rounded bg-white/5 px-2 py-1 text-gray-300">Clarify</button>
-                    </>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        </Card>
+        <DisputeResolutionPanel
+          onRefreshAll={() => loadAll()}
+          onNotice={setNotice}
+          onError={setError}
+        />
       )}
 
       {/* Attendance Correction / Void Modal */}
@@ -654,42 +515,6 @@ export default function AdminAttendancePolicyPage() {
               <Button type="submit" disabled={Boolean(correctModal.is_finalised && !confirmOverride)}>
                 {correctAction === 'void' ? 'Confirm Void' : 'Apply Correction'}
               </Button>
-            </div>
-          </form>
-        )}
-      </Modal>
-
-      {/* Leave Clarification Modal */}
-      <Modal open={Boolean(clarifyTarget)} onClose={() => { setClarifyTarget(null); setClarifyError(''); }} title="Request Leave Clarification">
-        {clarifyTarget && (
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              const trimmed = clarifyText.trim();
-              if (!trimmed) {
-                setClarifyError('Clarification message cannot be empty.');
-                return;
-              }
-              setClarifyError('');
-              try {
-                await api.admin.clarifyLeave(clarifyTarget.id, trimmed);
-                setClarifyTarget(null);
-                setClarifyText('');
-                setNotice('Clarification request sent.');
-                loadLeaves();
-              } catch (err: any) {
-                setClarifyError(err?.message || 'Failed to send clarification request.');
-              }
-            }}
-            className="space-y-3 text-xs"
-          >
-            {clarifyError && (
-              <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-red-300">{clarifyError}</div>
-            )}
-            <textarea required rows={3} value={clarifyText} onChange={(e) => setClarifyText(e.target.value)} placeholder="Ask student/guardian for supporting details..." className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-            <div className="flex justify-end gap-2">
-              <Button type="button" variant="ghost" onClick={() => { setClarifyTarget(null); setClarifyError(''); }}>Cancel</Button>
-              <Button type="submit">Send Request</Button>
             </div>
           </form>
         )}

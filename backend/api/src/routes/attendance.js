@@ -1514,6 +1514,9 @@ router.post('/disputes', authenticate, requireRole(['student', 'parent']), async
     ]);
     const category = validCategories.has(reason_category) ? reason_category : 'other';
 
+    const deadlineDays = Number(policy.disputeDeadlineDays || 14);
+    const deadlineAt = new Date(Date.now() + Math.min(30, Math.max(1, deadlineDays)) * 86400000);
+
     const dispute = await AttendanceDispute.create({
       student_email: studentEmail,
       session_id: String(session_id),
@@ -1526,6 +1529,7 @@ router.post('/disputes', authenticate, requireRole(['student', 'parent']), async
       evidence_url: typeof evidence_url === 'string' && /^(\/static\/|https:\/\/)/i.test(evidence_url) ? evidence_url : undefined,
       evidence_name: typeof evidence_name === 'string' ? evidence_name.slice(0, 150) : undefined,
       status: 'Pending',
+      deadline_at: deadlineAt,
       audit_trail: [{
         status: 'Pending',
         actor: req.userEmail,
@@ -1674,6 +1678,17 @@ router.post('/disputes/:id/resolve', authenticate, requireRole(['teacher', 'hod'
 
     const now = new Date();
     const cleanRemarks = remarks ? String(remarks).trim().slice(0, 1000) : '';
+    const confirmFinalisedOverride = req.body?.confirm_finalised_override === true;
+
+    let existingAtt = null;
+    if (isApproved) {
+      existingAtt = await Attendance.findOne({ student_email: existing.student_email, session_id: existing.session_id }).lean();
+      if (existingAtt?.is_finalised && (!isAdmin || !confirmFinalisedOverride)) {
+        return res.status(409).json({
+          detail: 'Underlying attendance record is finalised. Admin finalised-override confirmation is required.',
+        });
+      }
+    }
 
     // Atomic conditional update prevents duplicate final decisions
     const dispute = await AttendanceDispute.findOneAndUpdate(
@@ -1683,9 +1698,10 @@ router.post('/disputes/:id/resolve', authenticate, requireRole(['teacher', 'hod'
           status: nextStatus,
           resolved_by: req.userEmail,
           remarks: cleanRemarks,
+          is_finalised_override: Boolean(isApproved && existingAtt?.is_finalised && confirmFinalisedOverride && isAdmin),
           updated_at: now,
           ...(isApproved || isRejected ? { resolved_at: now } : {}),
-          ...(isEscalated ? { escalated_to: 'admin' } : {}),
+          ...(isEscalated ? { escalated_to: 'admin', escalated_at: now } : {}),
         },
         $push: {
           audit_trail: {
@@ -1710,26 +1726,36 @@ router.post('/disputes/:id/resolve', authenticate, requireRole(['teacher', 'hod'
         : (['Present', 'Excused', 'Late'].includes(updated_status) ? updated_status : (dispute.requested_status || 'Present'));
 
       await Attendance.updateOne(
-        { student_email: dispute.student_email, session_id: dispute.session_id },
+        {
+          student_email: dispute.student_email,
+          session_id: dispute.session_id,
+          ...(confirmFinalisedOverride && isAdmin ? {} : { is_finalised: { $ne: true } }),
+        },
         {
           $set: {
             status: targetAttendanceStatus,
             verified_by: 'manual',
+            source: 'correction',
             marked_by: req.userEmail,
-            previous_status: dispute.original_status || 'Absent',
+            previous_status: existingAtt?.status || dispute.original_status || 'Absent',
             reason: cleanRemarks || 'Approved via attendance correction request',
             subject: dispute.subject || undefined,
             college_id: dispute.college_id || req.userCollege || undefined,
             remarks: cleanRemarks || 'Approved via attendance correction request',
+            is_voided: false,
             updated_at: now,
-            timestamp: now,
           },
+          $inc: { version: 1 },
+          $setOnInsert: { timestamp: dispute.session_date || now },
           $push: {
             edit_history: {
               previous_status: dispute.original_status || 'Absent',
+              previous_status: existingAtt?.status || dispute.original_status || 'Absent',
               updated_status: targetAttendanceStatus,
               actor_email: req.userEmail,
               reason: cleanRemarks || 'Dispute approved',
+              source: 'dispute',
+              is_override: Boolean(existingAtt?.is_finalised && confirmFinalisedOverride && isAdmin),
               timestamp: now,
             },
           },
