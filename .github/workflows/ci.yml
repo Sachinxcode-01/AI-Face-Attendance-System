@@ -152,15 +152,14 @@ jobs:
           node-version: "20"
           cache: "npm"
           cache-dependency-path: |
-            portal/package-lock.json
+            package-lock.json
             landing/package-lock.json
 
       - name: Typecheck & Build Portal
-        working-directory: portal
         run: |
           npm ci --no-audit --no-fund
-          npm run typecheck
-          npm run build
+          npm run typecheck --workspace=portal
+          npm run build --workspace=portal
 
       - name: Typecheck & Build Landing
         working-directory: landing

@@ -115,6 +115,9 @@ frontend/web/public/downloads/
 # Landing / portal Next.js build output
 landing/.next/
 portal/.next/
+portal/.open-next/
+.wrangler/
+portal/.wrangler/
 
 # IDE and Agent scratch directories
 .augment/
