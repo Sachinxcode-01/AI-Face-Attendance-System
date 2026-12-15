@@ -12,11 +12,12 @@ interface AuthContextValue {
   role: UserRole | null;
   authed: boolean;
   loading: boolean;
-  login: (role: UserRole) => Promise<{ success: boolean; role?: UserRole; error?: string }>;
+  login: (role: UserRole, turnstileToken?: string) => Promise<{ success: boolean; role?: UserRole; error?: string }>;
   loginWithCredentials: (
     email: string,
     password: string,
-    rememberMe?: boolean
+    rememberMe?: boolean,
+    turnstileToken?: string
   ) => Promise<{ success: boolean; role?: UserRole; mfaRequired?: boolean; mfaToken?: string; error?: string }>;
   loginWithToken: (data: { access_token: string; role?: string; full_name?: string; email?: string; user_id?: string; profilePhotoUrl?: string; avatar_url?: string }) => void;
   register: (data: {
@@ -125,26 +126,48 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const login = useCallback(
-    async (selectedRole: UserRole): Promise<{ success: boolean; role?: UserRole; error?: string }> => {
+    async (
+      selectedRole: UserRole,
+      turnstileToken?: string
+    ): Promise<{ success: boolean; role?: UserRole; error?: string }> => {
       try {
         const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/api/v1/demo-env/launch-session`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ environmentId: 'apex_tech', role: selectedRole }),
+          credentials: 'include',
+          body: JSON.stringify({
+            environmentId: 'sfit',
+            role: selectedRole,
+            ...(turnstileToken ? { 'cf-turnstile-response': turnstileToken } : {}),
+          }),
           signal: AbortSignal.timeout(10000),
         });
         const data = await res.json().catch(() => null);
-        if (res.ok && data && data.token) {
-          const userRole = (data.persona?.role?.toLowerCase() as UserRole) || selectedRole;
+        const token = data?.access_token || data?.token || data?.demoSession?.token;
+        if (res.ok && data && token) {
+          const persona = data.persona || data.demoSession?.persona || {};
+          const apiUser = data.data?.user || {};
+          const userRole = ((data.role || persona.role || apiUser.role)?.toLowerCase() as UserRole) || selectedRole;
           const profile = mapApiUserToProfile(
-            { email: data.persona?.email, full_name: data.persona?.name },
+            {
+              ...apiUser,
+              ...persona,
+              email: data.email || persona.email || apiUser.email,
+              full_name: data.full_name || data.name || persona.name || apiUser.name,
+              profilePhotoUrl: data.profilePhotoUrl || persona.profilePhotoUrl || apiUser.profilePhotoUrl,
+              avatar_url: data.avatar_url || persona.profilePhotoUrl || apiUser.avatar_url,
+              biometric_registered: data.biometric_registered,
+              setup_completed: data.setup_completed,
+              email_verified: data.email_verified,
+            },
             userRole
           );
           queryClient.clear();
-          setAuthCookies(data.token, userRole, profile);
+          setAuthCookies(token, userRole, profile);
           setUser(profile);
           setRole(userRole);
           setAuthed(true);
+          refreshProfile();
           router.push(getRoleRedirectPath(userRole));
           return { success: true, role: userRole };
         }
@@ -159,19 +182,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         };
       }
     },
-    [router]
+    [router, refreshProfile]
   );
 
   const loginWithCredentials = useCallback(
       async (
         email: string,
         password: string,
-        rememberMe = false
+        rememberMe = false,
+        turnstileToken?: string
       ): Promise<{ success: boolean; role?: UserRole; mfaRequired?: boolean; mfaToken?: string; error?: string }> => {
         const normalized = email.trim().toLowerCase();
 
         try {
-          const data = await api.auth.login(normalized, password, rememberMe);
+          const data = await api.auth.login(normalized, password, rememberMe, turnstileToken);
           if (data && data.mfa_required && data.mfa_token) {
             return { success: false, mfaRequired: true, mfaToken: data.mfa_token };
           }

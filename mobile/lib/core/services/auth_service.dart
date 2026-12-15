@@ -57,7 +57,7 @@ class AuthService {
   ) async {
     try {
       final response = await _api.post(
-        '/auth/login-password',
+        '/auth/mobile/login-password',
         body: {'email': email, 'password': password},
       );
       return normalizeAuthResponse(jsonDecode(response.body));

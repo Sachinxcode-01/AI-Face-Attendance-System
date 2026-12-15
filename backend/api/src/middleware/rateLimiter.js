@@ -126,6 +126,7 @@ const loginIpLimiter = new MemoryRateLimiter(25, 15 * 60, 'login_ip');
 const loginAccountLimiter = new MemoryRateLimiter(10, 15 * 60, 'login_acct');
 const changePasswordLimiter = new MemoryRateLimiter(5, 15 * 60, 'change_pw');
 const demoLimiter = new MemoryRateLimiter(5, 15 * 60, 'demo_req');
+const demoSessionLimiter = new MemoryRateLimiter(30, 15 * 60, 'demo_session');
 const generalApiLimiter = new MemoryRateLimiter(60, 60, 'api_general');
 
 // ── Middleware Generators ───────────────────────────────────────────────────
@@ -271,6 +272,12 @@ const limitDemoRequest = createRateLimitMiddleware(
   (req) => req.ip || 'unknown_client'
 );
 
+const limitDemoSession = createRateLimitMiddleware(
+  demoSessionLimiter,
+  (sec) => `Too many demo session launches. Please wait ${sec}s before trying again.`,
+  (req) => req.ip || 'unknown_client'
+);
+
 const limitGeneralApi = createRateLimitMiddleware(
   generalApiLimiter,
   (sec) => `Too many requests. Please wait ${sec}s.`,
@@ -286,6 +293,7 @@ module.exports = {
   limitLoginPassword,
   limitChangePassword,
   limitDemoRequest,
+  limitDemoSession,
   limitGeneralApi,
   MemoryRateLimiter
 };

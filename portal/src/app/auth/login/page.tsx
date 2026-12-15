@@ -1,15 +1,38 @@
 'use client';
 
-import React, { Suspense, useEffect, useId, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { CheckCircle2, GraduationCap, HeartHandshake, LogIn, ShieldCheck, Users } from 'lucide-react';
+import { CheckCircle2, Crown, GraduationCap, HeartHandshake, LogIn, ShieldCheck, Users } from 'lucide-react';
 import { AuthAlert, AuthFormSkeleton, AuthInput, AuthScreenLayout } from '@/components/auth/AuthScreenLayout';
 import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/contexts/AuthContext';
 import { getRoleRedirectPath, getSafeRedirectPath, isValidUserRole } from '@/lib/auth';
-import { API_BASE_URL } from '@/lib/constants';
+import { API_BASE_URL, TURNSTILE_SITEKEY } from '@/lib/constants';
 import type { UserRole } from '@/lib/types';
+
+type TurnstileWidgetId = string;
+type TurnstileApi = {
+  render: (
+    container: HTMLElement,
+    options: {
+      sitekey: string;
+      action: string;
+      theme?: 'light' | 'dark' | 'auto';
+      callback: (token: string) => void;
+      'expired-callback'?: () => void;
+      'error-callback'?: () => void;
+    }
+  ) => TurnstileWidgetId;
+  reset: (widgetId: TurnstileWidgetId) => void;
+  remove?: (widgetId: TurnstileWidgetId) => void;
+};
+
+declare global {
+  interface Window {
+    turnstile?: TurnstileApi;
+  }
+}
 
 const REMEMBER_EMAIL_KEY = 'sf_remember_login_email';
 
@@ -19,10 +42,11 @@ const ROLE_OPTIONS: Array<{
   hint: string;
   icon: React.ElementType;
 }> = [
-  { role: 'student', label: 'Student', hint: 'alice@smartface.pro', icon: GraduationCap },
-  { role: 'teacher', label: 'Teacher', hint: 'marcus.vance@smartface.pro', icon: Users },
-  { role: 'admin', label: 'Admin', hint: 'evelyn.cross@smartface.pro', icon: ShieldCheck },
-  { role: 'parent', label: 'Parent', hint: 'sarah.smith@parent.net', icon: HeartHandshake },
+  { role: 'student', label: 'Student', hint: 'bob@smartface.pro', icon: GraduationCap },
+  { role: 'teacher', label: 'Teacher', hint: 'teacher@smartface.pro', icon: Users },
+  { role: 'admin', label: 'Admin', hint: 'admin@smartface.pro', icon: ShieldCheck },
+  { role: 'parent', label: 'Parent', hint: 'parent@smartface.pro', icon: HeartHandshake },
+  { role: 'super_admin', label: 'Super Admin', hint: 'superadmin@smartface.pro', icon: Crown },
 ];
 
 function GoogleBrandIcon() {
@@ -96,6 +120,78 @@ function LoginForm() {
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [succeeded, setSucceeded] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileError, setTurnstileError] = useState(false);
+  const turnstileContainerRef = useRef<HTMLDivElement | null>(null);
+  const turnstileWidgetIdRef = useRef<TurnstileWidgetId | null>(null);
+
+  const renderTurnstile = useCallback(() => {
+    if (!turnstileContainerRef.current || turnstileWidgetIdRef.current !== null) return;
+    if (typeof window === 'undefined' || !window.turnstile || !TURNSTILE_SITEKEY) return;
+    setTurnstileError(false);
+    turnstileWidgetIdRef.current = window.turnstile.render(turnstileContainerRef.current, {
+      sitekey: TURNSTILE_SITEKEY,
+      action: 'login',
+      theme: 'dark',
+      callback: (token: string) => {
+        setTurnstileToken(token);
+        setTurnstileError(false);
+      },
+      'expired-callback': () => {
+        setTurnstileToken('');
+      },
+      'error-callback': () => {
+        setTurnstileToken('');
+        setTurnstileError(true);
+      },
+    });
+  }, []);
+
+  const resetTurnstile = useCallback(() => {
+    setTurnstileToken('');
+    if (typeof window !== 'undefined' && window.turnstile && turnstileWidgetIdRef.current !== null) {
+      window.turnstile.reset(turnstileWidgetIdRef.current);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const SCRIPT_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    if (window.turnstile) {
+      renderTurnstile();
+    } else {
+      let script = document.querySelector<HTMLScriptElement>(`script[src="${SCRIPT_SRC}"]`);
+      const onLoad = () => renderTurnstile();
+      const onError = () => setTurnstileError(true);
+
+      if (!script) {
+        script = document.createElement('script');
+        script.src = SCRIPT_SRC;
+        script.async = true;
+        script.defer = true;
+        document.head.appendChild(script);
+      }
+      script.addEventListener('load', onLoad);
+      script.addEventListener('error', onError);
+
+      return () => {
+        script?.removeEventListener('load', onLoad);
+        script?.removeEventListener('error', onError);
+        if (window.turnstile?.remove && turnstileWidgetIdRef.current !== null) {
+          window.turnstile.remove(turnstileWidgetIdRef.current);
+          turnstileWidgetIdRef.current = null;
+        }
+      };
+    }
+
+    return () => {
+      if (window.turnstile?.remove && turnstileWidgetIdRef.current !== null) {
+        window.turnstile.remove(turnstileWidgetIdRef.current);
+        turnstileWidgetIdRef.current = null;
+      }
+    };
+  }, [renderTurnstile]);
 
   useEffect(() => {
     try {
@@ -116,9 +212,14 @@ function LoginForm() {
   }, [searchParams]);
 
   const redirectAfterAuth = (userRole?: UserRole) => {
-    const fallback = getRoleRedirectPath(userRole || currentRole);
-    const target = getSafeRedirectPath(searchParams.get('from'), fallback);
-    router.push(target);
+    const resolvedRole = userRole || currentRole;
+    const fallback = getRoleRedirectPath(resolvedRole);
+    const fromParam = searchParams.get('from');
+    const safeFrom = getSafeRedirectPath(fromParam, fallback);
+    const matchesRole =
+      resolvedRole &&
+      (safeFrom.startsWith(`/${resolvedRole}`) || (resolvedRole === 'super_admin' && safeFrom.startsWith('/admin')));
+    router.push(matchesRole ? safeFrom : fallback);
   };
 
   const submit = async (e: React.FormEvent) => {
@@ -133,10 +234,15 @@ function LoginForm() {
       setError('Please enter your password.');
       return;
     }
+    if (!turnstileToken) {
+      setError('Please complete the security verification check.');
+      return;
+    }
     setError('');
     setNotice('');
     setBusy(true);
 
+    let authSucceeded = false;
     try {
       try {
         if (rememberEmail && trimmedEmail) {
@@ -148,8 +254,9 @@ function LoginForm() {
         // Ignore storage errors
       }
 
-      const res = await loginWithCredentials(trimmedEmail, password, rememberEmail);
+      const res = await loginWithCredentials(trimmedEmail, password, rememberEmail, turnstileToken);
       if (res.mfaRequired && res.mfaToken) {
+        authSucceeded = true;
         try {
           window.sessionStorage.setItem('sf_mfa_token', res.mfaToken);
         } catch { }
@@ -157,28 +264,38 @@ function LoginForm() {
         return;
       }
       if (res.success) {
+        authSucceeded = true;
         setSucceeded(true);
         setNotice('Signed in. Redirecting to your workspace...');
         redirectAfterAuth(res.role);
         return;
       }
-      setBusy(false);
       setError(res.error || 'Unable to sign in. Check your credentials and try again.');
     } catch {
-      setBusy(false);
       setError('An unexpected error occurred. Please try again.');
+    } finally {
+      if (!authSucceeded) {
+        setBusy(false);
+        resetTurnstile();
+      }
     }
   };
 
   const demoLogin = async (role: UserRole) => {
     if (busy || succeeded) return;
+    if (!turnstileToken) {
+      setError('Please complete the security verification check before launching a demo.');
+      return;
+    }
     setError('');
     setNotice('');
     setSelectedRole(role);
     setBusy(true);
+    let demoSucceeded = false;
     try {
-      const res = await login(role);
+      const res = await login(role, turnstileToken);
       if (res.success) {
+        demoSucceeded = true;
         setSucceeded(true);
         redirectAfterAuth(res.role || role);
         return;
@@ -188,6 +305,9 @@ function LoginForm() {
       setError('Unable to start demo session right now.');
     } finally {
       setBusy(false);
+      if (!demoSucceeded) {
+        resetTurnstile();
+      }
     }
   };
 
@@ -253,13 +373,22 @@ function LoginForm() {
           </Link>
         </div>
 
+        <div className="flex flex-col items-center justify-center rounded-xl border border-[var(--hairline)] bg-surface/60 px-2 py-2">
+          <div ref={turnstileContainerRef} className="min-h-[65px] flex items-center justify-center" />
+          {turnstileError && (
+            <p className="mt-1 font-mono text-[11px] text-red-400">
+              Security widget failed to load. Disable blockers and refresh.
+            </p>
+          )}
+        </div>
+
         <AuthAlert variant="error" message={error} />
         <AuthAlert variant="notice" message={!error ? notice : ''} />
 
         <Button
           type="submit"
           loading={busy && !succeeded}
-          disabled={busy || succeeded}
+          disabled={busy || succeeded || !turnstileToken}
           className={`w-full min-h-[44px] py-3 ${succeeded ? '!bg-emerald-400 !bg-none !text-[#050507] shadow-[0_0_24px_rgba(52,211,153,0.3)]' : ''}`}
         >
           {succeeded ? (
@@ -313,25 +442,30 @@ function LoginForm() {
             </span>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2" role="group" aria-label="Demo role quick sign-in">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2" role="group" aria-label="Demo role quick sign-in">
             {ROLE_OPTIONS.map(({ role, label, hint, icon: Icon }) => {
               const active = selectedRole === role;
               return (
                 <button
                   key={role}
                   type="button"
-                  disabled={busy || succeeded}
+                  disabled={busy || succeeded || !turnstileToken}
                   onClick={() => demoLogin(role)}
-                  title={`${label} demo (${hint})`}
+                  title={`${label} demo (${hint} / demo1234)`}
                   aria-pressed={active}
-                  className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-semibold transition-all duration-200 ease-bytune hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] disabled:opacity-50 disabled:hover:translate-y-0 cursor-pointer ${
+                  className={`flex flex-col items-start justify-center gap-0.5 rounded-xl border px-2.5 py-2 text-left transition-all duration-200 ease-bytune hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] disabled:opacity-50 disabled:hover:translate-y-0 cursor-pointer ${
                     active
                       ? 'border-accent/80 bg-accent/15 text-white shadow-[0_0_16px_rgba(143,139,255,0.22)]'
                       : 'border-[var(--hairline)] bg-surface text-mid hover:border-white/25 hover:bg-white/[0.04] hover:text-hi'
-                  }`}
+                  } ${role === 'super_admin' ? 'col-span-2 sm:col-span-1' : ''}`}
                 >
-                  <Icon className={`h-3.5 w-3.5 shrink-0 transition-colors ${active ? 'text-accent' : 'text-mid'}`} aria-hidden="true" />
-                  <span className="truncate">{label}</span>
+                  <span className="flex w-full items-center gap-1.5 text-xs font-semibold">
+                    <Icon className={`h-3.5 w-3.5 shrink-0 transition-colors ${active ? 'text-accent' : 'text-mid'}`} aria-hidden="true" />
+                    <span className="truncate">{label}</span>
+                  </span>
+                  <span className="w-full truncate font-mono text-[9.5px] text-faint">
+                    {hint}
+                  </span>
                 </button>
               );
             })}

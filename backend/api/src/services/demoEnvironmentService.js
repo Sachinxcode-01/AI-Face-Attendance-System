@@ -1,6 +1,55 @@
 const jwt = require('jsonwebtoken');
 
+const ALLOWED_DEMO_ROLES = Object.freeze(['student', 'teacher', 'admin', 'parent', 'super_admin']);
+
+const DEMO_ACCOUNTS = Object.freeze({
+  student: {
+    role: 'student',
+    name: 'Bob Dylan',
+    email: 'bob@smartface.pro',
+    title: 'B.Tech AI & Data Science · Sem 6',
+  },
+  teacher: {
+    role: 'teacher',
+    name: 'Prof. Marcus Vance',
+    email: 'teacher@smartface.pro',
+    title: 'Associate Professor & AI Lab Director',
+  },
+  admin: {
+    role: 'admin',
+    name: 'System Administrator (SFIT)',
+    email: 'admin@smartface.pro',
+    title: 'Head of Campus Operations',
+  },
+  parent: {
+    role: 'parent',
+    name: 'Robert & Sarah Cooper',
+    email: 'parent@smartface.pro',
+    title: 'Verified Guardian (Bob & Alice)',
+  },
+  super_admin: {
+    role: 'super_admin',
+    name: 'Dr. Evelyn Cross (Global Overseer)',
+    email: 'superadmin@smartface.pro',
+    title: 'Multi-Tenant Governance & Root Ops',
+  },
+});
+
 class DemoEnvironmentService {
+  static getAllowedDemoRoles() {
+    return ALLOWED_DEMO_ROLES;
+  }
+
+  static getDemoAccount(role) {
+    const normalized = String(role || '').trim().toLowerCase();
+    if (!ALLOWED_DEMO_ROLES.includes(normalized)) return null;
+    return DEMO_ACCOUNTS[normalized] || null;
+  }
+
+  static isDemoLoginEnabled() {
+    return String(process.env.ENABLE_DEMO_LOGIN || 'true').trim().toLowerCase() !== 'false';
+  }
+
   /**
    * Catalog of pre-configured demo sandbox environments
    */
@@ -8,8 +57,8 @@ class DemoEnvironmentService {
     return [
       {
         id: 'apex_tech',
-        name: 'Apex Institute of Technology',
-        code: 'APEX_TECH',
+        name: 'SmartFace Institute of Technology',
+        code: 'SFIT',
         campusType: 'Engineering & Technology',
         studentCount: 1250,
         facultyCount: 48,
@@ -17,13 +66,9 @@ class DemoEnvironmentService {
         theme: {
           primaryColor: '#2563eb',
           secondaryColor: '#38bdf8',
-          portalTitle: 'Apex Tech SmartFace Portal'
+          portalTitle: 'SmartFace Institute Enterprise Portal'
         },
-        personas: [
-          { role: 'admin', name: 'Dr. Evelyn Reed (Dean of Academics)', email: 'dean@apextech.edu' },
-          { role: 'teacher', name: 'Prof. Marcus Chen (CS Dept Head)', email: 'marcus.chen@apextech.edu' },
-          { role: 'student', name: 'Aria Sharma (CS Sophomore)', email: 'aria.sharma@apextech.edu' }
-        ]
+        personas: ALLOWED_DEMO_ROLES.map((r) => DEMO_ACCOUNTS[r]),
       },
       {
         id: 'metro_univ',
@@ -41,7 +86,9 @@ class DemoEnvironmentService {
         personas: [
           { role: 'admin', name: 'Registrar Michael Hayes', email: 'registrar@metrouniv.edu' },
           { role: 'teacher', name: 'Dr. Sarah Connor', email: 's.connor@metrouniv.edu' },
-          { role: 'student', name: 'Lucas Scott', email: 'l.scott@metrouniv.edu' }
+          { role: 'student', name: 'Lucas Scott', email: 'l.scott@metrouniv.edu' },
+          { role: 'parent', name: 'Karen Scott', email: 'parent@metrouniv.edu' },
+          { role: 'super_admin', name: 'Dr. Evelyn Cross', email: 'superadmin@smartface.pro' },
         ]
       }
     ];

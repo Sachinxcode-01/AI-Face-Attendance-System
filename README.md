@@ -102,11 +102,10 @@ SmartFace-attendance/
 │
 ├── Makefile                        # 🌟 "ONE THING FOR ALL" - Master developer command runner
 ├── package.json                    # 🌟 Root npm scripts for cross-platform execution
-├── ROUTES.md                       # 🚀 Instant 1-page API route & path reference cheat sheet
 │
 ├── backend/                        # ⚡ SERVER-SIDE MICROSERVICES
 │   ├── api/                        # Primary Node.js / Express REST & WebSocket API Gateway (Port 8000)
-│   │   ├── src/                    # Controllers, middleware, routes, services
+│   │   ├── src/                    # Controllers, middleware, modules, routes, services
 │   │   ├── tests/                  # Automated unit and integration test suite
 │   │   └── package.json            # Node.js gateway package manifest
 │   └── ai/                         # Python FastAPI ArcFace AI microservice (Port 8001)
@@ -114,17 +113,12 @@ SmartFace-attendance/
 │       ├── tests/                  # Pytest verification suites
 │       └── requirements.txt        # FastAPI microservice python manifest
 │
-├── frontend/                       # 🌐 WEB CLIENT APPLICATIONS
-│   ├── web/                        # Modern Next.js 15 Landing & Student/Teacher Portal (Port 3000)
-│   │   ├── app/ & components/      # Responsive React 19 UI with Tailwind & Framer Motion
-│   │   └── package.json            # Next.js web application manifest
-│   ├── admin/                      # Streamlit Real-Time Biometric & Reporting Dashboard (Port 8501)
-│   │   ├── web_dashboard.py        # Live attendance monitor, class scheduler, and intruder stream
-│   │   └── student_report.py       # PDF generator and email dispatch utility
-│   └── reflex/                     # Python Reflex full-stack web client
+├── portal/                         # 🌐 Next.js 15 Role-Based Web Portal (Student, Teacher, Parent, Admin)
+├── landing/                        # 🌐 Next.js 15 Marketing & Information Website
+├── packages/                       # 📦 Shared workspace packages (shared-types)
 │
 ├── mobile/                         # 📱 CROSS-PLATFORM STUDENT FLUTTER APP
-│   ├── lib/                        # Flutter source code (Clean Architecture: core, data, presentation)
+│   ├── lib/                        # Flutter source code (Clean Architecture: core, data, features)
 │   ├── assets/                     # Custom graphics, audio cues, and fonts
 │   └── pubspec.yaml                # Flutter project package configurations
 │
@@ -149,7 +143,21 @@ SmartFace-attendance/
 │   ├── exam_preflight.ps1          # Pre-exam health diagnostics & hash verification
 │   └── db_backup.py                # Automated MongoDB snapshot utility
 │
-├── docs/                           # 📚 AUDIT, CERTIFICATION & ARCHITECTURE EVIDENCE
+├── docs/                           # 📚 ORGANIZED PROJECT DOCUMENTATION, AUDITS & ARCHITECTURE
+│   ├── api/                        # API reference & route cheat sheets (`ROUTES.md`, `API_DOCUMENTATION.md`)
+│   ├── architecture/               # System, DB, enterprise architecture & ADRs
+│   ├── design/                     # UI/UX design system & performance audits
+│   ├── features/                   # Feature-specific architecture & workflows
+│   ├── guides/                     # Operational & demonstration checklists
+│   ├── mobile/                     # Flutter client architecture & UI guides
+│   ├── product/                    # PRD, TRD, feature status & website plan
+│   ├── production/                 # Deployment, DR, monitoring & benchmark reports
+│   ├── compliance/                 # GDPR/DPDP/FERPA & privacy documentation
+│   ├── code-quality-security-audit/# Security & code quality audit findings
+│   ├── final-certification/        # Production readiness sign-off
+│   ├── pilot-evidence/             # Pilot release & delivery validation
+│   ├── release-evidence/           # Phase release manifests & migration checks
+│   └── verification/               # Role/module & phase verification reports
 │
 ├── .env.example                    # Environment variable template with documentation
 ├── requirements.txt                # Unified core project python packages
@@ -251,7 +259,7 @@ npm run preflight
 # Or: make preflight
 ```
 
-*For the complete list of all endpoints, parameters, and quick cURL examples, see [ROUTES.md](file:///c:/Users/kalin/OneDrive/Documents/Projects/SmartFace-attendance/ROUTES.md).*
+*For the complete list of all endpoints, parameters, and quick cURL examples, see [docs/api/ROUTES.md](docs/api/ROUTES.md) and [docs/api/API_DOCUMENTATION.md](docs/api/API_DOCUMENTATION.md).*
 
 ---
 

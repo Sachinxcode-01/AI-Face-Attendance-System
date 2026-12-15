@@ -6,6 +6,8 @@ const DEFAULT_PORTAL_URL = "";
 export const PORTAL_URL = (process.env.NEXT_PUBLIC_PORTAL_URL || DEFAULT_PORTAL_URL).replace(/\/+$/, "");
 export const LANDING_URL = process.env.NEXT_PUBLIC_LANDING_URL || "https://ai-face-attendance-beta.vercel.app";
 export const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/+$/, "");
+// Public Cloudflare Turnstile site key (safe to expose in browser code; secret stays server-side)
+export const TURNSTILE_SITEKEY = (process.env.NEXT_PUBLIC_TURNSTILE_SITEKEY || "0x4AAAAAAGw4lAxKlTfrQ-5J").trim();
 
 /**
  * Internal portal routes for seamless single-app portal navigation

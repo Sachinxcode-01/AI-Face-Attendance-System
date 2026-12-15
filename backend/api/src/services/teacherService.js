@@ -303,7 +303,7 @@ async function getTeacherDashboard(teacherEmail) {
   const ctx = await resolveTeacherContext(teacherEmail);
   if (!ctx) return null;
 
-  const { teacher, cleanEmail, policy, timetableSlots, teacherSessions, subjects, classKeys } = ctx;
+  const { teacher, canonicalCollegeId, cleanEmail, policy, timetableSlots, teacherSessions, subjects, classKeys } = ctx;
   const sessionIds = teacherSessions.map((s) => s._id.toString());
   const now = new Date();
   const startOfDay = new Date(now);

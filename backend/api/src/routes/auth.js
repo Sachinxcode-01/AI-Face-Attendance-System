@@ -39,6 +39,7 @@ const { resolveAdminTenant, buildTenantUserFilter, isSameTenant } = require('../
 const { trackJob } = require('../utils/jobTracker');
 const reportInternalError = require('../utils/httpError');
 const { limitRegister, limitOtpSend, limitForgotPassword, limitResetPassword, limitOtpVerify, limitLoginPassword, limitChangePassword } = require('../middleware/rateLimiter');
+const { verifyTurnstile } = require('../middleware/turnstile');
 const validate = require('../middleware/validate');
 const {
   registerSchema,
@@ -186,8 +187,8 @@ router.post('/register', limitRegister, validate(registerSchema), registrationPo
 // ─── POST /auth/login-otp/verify ──────────────────────────────────
     router.post('/login-otp/verify', limitOtpVerify, validate(verificationVerifySchema), verificationController.createVerifyLoginOtpHandler(logSecurityEvent));
 
-// ─── POST /auth/login-password ────────────────────────────────────
-router.post(['/login-password', '/login'], limitLoginPassword, validate(loginPasswordSchema), async (req, res) => {
+// ─── POST /auth/login-password (and /auth/mobile/login-password) ──
+async function handlePasswordLogin(req, res) {
   try {
     const result = await loginService.signInWithPassword(
       {
@@ -205,7 +206,10 @@ router.post(['/login-password', '/login'], limitLoginPassword, validate(loginPas
     console.error("[Auth] Login error:", error);
     res.status(500).json({ detail: 'Unable to complete login.' });
   }
-});
+}
+
+router.post(['/login-password', '/login'], limitLoginPassword, verifyTurnstile('login'), validate(loginPasswordSchema), handlePasswordLogin);
+router.post('/mobile/login-password', limitLoginPassword, validate(loginPasswordSchema), handlePasswordLogin);
 
 // ─── Google OAuth / OIDC ─────────────────────────────────────────
 router.get('/google', googleController.initiateGoogleAuth);

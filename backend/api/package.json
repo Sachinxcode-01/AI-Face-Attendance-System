@@ -10,6 +10,7 @@
     "lint": "node scripts/syntax-check.js",
     "arch:check": "node scripts/check-architecture.js",
     "migrate": "node migrations/migrate.js",
+    "seed:demo": "node scripts/seed_demo_ecosystem.js",
     "test": "node tests/run_all.js",
     "resend:check": "node scripts/check-resend-production.js"
   },

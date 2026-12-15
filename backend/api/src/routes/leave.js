@@ -49,10 +49,23 @@ async function staffLeaveScope(req) {
   const role = (req.userRole || '').toLowerCase();
   if (role === 'super_admin') return {};
 
-  const staff = await User.findOne({ email: req.userEmail }, 'department college_id').lean();
+  const staff = await User.findOne({ email: req.userEmail }, 'department college_id college').lean();
   if (!['teacher', 'hod'].includes(role)) {
     return staff?.college_id ? { college_id: staff.college_id } : { user_id: { $in: [] } };
   }
+
+  if (role === 'teacher') {
+    const { resolveTeacherContext, getAuthorisedStudentsForTeacher } = require('../services/teacherService');
+    const ctx = await resolveTeacherContext(req.userEmail);
+    const students = ctx ? await getAuthorisedStudentsForTeacher(ctx) : [];
+    const emails = students.map((s) => String(s.email).toLowerCase());
+    if (emails.length === 0) return { user_id: { $in: [] } };
+    const scope = { user_id: { $in: emails } };
+    const colId = ctx?.canonicalCollegeId || staff?.college_id;
+    if (colId) scope.college_id = colId;
+    return scope;
+  }
+
   if (!staff?.department) return { user_id: { $in: [] } };
 
   const userFilter = { role: 'student', department: staff.department };

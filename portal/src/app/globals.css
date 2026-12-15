@@ -662,78 +662,32 @@
   animation: TextShimmer 3.5s linear infinite;
 }
 
-@keyframes AuthLineDrawX {
-  0% {
-    transform: scaleX(0);
-    opacity: 0;
+@keyframes AuthAuroraDriftA {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(-6deg) scale(1);
   }
-  100% {
-    transform: scaleX(1);
-    opacity: 1;
+  50% {
+    transform: translate3d(6%, 5%, 0) rotate(4deg) scale(1.08);
   }
 }
 
-@keyframes AuthLineDrawY {
-  0% {
-    transform: scaleY(0);
-    opacity: 0;
+@keyframes AuthAuroraDriftB {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(6deg) scale(1);
   }
-  100% {
-    transform: scaleY(1);
-    opacity: 1;
+  50% {
+    transform: translate3d(-6%, -5%, 0) rotate(-5deg) scale(1.06);
   }
 }
 
-@keyframes AuthBeamX {
-  0% {
-    transform: translateX(-100%);
-    opacity: 0;
-  }
-  20% {
-    opacity: 0.75;
-  }
-  80% {
-    opacity: 0.75;
-  }
-  100% {
-    transform: translateX(400%);
-    opacity: 0;
-  }
+.animate-auth-aurora-a {
+  animation: AuthAuroraDriftA 16s ease-in-out infinite;
+  will-change: transform;
 }
 
-@keyframes AuthBeamY {
-  0% {
-    transform: translateY(-100%);
-    opacity: 0;
-  }
-  20% {
-    opacity: 0.75;
-  }
-  80% {
-    opacity: 0.75;
-  }
-  100% {
-    transform: translateY(400%);
-    opacity: 0;
-  }
-}
-
-.animate-auth-line-x {
-  transform-origin: center;
-  animation: AuthLineDrawX 0.9s var(--ease-out) both;
-}
-
-.animate-auth-line-y {
-  transform-origin: top center;
-  animation: AuthLineDrawY 1s var(--ease-out) both;
-}
-
-.animate-auth-beam-x {
-  animation: AuthBeamX 7s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-}
-
-.animate-auth-beam-y {
-  animation: AuthBeamY 8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+.animate-auth-aurora-b {
+  animation: AuthAuroraDriftB 20s ease-in-out infinite;
+  will-change: transform;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -747,18 +701,12 @@
   .animate-loading-slide,
   .animate-spin-slow,
   .animate-scan,
-  .animate-auth-line-x,
-  .animate-auth-line-y,
+  .animate-auth-aurora-a,
+  .animate-auth-aurora-b,
   .text-shimmer,
   .text-shimmer-accent {
     animation: none !important;
     transform: none !important;
     opacity: 1 !important;
-  }
-
-  .animate-auth-beam-x,
-  .animate-auth-beam-y {
-    animation: none !important;
-    opacity: 0 !important;
   }
 }
