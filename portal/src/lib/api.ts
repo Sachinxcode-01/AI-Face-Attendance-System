@@ -221,7 +221,7 @@ export const api = {
       }),
     providers: () =>
       apiFetch<{ success: boolean; has_password: boolean; mfa_enabled: boolean; providers: Array<{ provider: string; email: string; linked_at: string }> }>('/auth/providers'),
-    unlinkProvider: (provider: 'google' | 'github') =>
+    unlinkProvider: (provider: 'google' | 'github' | 'linkedin') =>
       apiFetch<{ success: boolean; message: string }>(`/auth/providers/${provider}`, {
         method: 'DELETE',
       }),

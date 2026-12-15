@@ -17,6 +17,11 @@ const githubLoginSchema = z.object({
   code: z.string().min(1, 'GitHub authorization code is required').max(1024).trim()
 }).passthrough();
 
+const linkedinLoginSchema = z.object({
+  code: z.string().min(1, 'LinkedIn authorization code is required').max(2048).trim(),
+  redirect_uri: z.string().url().max(512).optional()
+}).passthrough();
+
 const otpSendSchema = z.object({
   email: z.string().email('Invalid email address').toLowerCase().trim()
 }).passthrough();
@@ -106,6 +111,7 @@ module.exports = {
   loginPasswordSchema,
   googleLoginSchema,
   githubLoginSchema,
+  linkedinLoginSchema,
   otpSendSchema,
   otpVerifySchema,
   resetPasswordSchema,

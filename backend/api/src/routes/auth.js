@@ -21,11 +21,13 @@ const {
   registrationPolicy,
   googleController,
   githubController,
+  linkedinController,
   sessionService,
   otpService,
   authPolicy,
   googleProvider,
   githubProvider,
+  linkedinProvider,
   forgotPasswordController,
   forgotPasswordSchema,
   resetPasswordController,
@@ -46,6 +48,7 @@ const {
   loginPasswordSchema,
   googleLoginSchema,
   githubLoginSchema,
+  linkedinLoginSchema,
   otpSendSchema,
   otpVerifySchema,
   resetPasswordSchema,
@@ -89,6 +92,10 @@ const {
   resolveGithubRedirectUri,
   exchangeGithubCodeForUser,
 } = githubProvider;
+const {
+  resolveLinkedinRedirectUri,
+  exchangeLinkedinCodeForUser,
+} = linkedinProvider;
 
 function escapeHtml(str) {
   return String(str || '')
@@ -220,6 +227,11 @@ router.post('/google', limitLoginPassword, validate(googleLoginSchema), googleCo
 router.get('/github', githubController.initiateGithubAuth);
 router.get('/github/callback', githubController.createGithubCallbackHandler(logSecurityEvent, escapeHtml));
 router.post('/github', limitLoginPassword, validate(githubLoginSchema), githubController.createGithubTokenLoginHandler(logSecurityEvent));
+
+// ─── LinkedIn OAuth / OIDC ────────────────────────────────────────
+router.get('/linkedin', linkedinController.initiateLinkedinAuth);
+router.get('/linkedin/callback', linkedinController.createLinkedinCallbackHandler(logSecurityEvent));
+router.post('/linkedin', limitLoginPassword, validate(linkedinLoginSchema), linkedinController.createLinkedinTokenLoginHandler(logSecurityEvent));
 
 // ─── POST /auth/forgot-password ──────────────────────────────────
 router.post('/forgot-password', limitForgotPassword, validate(forgotPasswordSchema), forgotPasswordController.handleForgotPassword);
@@ -1193,7 +1205,7 @@ router.get('/providers', authenticate, async (req, res) => {
 router.post('/providers/:provider/link', authenticate, async (req, res) => {
   try {
     const provider = String(req.params.provider || '').toLowerCase();
-    if (!['google', 'github'].includes(provider)) {
+    if (!['google', 'github', 'linkedin'].includes(provider)) {
       return res.status(400).json({ detail: 'Unsupported provider.' });
     }
     const user = await User.findOne({ email: req.userEmail });
@@ -1222,7 +1234,7 @@ router.post('/providers/:provider/link', authenticate, async (req, res) => {
       providerId = verified.providerId;
       providerEmail = verified.email;
       providerAvatar = verified.picture || null;
-    } else {
+    } else if (provider === 'github') {
       if (!code) return res.status(400).json({ detail: 'GitHub authorization code is required.' });
       const client_id = process.env.GITHUB_CLIENT_ID;
       const client_secret = process.env.GITHUB_CLIENT_SECRET;
@@ -1232,6 +1244,21 @@ router.post('/providers/:provider/link', authenticate, async (req, res) => {
       providerId = gh.providerId;
       providerEmail = gh.email;
       providerAvatar = gh.avatarUrl || null;
+    } else {
+      if (!code) return res.status(400).json({ detail: 'LinkedIn authorization code is required.' });
+      if (!linkedinProvider.isLinkedinWebConfigured()) {
+        return res.status(503).json({ detail: 'LinkedIn Auth is not configured on the server.' });
+      }
+      const li = await exchangeLinkedinCodeForUser(
+        code,
+        process.env.LINKEDIN_CLIENT_ID,
+        process.env.LINKEDIN_CLIENT_SECRET,
+        { redirectUri: req.body?.redirect_uri || resolveLinkedinRedirectUri(req) }
+      );
+      if (li.error) return res.status(401).json({ detail: li.error });
+      providerId = li.providerId;
+      providerEmail = li.email;
+      providerAvatar = li.avatarUrl || null;
     }
 
     if (!providerId) return res.status(400).json({ detail: 'Provider identity could not be verified.' });
@@ -1265,7 +1292,7 @@ router.post('/providers/:provider/link', authenticate, async (req, res) => {
 router.delete('/providers/:provider', authenticate, async (req, res) => {
   try {
     const provider = String(req.params.provider || '').toLowerCase();
-    if (!['google', 'github'].includes(provider)) {
+    if (!['google', 'github', 'linkedin'].includes(provider)) {
       return res.status(400).json({ detail: 'Unsupported provider.' });
     }
     const user = await User.findOne({ email: req.userEmail });

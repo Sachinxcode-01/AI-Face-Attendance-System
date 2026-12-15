@@ -116,7 +116,7 @@ export function AccountSecurityCard() {
     }
   };
 
-  const handleUnlink = async (provider: 'google' | 'github') => {
+  const handleUnlink = async (provider: 'google' | 'github' | 'linkedin') => {
     if (unlinking) return;
     setUnlinking(provider);
     setMsg(null);
@@ -140,7 +140,7 @@ export function AccountSecurityCard() {
             Two-Factor Authentication &amp; Linked SSO
           </h3>
           <p className="text-[11px] text-faint">
-            Protect your account with TOTP authenticator codes and manage linked Google/GitHub sign-in.
+            Protect your account with TOTP authenticator codes and manage linked Google, GitHub, or LinkedIn sign-in.
           </p>
         </div>
         <Badge tone={mfaEnabled ? 'success' : 'neutral'}>
@@ -299,11 +299,11 @@ export function AccountSecurityCard() {
         </div>
 
         {providers.length === 0 ? (
-          <p className="font-mono text-xs text-faint">No external Google or GitHub SSO providers linked.</p>
+          <p className="font-mono text-xs text-faint">No external Google, GitHub, or LinkedIn SSO providers linked.</p>
         ) : (
           <div className="space-y-2">
             {providers.map((p) => {
-              const pName = p.provider.toLowerCase() as 'google' | 'github';
+              const pName = p.provider.toLowerCase() as 'google' | 'github' | 'linkedin';
               const cannotUnlink = !hasPassword && providers.length <= 1;
               return (
                 <div
@@ -316,7 +316,7 @@ export function AccountSecurityCard() {
                       {p.email} · Linked {p.linked_at ? new Date(p.linked_at).toLocaleDateString() : '—'}
                     </p>
                   </div>
-                  {(pName === 'google' || pName === 'github') && (
+                  {(pName === 'google' || pName === 'github' || pName === 'linkedin') && (
                     <button
                       type="button"
                       disabled={cannotUnlink || unlinking === pName}
