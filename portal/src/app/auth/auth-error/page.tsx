@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { ShieldAlert } from 'lucide-react';
 import { AuthFormSkeleton, AuthScreenLayout } from '@/components/auth/AuthScreenLayout';
+import { OAUTH_PROVIDER_META, OAuthProviderId } from '@/components/auth/OAuthProviderIcons';
 import { Button } from '@/components/ui/Button';
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -14,7 +15,8 @@ const ERROR_MESSAGES: Record<string, string> = {
   unverified_email: 'Your identity provider account does not have a verified email address.',
   missing_id_token: 'The identity provider did not return a valid identity token.',
   invalid_nonce: 'Security check failed: invalid OpenID Connect nonce. Please try again.',
-  account_link_required: 'An account with this email already exists. Sign in with your existing method and link this provider in account settings.',
+  account_link_required: 'An account with this email already exists. Sign in with your existing method or link this provider when prompted.',
+  provider_already_linked: 'This external provider account is already linked to a different SmartFace user.',
   account_inactive: 'Your account is currently suspended or inactive. Contact your institution administrator.',
   institution_inactive: 'Your institution is suspended or your membership has been revoked. Contact your administrator.',
   service_unavailable: 'Authentication service is temporarily unavailable. Please try again.',
@@ -24,16 +26,21 @@ const ERROR_MESSAGES: Record<string, string> = {
 function AuthErrorContent() {
   const searchParams = useSearchParams();
   const code = searchParams.get('error') || 'oauth_failed';
+  const rawProvider = (searchParams.get('provider') || '').toLowerCase() as OAuthProviderId;
+  const providerLabel = OAUTH_PROVIDER_META[rawProvider]?.label;
   const message = ERROR_MESSAGES[code] || 'An authentication error occurred. Please sign in again.';
 
   return (
-    <AuthScreenLayout title="Authentication error" subtitle="We could not complete your sign-in request.">
+    <AuthScreenLayout
+      title={providerLabel ? `${providerLabel} authentication error` : 'Authentication error'}
+      subtitle="We could not complete your sign-in request."
+    >
       <div className="space-y-4 text-center py-2">
         <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-[8px] bg-red-500/10 text-red-400 border border-red-500/20">
           <ShieldAlert className="h-6 w-6" />
         </div>
         <p className="text-xs text-red-300 font-mono leading-relaxed">{message}</p>
-        <div className="pt-2">
+        <div className="pt-2 space-y-2">
           <Link href="/auth/login" className="block">
             <Button className="w-full min-h-[44px] py-3">Return to Sign In</Button>
           </Link>

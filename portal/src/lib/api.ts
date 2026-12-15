@@ -221,6 +221,38 @@ export const api = {
       }),
     providers: () =>
       apiFetch<{ success: boolean; has_password: boolean; mfa_enabled: boolean; providers: Array<{ provider: string; email: string; linked_at: string }> }>('/auth/providers'),
+    initProviderLink: (
+      provider: 'google' | 'github' | 'linkedin',
+      data: { current_password?: string; mfa_code?: string; otp_code?: string; return_to?: string; redirect_origin?: string }
+    ) =>
+      apiFetch<{ success: boolean; link_intent: string }>(`/auth/providers/${provider}/link/init`, {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    completeOAuthLink: (data: { link_token: string; current_password?: string; otp_code?: string; mfa_code?: string }) =>
+      apiFetch<{
+        access_token: string;
+        role: string;
+        full_name?: string;
+        email?: string;
+        profilePhotoUrl?: string;
+        avatar_url?: string;
+      }>('/auth/providers/complete-link', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    exchangeOAuthHandoff: (handoff_token: string) =>
+      apiFetch<{
+        access_token: string;
+        role?: string;
+        full_name?: string;
+        email?: string;
+        profilePhotoUrl?: string;
+        avatar_url?: string;
+      }>('/auth/oauth/exchange', {
+        method: 'POST',
+        body: JSON.stringify({ handoff_token }),
+      }),
     unlinkProvider: (provider: 'google' | 'github' | 'linkedin') =>
       apiFetch<{ success: boolean; message: string }>(`/auth/providers/${provider}`, {
         method: 'DELETE',

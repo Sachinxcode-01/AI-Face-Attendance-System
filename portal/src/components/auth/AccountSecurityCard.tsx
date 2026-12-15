@@ -2,10 +2,13 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import { Copy, Check, KeyRound, Link2, ShieldCheck, ShieldOff, Unlink } from 'lucide-react';
+import { Copy, Check, KeyRound, Link2, MailCheck, ShieldCheck, ShieldOff, Unlink } from 'lucide-react';
 import { api } from '@/lib/api';
+import { API_BASE_URL } from '@/lib/constants';
+import { useAuth } from '@/contexts/AuthContext';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { OAUTH_PROVIDER_META, OAuthProviderIcon, OAuthProviderId } from '@/components/auth/OAuthProviderIcons';
 
 interface LinkedProvider {
   provider: string;
@@ -13,7 +16,20 @@ interface LinkedProvider {
   linked_at: string;
 }
 
+const SUPPORTED_PROVIDERS: OAuthProviderId[] = ['google', 'github', 'linkedin'];
+
+const LINK_ERROR_MESSAGES: Record<string, string> = {
+  oauth_cancelled: 'Linking was cancelled at the identity provider.',
+  invalid_oauth_state: 'Security check failed or link session expired. Please try again.',
+  oauth_unconfigured: 'This provider is not configured on the server yet.',
+  unverified_email: 'Your provider account does not have a verified email address.',
+  provider_already_linked: 'This external account is already linked to a different SmartFace user.',
+  account_inactive: 'Your account is inactive or suspended.',
+  oauth_failed: 'Unable to link provider. Please try again.',
+};
+
 export function AccountSecurityCard() {
+  const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [hasPassword, setHasPassword] = useState(true);
   const [mfaEnabled, setMfaEnabled] = useState(false);
@@ -26,6 +42,12 @@ export function AccountSecurityCard() {
 
   const [showDisable, setShowDisable] = useState(false);
   const [disableCode, setDisableCode] = useState('');
+
+  const [linkingProvider, setLinkingProvider] = useState<OAuthProviderId | null>(null);
+  const [linkAuthValue, setLinkAuthValue] = useState('');
+  const [linkOtpSent, setLinkOtpSent] = useState(false);
+  const [sendingLinkOtp, setSendingLinkOtp] = useState(false);
+  const [startingLink, setStartingLink] = useState(false);
 
   const [busy, setBusy] = useState(false);
   const [unlinking, setUnlinking] = useState<string | null>(null);
@@ -48,6 +70,30 @@ export function AccountSecurityCard() {
 
   useEffect(() => {
     loadProviders();
+  }, [loadProviders]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const linked = params.get('linked')?.toLowerCase() as OAuthProviderId | undefined;
+    const linkError = params.get('link_error');
+    const errorProvider = params.get('provider')?.toLowerCase() as OAuthProviderId | undefined;
+
+    if (!linked && !linkError) return;
+
+    if (linked && OAUTH_PROVIDER_META[linked]) {
+      setMsg({ ok: true, text: `${OAUTH_PROVIDER_META[linked].label} account linked successfully.` });
+      loadProviders();
+    } else if (linkError) {
+      const pLabel = errorProvider && OAUTH_PROVIDER_META[errorProvider] ? `${OAUTH_PROVIDER_META[errorProvider].label}: ` : '';
+      setMsg({ ok: false, text: `${pLabel}${LINK_ERROR_MESSAGES[linkError] || 'Unable to link external provider.'}` });
+    }
+
+    params.delete('linked');
+    params.delete('link_error');
+    params.delete('provider');
+    const nextSearch = params.toString();
+    window.history.replaceState(null, '', `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}`);
   }, [loadProviders]);
 
   const handleCopy = async (text: string, key: string) => {
@@ -116,7 +162,7 @@ export function AccountSecurityCard() {
     }
   };
 
-  const handleUnlink = async (provider: 'google' | 'github' | 'linkedin') => {
+  const handleUnlink = async (provider: OAuthProviderId) => {
     if (unlinking) return;
     setUnlinking(provider);
     setMsg(null);
@@ -130,6 +176,72 @@ export function AccountSecurityCard() {
       setUnlinking(null);
     }
   };
+
+  const openLinkPrompt = (provider: OAuthProviderId) => {
+    setLinkingProvider(provider);
+    setLinkAuthValue('');
+    setLinkOtpSent(false);
+    setMsg(null);
+  };
+
+  const handleSendLinkOtp = async () => {
+    if (sendingLinkOtp) return;
+    setSendingLinkOtp(true);
+    setMsg(null);
+    try {
+      let targetEmail = user?.email || '';
+      if (!targetEmail) {
+        const profile = await api.auth.profile();
+        targetEmail = profile?.email || '';
+      }
+      if (!targetEmail) throw new Error('Unable to determine your account email.');
+      await api.auth.requestOtp(targetEmail);
+      setLinkOtpSent(true);
+      setMsg({ ok: true, text: `Verification code sent to ${targetEmail}.` });
+    } catch (err: any) {
+      setMsg({ ok: false, text: err?.message || 'Unable to send verification code.' });
+    } finally {
+      setSendingLinkOtp(false);
+    }
+  };
+
+  const handleStartProviderLink = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!linkingProvider || startingLink || !linkAuthValue.trim()) return;
+    setStartingLink(true);
+    setMsg(null);
+    try {
+      const cleanParams = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '');
+      cleanParams.delete('linked');
+      cleanParams.delete('link_error');
+      cleanParams.delete('provider');
+      const qs = cleanParams.toString();
+      const returnTo = typeof window !== 'undefined' ? `${window.location.pathname}${qs ? `?${qs}` : ''}` : '/';
+      const origin = typeof window !== 'undefined' ? window.location.origin : '';
+
+      const payload = mfaEnabled
+        ? { mfa_code: linkAuthValue.trim() }
+        : hasPassword
+          ? { current_password: linkAuthValue }
+          : { otp_code: linkAuthValue.trim() };
+
+      const res = await api.auth.initProviderLink(linkingProvider, {
+        ...payload,
+        return_to: returnTo,
+        redirect_origin: origin,
+      });
+      if (!res?.link_intent) {
+        throw new Error('Unable to start provider linking.');
+      }
+      const target = `${API_BASE_URL}/auth/${linkingProvider}?link_intent=${encodeURIComponent(res.link_intent)}&redirect_origin=${encodeURIComponent(origin)}`;
+      window.location.assign(target);
+    } catch (err: any) {
+      setMsg({ ok: false, text: err?.message || `Unable to link ${OAUTH_PROVIDER_META[linkingProvider].label}.` });
+      setStartingLink(false);
+    }
+  };
+
+  const linkedByProvider = new Map(providers.map((p) => [p.provider.toLowerCase(), p]));
 
   return (
     <div className="rounded-[8px] border border-white/[0.08] bg-surface p-5 space-y-5 shadow-[0_1px_2px_rgba(0,0,0,0.18)]">
@@ -297,40 +409,115 @@ export function AccountSecurityCard() {
           </span>
         </div>
 
-        {providers.length === 0 ? (
-          <p className="font-mono text-xs text-faint">No external Google, GitHub, or LinkedIn SSO providers linked.</p>
-        ) : (
-          <div className="space-y-2">
-            {providers.map((p) => {
-              const pName = p.provider.toLowerCase() as 'google' | 'github' | 'linkedin';
-              const cannotUnlink = !hasPassword && providers.length <= 1;
-              return (
-                <div
-                  key={`${p.provider}-${p.email}`}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-white/[0.07] bg-white/[0.02] px-3 py-2.5 text-xs"
-                >
+        <div className="space-y-2">
+          {SUPPORTED_PROVIDERS.map((pId) => {
+            const linked = linkedByProvider.get(pId);
+            const label = OAUTH_PROVIDER_META[pId].label;
+            const cannotUnlink = !hasPassword && providers.length <= 1;
+
+            return (
+              <div
+                key={pId}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-white/[0.07] bg-white/[0.02] px-3 py-2.5 text-xs"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <OAuthProviderIcon provider={pId} />
                   <div className="min-w-0">
-                    <p className="font-semibold text-hi capitalize">{p.provider}</p>
+                    <div className="flex items-center gap-2">
+                      <p className="font-semibold text-hi">{label}</p>
+                      {linked && <Badge tone="success">Linked</Badge>}
+                    </div>
                     <p className="font-mono text-[10.5px] text-faint break-all">
-                      {p.email} · Linked {p.linked_at ? new Date(p.linked_at).toLocaleDateString() : '—'}
+                      {linked
+                        ? `${linked.email} · Linked ${linked.linked_at ? new Date(linked.linked_at).toLocaleDateString() : '—'}`
+                        : `Not linked · Connect ${label} for one-click sign-in`}
                     </p>
                   </div>
-                  {(pName === 'google' || pName === 'github' || pName === 'linkedin') && (
-                    <button
-                      type="button"
-                      disabled={cannotUnlink || unlinking === pName}
-                      onClick={() => handleUnlink(pName)}
-                      title={cannotUnlink ? 'Set a password before unlinking your only sign-in method' : `Unlink ${p.provider}`}
-                      className="inline-flex items-center gap-1 rounded-[6px] border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-medium text-mid hover:border-red-500/30 hover:text-red-300 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
-                    >
-                      <Unlink className="h-3 w-3" />
-                      {unlinking === pName ? 'Unlinking...' : 'Unlink'}
-                    </button>
-                  )}
                 </div>
-              );
-            })}
-          </div>
+
+                {linked ? (
+                  <button
+                    type="button"
+                    disabled={cannotUnlink || unlinking === pId}
+                    onClick={() => handleUnlink(pId)}
+                    title={cannotUnlink ? 'Set a password before unlinking your only sign-in method' : `Unlink ${label}`}
+                    className="inline-flex items-center gap-1 rounded-[6px] border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-medium text-mid hover:border-red-500/30 hover:text-red-300 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                  >
+                    <Unlink className="h-3 w-3" />
+                    {unlinking === pId ? 'Unlinking...' : 'Unlink'}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={loading || startingLink}
+                    onClick={() => openLinkPrompt(pId)}
+                    className="inline-flex items-center gap-1 rounded-[6px] border border-accent/30 bg-accent/10 px-2.5 py-1 text-[11px] font-medium text-accent hover:bg-accent/20 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                  >
+                    <Link2 className="h-3 w-3" />
+                    Link {label}
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {linkingProvider && (
+          <form onSubmit={handleStartProviderLink} className="rounded-[6px] border border-accent/25 bg-accent/5 p-4 space-y-3 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-semibold text-hi">
+                {mfaEnabled
+                  ? `Confirm your 6-digit 2FA code to link ${OAUTH_PROVIDER_META[linkingProvider].label}`
+                  : hasPassword
+                    ? `Confirm your current password to link ${OAUTH_PROVIDER_META[linkingProvider].label}`
+                    : `Verify via email code to link ${OAUTH_PROVIDER_META[linkingProvider].label}`}
+              </p>
+              {!mfaEnabled && !hasPassword && (
+                <button
+                  type="button"
+                  onClick={handleSendLinkOtp}
+                  disabled={sendingLinkOtp || startingLink}
+                  className="inline-flex items-center gap-1 font-mono text-[11px] text-accent hover:underline cursor-pointer disabled:opacity-50"
+                >
+                  <MailCheck className="h-3 w-3" />
+                  {sendingLinkOtp ? 'Sending...' : linkOtpSent ? 'Resend code' : 'Send code'}
+                </button>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <input
+                type={!mfaEnabled && hasPassword ? 'password' : 'text'}
+                inputMode={mfaEnabled || !hasPassword ? 'numeric' : undefined}
+                maxLength={mfaEnabled || !hasPassword ? 6 : 128}
+                required
+                value={linkAuthValue}
+                onChange={(e) => setLinkAuthValue(e.target.value)}
+                placeholder={
+                  mfaEnabled
+                    ? '6-digit authenticator code'
+                    : hasPassword
+                      ? 'Current account password'
+                      : '6-digit email verification code'
+                }
+                className="w-full sm:w-64 rounded-[6px] border border-[var(--hairline)] bg-bg1 px-3 py-2 font-mono text-base sm:text-xs text-hi focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/40"
+              />
+              <Button type="submit" loading={startingLink} className="text-xs">
+                Continue to {OAUTH_PROVIDER_META[linkingProvider].label}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => {
+                  setLinkingProvider(null);
+                  setLinkAuthValue('');
+                }}
+                className="text-xs"
+              >
+                Cancel
+              </Button>
+            </div>
+          </form>
         )}
       </div>
     </div>

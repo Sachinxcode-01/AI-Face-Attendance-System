@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense, useEffect, useState } from 'react';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Loader2, AlertCircle } from 'lucide-react';
@@ -14,26 +14,54 @@ function OAuthCallbackContent() {
   const provider = searchParams.get('provider') || 'SSO';
   const { loginWithToken } = useAuth();
   const [error, setError] = useState('');
+  const ranRef = useRef(false);
 
   useEffect(() => {
+    if (ranRef.current) return;
+    ranRef.current = true;
     let cancelled = false;
+
     async function finalize() {
       try {
-        const refreshed = await api.auth.refreshSession();
-        if (!refreshed?.access_token) {
+        let accessToken = '';
+        let exchangeData: {
+          role?: string;
+          full_name?: string;
+          email?: string;
+          profilePhotoUrl?: string;
+          avatar_url?: string;
+        } | null = null;
+
+        const rawHash = typeof window !== 'undefined' ? window.location.hash : '';
+        const hashParams = new URLSearchParams(rawHash.startsWith('#') ? rawHash.slice(1) : rawHash);
+        const handoff = hashParams.get('handoff');
+
+        if (handoff && typeof window !== 'undefined') {
+          window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+          const exchanged = await api.auth.exchangeOAuthHandoff(handoff);
+          accessToken = exchanged?.access_token || '';
+          exchangeData = exchanged;
+        } else {
+          const refreshed = await api.auth.refreshSession();
+          accessToken = refreshed?.access_token || '';
+        }
+
+        if (!accessToken) {
           throw new Error('Unable to establish session.');
         }
+
         // Temporarily store token so profile() attaches Bearer header
-        localStorage.setItem('sf_token', refreshed.access_token);
-        const profile = await api.auth.profile();
+        localStorage.setItem('sf_token', accessToken);
+        const profile = await api.auth.profile().catch(() => null);
         if (cancelled) return;
+
         loginWithToken({
-          access_token: refreshed.access_token,
-          role: profile?.role || 'student',
-          full_name: profile?.full_name || profile?.name,
-          email: profile?.email,
+          access_token: accessToken,
+          role: profile?.role || exchangeData?.role || 'student',
+          full_name: profile?.full_name || profile?.name || exchangeData?.full_name,
+          email: profile?.email || exchangeData?.email,
           user_id: profile?.id || profile?._id,
-          profilePhotoUrl: profile?.profilePhotoUrl || profile?.avatar_url,
+          profilePhotoUrl: profile?.profilePhotoUrl || profile?.avatar_url || exchangeData?.profilePhotoUrl || exchangeData?.avatar_url,
         });
       } catch (err: any) {
         if (!cancelled) {
@@ -41,6 +69,7 @@ function OAuthCallbackContent() {
         }
       }
     }
+
     finalize();
     return () => {
       cancelled = true;

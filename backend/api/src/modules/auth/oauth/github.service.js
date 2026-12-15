@@ -46,9 +46,19 @@ async function authenticateGithubIdentity(gh, req, res, { mode = 'api', logSecur
   if (!user) {
     const byEmailQuery = User.findOne({ email: verifiedEmail });
     const existingByEmail = typeof byEmailQuery?.select === 'function'
-      ? await byEmailQuery.select('_id').lean()
+      ? await byEmailQuery.select('_id email role account_status college_id institutions password mfa.enabled').lean()
       : await byEmailQuery;
     if (existingByEmail) {
+      if (mode === 'web') {
+        const eligibility = await loginPolicy.validateAccountEligibility(existingByEmail);
+        if (!eligibility.ok) {
+          return { ok: false, status: eligibility.status, errorCode: 'account_inactive', detail: eligibility.detail };
+        }
+        const membership = await loginPolicy.validateInstitutionMembership(existingByEmail);
+        if (!membership.ok) {
+          return { ok: false, status: membership.status, errorCode: 'institution_inactive', detail: membership.detail };
+        }
+      }
       logGithubEvent('github_oauth_link_required', req, { email: verifiedEmail });
       return {
         ok: false,
@@ -56,6 +66,15 @@ async function authenticateGithubIdentity(gh, req, res, { mode = 'api', logSecur
         errorCode: 'account_link_required',
         code: 'ACCOUNT_LINK_REQUIRED',
         detail: 'An account with this email already exists. Sign in with your existing method and link GitHub from account settings.',
+        ...(mode === 'web' ? {
+          linkPending: {
+            email: existingByEmail.email || verifiedEmail,
+            hasPassword: Boolean(existingByEmail.password),
+            mfaEnabled: Boolean(existingByEmail.mfa?.enabled),
+            providerId,
+            avatarUrl: avatarUrl || null,
+          },
+        } : {}),
       };
     }
 
@@ -144,6 +163,7 @@ async function authenticateGithubIdentity(gh, req, res, { mode = 'api', logSecur
   return {
     ok: true,
     mfaRequired: false,
+    userEmail: user.email,
     accessToken,
     refreshToken,
     body: sessionService.formatAuthResponse({ ...user, role: authoritativeRole }, accessToken, refreshToken, 'GitHub login successful', req, res),

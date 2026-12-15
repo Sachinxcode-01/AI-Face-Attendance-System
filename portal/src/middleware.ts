@@ -9,6 +9,7 @@ const PUBLIC_AUTH = [
   '/auth/verify',
   '/auth/mfa',
   '/auth/oauth/callback',
+  '/auth/link-account',
   '/auth/accept-invitation',
   '/auth/auth-error',
 ];

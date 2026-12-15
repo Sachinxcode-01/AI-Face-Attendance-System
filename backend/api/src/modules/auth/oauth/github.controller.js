@@ -3,17 +3,30 @@
 const { timingSafeEqualStr, resolveSafePortalRedirect } = require('../policies/authPolicy');
 const sessionService = require('../sessions/session.service');
 const oauthState = require('./oauth-state.service');
+const oauthLinkService = require('./oauth-link.service');
 const githubProvider = require('./github.provider');
 const githubService = require('./github.service');
 
 function initiateGithubAuth(req, res) {
-  const portalOrigin = resolveSafePortalRedirect(req.query.redirect_origin || req.headers.referer);
+  const basePortalOrigin = resolveSafePortalRedirect(req.query.redirect_origin || req.headers.referer);
+  const intentMeta = oauthLinkService.resolveLinkIntentCookieMeta(req, 'github', basePortalOrigin);
+  const portalOrigin = intentMeta.portalOrigin;
+  if (!intentMeta.ok) {
+    return res.redirect(`${portalOrigin}/auth/auth-error?error=invalid_oauth_state&provider=github`);
+  }
   if (!githubProvider.isGithubConfigured()) {
     githubService.logGithubEvent('github_oauth_unconfigured', req);
-    return res.redirect(`${portalOrigin}/auth/auth-error?error=oauth_unconfigured&provider=github`);
+    return res.redirect(
+      intentMeta.linkIntent
+        ? oauthLinkService.buildLinkIntentErrorRedirect(portalOrigin, intentMeta.linkIntent, 'oauth_unconfigured', 'github')
+        : `${portalOrigin}/auth/auth-error?error=oauth_unconfigured&provider=github`
+    );
   }
 
   const { authUrl, cookiePayload } = githubProvider.buildGithubAuthSession(req, portalOrigin);
+  if (intentMeta.linkIntent) {
+    cookiePayload.linkIntent = intentMeta.linkIntent;
+  }
   oauthState.setOAuthStateCookie(res, cookiePayload);
   githubService.logGithubEvent('github_oauth_initiated', req);
   return res.redirect(authUrl);
@@ -27,22 +40,29 @@ function createGithubCallbackHandler(logSecurityEvent, escapeHtml) {
 
     if (stateCookie && stateCookie.provider === 'github') {
       const portalOrigin = stateCookie.portalOrigin || resolveSafePortalRedirect(null);
+      const linkIntent = stateCookie.linkIntent || null;
       oauthState.clearOAuthStateCookie(res);
+
+      const failRedirect = (errCode) => res.redirect(
+        linkIntent
+          ? oauthLinkService.buildLinkIntentErrorRedirect(portalOrigin, linkIntent, errCode, 'github')
+          : `${portalOrigin}/auth/auth-error?error=${errCode}&provider=github`
+      );
 
       try {
         if (req.query.error) {
           githubService.logGithubEvent('github_oauth_cancelled', req);
-          return res.redirect(`${portalOrigin}/auth/auth-error?error=oauth_cancelled&provider=github`);
+          return failRedirect('oauth_cancelled');
         }
 
         const { code, state } = req.query;
         if (!code || !state || !timingSafeEqualStr(state, stateCookie.state)) {
           githubService.logGithubEvent('github_oauth_state_invalid', req);
-          return res.redirect(`${portalOrigin}/auth/auth-error?error=invalid_oauth_state&provider=github`);
+          return failRedirect('invalid_oauth_state');
         }
 
         if (!githubProvider.isGithubWebConfigured()) {
-          return res.redirect(`${portalOrigin}/auth/auth-error?error=oauth_unconfigured&provider=github`);
+          return failRedirect('oauth_unconfigured');
         }
 
         const gh = await githubProvider.exchangeGithubCodeForUser(
@@ -53,7 +73,23 @@ function createGithubCallbackHandler(logSecurityEvent, escapeHtml) {
         );
         if (gh.error) {
           githubService.logGithubEvent('github_oauth_exchange_failed', req, { errorCode: gh.errorCode });
-          return res.redirect(`${portalOrigin}/auth/auth-error?error=${gh.errorCode || 'oauth_failed'}&provider=github`);
+          return failRedirect(gh.errorCode || 'oauth_failed');
+        }
+
+        if (linkIntent) {
+          const linkRes = await oauthLinkService.completeAuthenticatedWebLink({
+            provider: 'github',
+            providerId: gh.providerId,
+            providerEmail: gh.email,
+            avatarUrl: gh.avatarUrl || null,
+            linkIntent,
+            req,
+            logSecurityEvent,
+          });
+          if (!linkRes.ok) {
+            return failRedirect(linkRes.errorCode || 'oauth_failed');
+          }
+          return res.redirect(oauthLinkService.buildLinkIntentSuccessRedirect(portalOrigin, linkIntent, 'github'));
         }
 
         const authResult = await githubService.authenticateGithubIdentity(gh, req, res, {
@@ -62,7 +98,14 @@ function createGithubCallbackHandler(logSecurityEvent, escapeHtml) {
         });
 
         if (!authResult.ok) {
-          return res.redirect(`${portalOrigin}/auth/auth-error?error=${authResult.errorCode || 'oauth_failed'}&provider=github`);
+          if (authResult.errorCode === 'account_link_required' && authResult.linkPending) {
+            return res.redirect(oauthLinkService.buildWebLinkRequiredRedirect({
+              portalOrigin,
+              provider: 'github',
+              linkPending: authResult.linkPending,
+            }));
+          }
+          return failRedirect(authResult.errorCode || 'oauth_failed');
         }
 
         if (authResult.mfaRequired) {
@@ -70,10 +113,15 @@ function createGithubCallbackHandler(logSecurityEvent, escapeHtml) {
         }
 
         res.cookie(sessionService.REFRESH_COOKIE_NAME, authResult.refreshToken, sessionService.refreshCookieOptions(false));
-        return res.redirect(`${portalOrigin}/auth/oauth/callback?provider=github`);
+        return res.redirect(oauthLinkService.buildWebSuccessRedirect({
+          portalOrigin,
+          accessToken: authResult.accessToken,
+          email: authResult.userEmail,
+          provider: 'github',
+        }));
       } catch (err) {
         githubService.logGithubEvent('github_oauth_callback_error', req, { message: err.message });
-        return res.redirect(`${portalOrigin}/auth/auth-error?error=oauth_failed&provider=github`);
+        return failRedirect('oauth_failed');
       }
     }
 

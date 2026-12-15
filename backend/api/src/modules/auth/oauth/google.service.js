@@ -46,9 +46,19 @@ async function authenticateGoogleIdentity(verified, req, res, { mode = 'api', lo
   if (!user) {
     const byEmailQuery = User.findOne({ email: verifiedEmail });
     const existingByEmail = typeof byEmailQuery?.select === 'function'
-      ? await byEmailQuery.select('_id').lean()
+      ? await byEmailQuery.select('_id email role account_status college_id institutions password mfa.enabled').lean()
       : await byEmailQuery;
     if (existingByEmail) {
+      if (mode === 'web') {
+        const eligibility = await loginPolicy.validateAccountEligibility(existingByEmail);
+        if (!eligibility.ok) {
+          return { ok: false, status: eligibility.status, errorCode: 'account_inactive', detail: eligibility.detail };
+        }
+        const membership = await loginPolicy.validateInstitutionMembership(existingByEmail);
+        if (!membership.ok) {
+          return { ok: false, status: membership.status, errorCode: 'institution_inactive', detail: membership.detail };
+        }
+      }
       logGoogleEvent('google_oauth_link_required', req, { email: verifiedEmail });
       return {
         ok: false,
@@ -56,6 +66,15 @@ async function authenticateGoogleIdentity(verified, req, res, { mode = 'api', lo
         errorCode: 'account_link_required',
         code: 'ACCOUNT_LINK_REQUIRED',
         detail: 'An account with this email already exists. Sign in with your existing method and link Google from account settings.',
+        ...(mode === 'web' ? {
+          linkPending: {
+            email: existingByEmail.email || verifiedEmail,
+            hasPassword: Boolean(existingByEmail.password),
+            mfaEnabled: Boolean(existingByEmail.mfa?.enabled),
+            providerId: providerSub,
+            avatarUrl: verifiedPicture || null,
+          },
+        } : {}),
       };
     }
 
@@ -145,6 +164,7 @@ async function authenticateGoogleIdentity(verified, req, res, { mode = 'api', lo
   return {
     ok: true,
     mfaRequired: false,
+    userEmail: user.email,
     accessToken,
     refreshToken,
     body: sessionService.formatAuthResponse({ ...user, role: authoritativeRole }, accessToken, refreshToken, 'Google login successful', req, res),

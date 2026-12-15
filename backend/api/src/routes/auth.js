@@ -22,6 +22,7 @@ const {
   googleController,
   githubController,
   linkedinController,
+  oauthLinkService,
   sessionService,
   otpService,
   authPolicy,
@@ -232,6 +233,20 @@ router.post('/github', limitLoginPassword, validate(githubLoginSchema), githubCo
 router.get('/linkedin', linkedinController.initiateLinkedinAuth);
 router.get('/linkedin/callback', linkedinController.createLinkedinCallbackHandler(logSecurityEvent));
 router.post('/linkedin', limitLoginPassword, validate(linkedinLoginSchema), linkedinController.createLinkedinTokenLoginHandler(logSecurityEvent));
+
+// ─── Single-Use Web OAuth Handoff Exchange ────────────────────────
+router.post('/oauth/exchange', limitOtpVerify, async (req, res) => {
+  try {
+    const handoffToken = typeof req.body?.handoff_token === 'string' ? req.body.handoff_token.trim() : '';
+    if (!handoffToken) {
+      return res.status(400).json({ detail: 'handoff_token is required.' });
+    }
+    const result = await oauthLinkService.exchangeOAuthHandoff({ handoffToken, req, res });
+    return res.status(result.status).json(result.body);
+  } catch (error) {
+    reportInternalError(res, error, 'Auth');
+  }
+});
 
 // ─── POST /auth/forgot-password ──────────────────────────────────
 router.post('/forgot-password', limitForgotPassword, validate(forgotPasswordSchema), forgotPasswordController.handleForgotPassword);
@@ -1202,6 +1217,67 @@ router.get('/providers', authenticate, async (req, res) => {
   }
 });
 
+router.post('/providers/complete-link', limitLoginPassword, async (req, res) => {
+  try {
+    const { link_token, current_password, otp_code, mfa_code } = req.body || {};
+    if (!link_token || typeof link_token !== 'string') {
+      return res.status(400).json({ detail: 'link_token is required.' });
+    }
+    const result = await oauthLinkService.completeLinkAndSignIn({
+      link_token: link_token.trim(),
+      current_password: typeof current_password === 'string' ? current_password : '',
+      otp_code: typeof otp_code === 'string' ? otp_code.trim() : '',
+      mfa_code: typeof mfa_code === 'string' ? mfa_code.trim() : '',
+      req,
+      res,
+      logSecurityEvent,
+    });
+    return res.status(result.status).json(result.body);
+  } catch (error) {
+    reportInternalError(res, error, 'Auth');
+  }
+});
+
+router.post('/providers/:provider/link/init', authenticate, limitOtpVerify, async (req, res) => {
+  try {
+    const provider = String(req.params.provider || '').toLowerCase();
+    if (!oauthLinkService.isSupportedProvider(provider)) {
+      return res.status(400).json({ detail: 'Unsupported provider.' });
+    }
+    const configured =
+      (provider === 'google' && googleProvider.isGoogleWebConfigured()) ||
+      (provider === 'github' && githubProvider.isGithubWebConfigured()) ||
+      (provider === 'linkedin' && linkedinProvider.isLinkedinWebConfigured());
+    if (!configured) {
+      return res.status(503).json({ detail: `${oauthLinkService.PROVIDER_LABELS[provider]} OAuth is not configured on the server.` });
+    }
+
+    const user = await User.findOne({ email: req.userEmail });
+    if (!user) return res.status(404).json({ detail: 'User not found' });
+
+    const { current_password, mfa_code, otp_code, return_to, redirect_origin } = req.body || {};
+    const reauthenticated = await oauthLinkService.reauthenticateForLink(user, {
+      current_password,
+      mfa_code,
+      otp_code,
+    });
+    if (!reauthenticated) {
+      return res.status(401).json({ detail: 'Reauthentication required before linking an external provider.' });
+    }
+
+    const portalOrigin = resolveSafePortalRedirect(redirect_origin || req.headers.origin || req.headers.referer);
+    const linkIntent = oauthLinkService.createLinkIntentToken({
+      user,
+      provider,
+      returnTo: return_to,
+      portalOrigin,
+    });
+    return res.json({ success: true, link_intent: linkIntent });
+  } catch (error) {
+    reportInternalError(res, error, 'Auth');
+  }
+});
+
 router.post('/providers/:provider/link', authenticate, async (req, res) => {
   try {
     const provider = String(req.params.provider || '').toLowerCase();
@@ -1211,15 +1287,13 @@ router.post('/providers/:provider/link', authenticate, async (req, res) => {
     const user = await User.findOne({ email: req.userEmail });
     if (!user) return res.status(404).json({ detail: 'User not found' });
 
-    // Require reauthentication (current password or active MFA code) before linking a new provider
-    const { current_password, mfa_code, idToken, code } = req.body || {};
-    let reauthenticated = false;
-    if (user.mfa?.enabled && mfa_code && user.mfa?.totp_secret_encrypted) {
-      const secret = TotpService.decryptSecret(user.mfa.totp_secret_encrypted);
-      reauthenticated = TotpService.verifyTotp(secret, mfa_code);
-    } else if (!user.mfa?.enabled && current_password && user.password) {
-      reauthenticated = await AuthService.verifyPassword(current_password, user.password);
-    }
+    // Require reauthentication (current password, active MFA code, or email OTP for passwordless accounts) before linking a new provider
+    const { current_password, mfa_code, otp_code, idToken, code } = req.body || {};
+    const reauthenticated = await oauthLinkService.reauthenticateForLink(user, {
+      current_password,
+      mfa_code,
+      otp_code,
+    });
     if (!reauthenticated) {
       return res.status(401).json({ detail: 'Reauthentication required before linking an external provider.' });
     }
