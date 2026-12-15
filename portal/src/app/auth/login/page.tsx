@@ -13,6 +13,7 @@ import type { UserRole } from '@/lib/types';
 
 type TurnstileWidgetId = string;
 type TurnstileApi = {
+  ready?: (cb: () => void) => void;
   render: (
     container: HTMLElement,
     options: {
@@ -31,6 +32,7 @@ type TurnstileApi = {
 declare global {
   interface Window {
     turnstile?: TurnstileApi;
+    __sfTurnstileOnLoad?: () => void;
   }
 }
 
@@ -91,10 +93,14 @@ function GitHubBrandIcon() {
   );
 }
 
-function AppleBrandIcon() {
+function LinkedInBrandIcon() {
   return (
-    <svg className="h-4 w-4 shrink-0 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43Zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.955 4.45Z" />
+    <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+      <rect width="24" height="24" rx="4" fill="#0A66C2" />
+      <path
+        fill="#FFFFFF"
+        d="M7.5 19H4.7V9.9h2.8V19ZM6.1 8.7c-.9 0-1.6-.7-1.6-1.6s.7-1.6 1.6-1.6 1.6.7 1.6 1.6-.7 1.6-1.6 1.6Zm13.2 10.3h-2.8v-4.4c0-1.1 0-2.4-1.5-2.4s-1.7 1.1-1.7 2.3V19h-2.8V9.9h2.7v1.2h.1c.4-.7 1.3-1.5 2.7-1.5 2.9 0 3.4 1.9 3.4 4.4V19Z"
+      />
     </svg>
   );
 }
@@ -103,7 +109,7 @@ const PROVIDERS = [
   { id: 'google', label: 'Google', Icon: GoogleBrandIcon, supported: true },
   { id: 'microsoft', label: 'Microsoft', Icon: MicrosoftBrandIcon, supported: false },
   { id: 'github', label: 'GitHub', Icon: GitHubBrandIcon, supported: true },
-  { id: 'apple', label: 'Apple', Icon: AppleBrandIcon, supported: false },
+  { id: 'linkedin', label: 'LinkedIn', Icon: LinkedInBrandIcon, supported: true },
 ] as const;
 
 function LoginForm() {
@@ -121,30 +127,50 @@ function LoginForm() {
   const [busy, setBusy] = useState(false);
   const [succeeded, setSucceeded] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileRendered, setTurnstileRendered] = useState(false);
   const [turnstileError, setTurnstileError] = useState(false);
+  const [turnstileRetryCount, setTurnstileRetryCount] = useState(0);
   const turnstileContainerRef = useRef<HTMLDivElement | null>(null);
   const turnstileWidgetIdRef = useRef<TurnstileWidgetId | null>(null);
 
   const renderTurnstile = useCallback(() => {
-    if (!turnstileContainerRef.current || turnstileWidgetIdRef.current !== null) return;
-    if (typeof window === 'undefined' || !window.turnstile || !TURNSTILE_SITEKEY) return;
-    setTurnstileError(false);
-    turnstileWidgetIdRef.current = window.turnstile.render(turnstileContainerRef.current, {
-      sitekey: TURNSTILE_SITEKEY,
-      action: 'login',
-      theme: 'dark',
-      callback: (token: string) => {
-        setTurnstileToken(token);
+    if (!turnstileContainerRef.current || turnstileWidgetIdRef.current !== null) return false;
+    if (typeof window === 'undefined' || typeof window.turnstile?.render !== 'function' || !TURNSTILE_SITEKEY) {
+      return false;
+    }
+
+    const mountWidget = () => {
+      if (!turnstileContainerRef.current || turnstileWidgetIdRef.current !== null || !window.turnstile) return;
+      try {
         setTurnstileError(false);
-      },
-      'expired-callback': () => {
-        setTurnstileToken('');
-      },
-      'error-callback': () => {
-        setTurnstileToken('');
+        turnstileWidgetIdRef.current = window.turnstile.render(turnstileContainerRef.current, {
+          sitekey: TURNSTILE_SITEKEY,
+          action: 'login',
+          theme: 'dark',
+          callback: (token: string) => {
+            setTurnstileToken(token);
+            setTurnstileError(false);
+          },
+          'expired-callback': () => {
+            setTurnstileToken('');
+          },
+          'error-callback': () => {
+            setTurnstileToken('');
+            setTurnstileError(true);
+          },
+        });
+        setTurnstileRendered(true);
+      } catch {
         setTurnstileError(true);
-      },
-    });
+      }
+    };
+
+    if (typeof window.turnstile.ready === 'function') {
+      window.turnstile.ready(mountWidget);
+    } else {
+      mountWidget();
+    }
+    return true;
   }, []);
 
   const resetTurnstile = useCallback(() => {
@@ -154,44 +180,111 @@ function LoginForm() {
     }
   }, []);
 
+  const retryTurnstile = useCallback(() => {
+    if (typeof window !== 'undefined') {
+      if (window.turnstile?.remove && turnstileWidgetIdRef.current !== null) {
+        try {
+          window.turnstile.remove(turnstileWidgetIdRef.current);
+        } catch {
+          // ignore
+        }
+        turnstileWidgetIdRef.current = null;
+      }
+      document
+        .querySelectorAll('script[src^="https://challenges.cloudflare.com/turnstile/v0/api.js"]')
+        .forEach((el) => el.remove());
+    }
+    setTurnstileToken('');
+    setTurnstileRendered(false);
+    setTurnstileError(false);
+    setTurnstileRetryCount((c) => c + 1);
+  }, []);
+
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
-    const SCRIPT_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-    if (window.turnstile) {
-      renderTurnstile();
-    } else {
-      let script = document.querySelector<HTMLScriptElement>(`script[src="${SCRIPT_SRC}"]`);
-      const onLoad = () => renderTurnstile();
-      const onError = () => setTurnstileError(true);
+    const SCRIPT_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__sfTurnstileOnLoad';
+    let cancelled = false;
+
+    const tryRender = () => {
+      if (cancelled) return false;
+      return renderTurnstile();
+    };
+
+    window.__sfTurnstileOnLoad = () => {
+      tryRender();
+    };
+
+    let pollTimer: number | undefined;
+    let timeoutTimer: number | undefined;
+
+    if (!tryRender()) {
+      let script = document.querySelector<HTMLScriptElement>(
+        'script[src^="https://challenges.cloudflare.com/turnstile/v0/api.js"]'
+      );
+      const onLoad = () => {
+        tryRender();
+      };
+      const onError = () => {
+        if (!cancelled) setTurnstileError(true);
+      };
 
       if (!script) {
         script = document.createElement('script');
         script.src = SCRIPT_SRC;
         script.async = true;
         script.defer = true;
+        script.addEventListener('load', onLoad);
+        script.addEventListener('error', onError);
         document.head.appendChild(script);
+      } else {
+        script.addEventListener('load', onLoad);
+        script.addEventListener('error', onError);
       }
-      script.addEventListener('load', onLoad);
-      script.addEventListener('error', onError);
+
+      pollTimer = window.setInterval(() => {
+        if (tryRender() || turnstileWidgetIdRef.current !== null) {
+          window.clearInterval(pollTimer);
+        }
+      }, 150);
+
+      timeoutTimer = window.setTimeout(() => {
+        if (!cancelled && turnstileWidgetIdRef.current === null) {
+          setTurnstileError(true);
+        }
+      }, 10000);
 
       return () => {
+        cancelled = true;
+        window.clearInterval(pollTimer);
+        window.clearTimeout(timeoutTimer);
         script?.removeEventListener('load', onLoad);
         script?.removeEventListener('error', onError);
         if (window.turnstile?.remove && turnstileWidgetIdRef.current !== null) {
-          window.turnstile.remove(turnstileWidgetIdRef.current);
+          try {
+            window.turnstile.remove(turnstileWidgetIdRef.current);
+          } catch {
+            // ignore
+          }
           turnstileWidgetIdRef.current = null;
         }
+        setTurnstileRendered(false);
       };
     }
 
     return () => {
+      cancelled = true;
       if (window.turnstile?.remove && turnstileWidgetIdRef.current !== null) {
-        window.turnstile.remove(turnstileWidgetIdRef.current);
+        try {
+          window.turnstile.remove(turnstileWidgetIdRef.current);
+        } catch {
+          // ignore
+        }
         turnstileWidgetIdRef.current = null;
       }
+      setTurnstileRendered(false);
     };
-  }, [renderTurnstile]);
+  }, [renderTurnstile, turnstileRetryCount]);
 
   useEffect(() => {
     try {
@@ -315,7 +408,7 @@ function LoginForm() {
     if (busy || succeeded) return;
     setError('');
     if (!provider.supported) {
-      setNotice(`${provider.label} SSO requires enterprise tenant configuration. Use Google, GitHub, or campus email.`);
+      setNotice(`${provider.label} SSO requires enterprise tenant configuration. Use Google, GitHub, LinkedIn, or campus email.`);
       return;
     }
     setNotice('');
@@ -373,12 +466,26 @@ function LoginForm() {
           </Link>
         </div>
 
-        <div className="flex flex-col items-center justify-center rounded-xl border border-[var(--hairline)] bg-surface/60 px-2 py-2">
-          <div ref={turnstileContainerRef} className="min-h-[65px] flex items-center justify-center" />
-          {turnstileError && (
-            <p className="mt-1 font-mono text-[11px] text-red-400">
-              Security widget failed to load. Disable blockers and refresh.
+        <div className="flex flex-col items-center justify-center rounded-xl border border-[var(--hairline)] bg-surface/60 px-2 py-2.5">
+          {!turnstileRendered && !turnstileError && (
+            <p className="mb-1.5 font-mono text-[11px] text-mid">
+              Loading Cloudflare security check...
             </p>
+          )}
+          <div ref={turnstileContainerRef} className="min-h-[65px] min-w-[300px]" />
+          {turnstileError && (
+            <div className="mt-1.5 flex flex-wrap items-center justify-center gap-2 text-center">
+              <p className="font-mono text-[11px] text-red-400">
+                Security widget failed to load. Disable ad/script blockers and retry.
+              </p>
+              <button
+                type="button"
+                onClick={retryTurnstile}
+                className="rounded-md border border-white/15 bg-white/[0.06] px-2 py-0.5 font-mono text-[10.5px] text-hi hover:bg-white/10 transition-colors cursor-pointer"
+              >
+                Retry
+              </button>
+            </div>
           )}
         </div>
 
