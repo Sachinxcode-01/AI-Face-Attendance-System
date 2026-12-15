@@ -67,7 +67,7 @@ export function StudentAcademicHistoryView() {
     <DashboardLayout>
       <MotionPage>
         <PageHeader
-          kicker="Academics · Records"
+          kicker="Academics Â· Records"
           title="Academic History"
           subtitle="Read-only historical record of term enrolments, section assignments, semester promotions, and attendance summaries."
           actions={
@@ -109,9 +109,9 @@ export function StudentAcademicHistoryView() {
                 right={<Badge tone="neutral"><Lock className="h-3 w-3 mr-1" /> Read-only</Badge>}
               />
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 text-xs">
-                <div><span className="text-faint block font-mono text-[10px] uppercase">Programme</span><span className="font-semibold text-hi">{data.student?.programme || '—'}</span></div>
-                <div><span className="text-faint block font-mono text-[10px] uppercase">Department</span><span className="font-semibold text-hi">{data.student?.department || '—'}</span></div>
-                <div><span className="text-faint block font-mono text-[10px] uppercase">Current Term</span><span className="font-semibold text-hi">{data.student?.current_semester || '—'}</span></div>
+                <div><span className="text-faint block font-mono text-[10px] uppercase">Programme</span><span className="font-semibold text-hi">{data.student?.programme || 'â€”'}</span></div>
+                <div><span className="text-faint block font-mono text-[10px] uppercase">Department</span><span className="font-semibold text-hi">{data.student?.department || 'â€”'}</span></div>
+                <div><span className="text-faint block font-mono text-[10px] uppercase">Current Term</span><span className="font-semibold text-hi">{data.student?.current_semester || 'â€”'}</span></div>
                 <div><span className="text-faint block font-mono text-[10px] uppercase">Completion</span><span className="font-semibold text-hi">{data.completion?.status || 'In Progress'}</span></div>
               </div>
             </Card>
@@ -123,12 +123,12 @@ export function StudentAcademicHistoryView() {
               ) : (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {semSummaries.map((s) => (
-                    <div key={s.semester} className="rounded-xl border border-edge bg-surface/50 p-4">
+                    <div key={s.semester} className="rounded-[6px] border border-edge bg-surface/50 p-4">
                       <div className="flex items-center justify-between">
                         <span className="font-display text-sm font-semibold text-hi">{s.semester}</span>
                         <Badge tone={s.percentage >= 75 ? 'success' : 'warning'}>{s.percentage}%</Badge>
                       </div>
-                      <p className="mt-2 font-mono text-xs text-mid">{s.attended}/{s.conducted} classes attended · {s.excused} excused</p>
+                      <p className="mt-2 font-mono text-xs text-mid">{s.attended}/{s.conducted} classes attended Â· {s.excused} excused</p>
                     </div>
                   ))}
                 </div>
@@ -147,9 +147,9 @@ export function StudentAcademicHistoryView() {
                 ) : (
                   <div className="space-y-3">
                     {filteredEnrolments.map((enr) => (
-                      <div key={enr.id} className="rounded-xl border border-edge bg-surface/50 p-4">
+                      <div key={enr.id} className="rounded-[6px] border border-edge bg-surface/50 p-4">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-display text-sm font-semibold text-hi">Semester {enr.semester_number} · {enr.academic_year}</span>
+                          <span className="font-display text-sm font-semibold text-hi">Semester {enr.semester_number} Â· {enr.academic_year}</span>
                           <Badge tone={enr.status === 'active' ? 'success' : 'neutral'}>{enr.status}</Badge>
                         </div>
                         {enr.subjects?.length > 0 && (
@@ -175,7 +175,7 @@ export function StudentAcademicHistoryView() {
                   ) : (
                     <>
                       {sectionHistory.map((sa) => (
-                        <div key={sa.id} className="rounded-xl border border-edge bg-surface/40 p-3 text-xs">
+                        <div key={sa.id} className="rounded-[6px] border border-edge bg-surface/40 p-3 text-xs">
                           <div className="flex justify-between">
                             <span className="font-semibold text-hi">Section {sa.section_name}</span>
                             <Badge tone="neutral">{sa.status}</Badge>
@@ -184,9 +184,9 @@ export function StudentAcademicHistoryView() {
                         </div>
                       ))}
                       {progressions.map((pr) => (
-                        <div key={pr.id} className="rounded-xl border border-edge bg-surface/40 p-3 text-xs">
+                        <div key={pr.id} className="rounded-[6px] border border-edge bg-surface/40 p-3 text-xs">
                           <div className="flex justify-between">
-                            <span className="font-semibold text-hi">Promoted: Sem {pr.from_semester} → Sem {pr.to_semester}</span>
+                            <span className="font-semibold text-hi">Promoted: Sem {pr.from_semester} â†’ Sem {pr.to_semester}</span>
                             <Badge tone="info">{pr.status}</Badge>
                           </div>
                           <p className="text-faint font-mono text-[10.5px] mt-0.5">{pr.target_academic_year}</p>

@@ -46,7 +46,7 @@ export function Navbar({ currentRole = 'student' }: NavbarProps) {
         {/* Brand Logo */}
         <div className="flex items-center gap-4 lg:gap-6 min-w-0">
           <Link href={roleNavItems[0]?.href || '/'} className="group flex items-center gap-2.5 shrink-0">
-            <div className="relative flex h-8 w-8 items-center justify-center rounded-full bg-accent text-[#050507] shadow-lg shadow-accent/20 transition-transform duration-200 group-hover:scale-105">
+            <div className="relative flex h-8 w-8 items-center justify-center rounded-[8px] bg-accent text-[#050507] shadow-[0_1px_2px_rgba(0,0,0,0.2)] transition-transform duration-200 group-hover:scale-105">
               <ScanFace className="h-4 w-4" strokeWidth={2.4} />
               <span className="absolute -top-0.5 -right-0.5 flex h-2.5 w-2.5">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
@@ -60,12 +60,12 @@ export function Navbar({ currentRole = 'student' }: NavbarProps) {
           </Link>
 
           {/* Role Navigation Pills */}
-          <nav className="hidden md:flex items-center gap-1 rounded-full bg-white/[0.03] p-1 border border-white/5" aria-label="Portal Navigation">
+          <nav className="hidden md:flex items-center gap-1 rounded-[8px] bg-white/[0.03] p-1 border border-white/[0.08]" aria-label="Portal Navigation">
             {roleNavItems.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`whitespace-nowrap px-3.5 py-1.5 text-xs font-semibold rounded-full transition-all ${item.active
+                className={`whitespace-nowrap px-3.5 py-1.5 text-xs font-semibold rounded-[6px] transition-all ${item.active
                     ? 'bg-white text-[#050507] font-bold shadow-sm'
                     : 'text-mid hover:text-white hover:bg-white/5'
                   }`}
@@ -86,7 +86,7 @@ export function Navbar({ currentRole = 'student' }: NavbarProps) {
           </div>
 
           {/* User Profile Pill */}
-          <div className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] pl-2 pr-2.5 sm:pr-3 py-1">
+          <div className="flex items-center gap-2 rounded-[8px] border border-white/10 bg-white/[0.03] pl-2 pr-2.5 sm:pr-3 py-1">
             <Avatar src={profile.avatar} name={profile.name} size="sm" />
             <div className="hidden lg:block text-left text-xs leading-none max-w-[140px]">
               <p className="font-semibold text-white truncate">{profile.name}</p>
@@ -97,7 +97,7 @@ export function Navbar({ currentRole = 'student' }: NavbarProps) {
               onClick={logout}
               title="Sign Out"
               aria-label="Sign Out"
-              className="ml-0.5 text-faint hover:text-red-400 transition-colors p-1 rounded-full"
+              className="ml-0.5 text-faint hover:text-red-400 transition-colors p-1 rounded-[6px]"
             >
               <LogOut className="h-4 w-4" />
           </button>
@@ -114,7 +114,7 @@ export function Navbar({ currentRole = 'student' }: NavbarProps) {
             <Link
               key={item.href}
               href={item.href}
-              className={`whitespace-nowrap shrink-0 px-3 py-1 text-xs font-medium rounded-full ${item.active ? 'bg-white text-[#050507] font-bold' : 'text-mid bg-white/5'
+              className={`whitespace-nowrap shrink-0 px-3 py-1 text-xs font-medium rounded-[6px] ${item.active ? 'bg-white text-[#050507] font-bold' : 'text-mid bg-white/5'
                 }`}
             >
               {item.label}

@@ -27,7 +27,7 @@ export function UserDetailsModal({
       {loading && <p className="py-6 text-center text-xs text-faint">Loading authoritative user profile...</p>}
       {!loading && u && (
         <div className="space-y-4 text-xs">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-white/10 bg-white/[0.03] p-3">
             <div className="flex items-center gap-3 min-w-0">
               {u.profilePhotoUrl ? (
                 <img src={u.profilePhotoUrl} alt={u.full_name} className="h-10 w-10 rounded-full object-cover border border-white/15" />
@@ -54,7 +54,7 @@ export function UserDetailsModal({
                 key={t}
                 type="button"
                 onClick={() => setTab(t)}
-                className={`rounded-lg px-3 py-1.5 font-medium capitalize transition ${
+                className={`rounded-[6px] px-3 py-1.5 font-medium capitalize transition ${
                   tab === t ? 'bg-accent/20 text-accent border border-accent/30' : 'text-faint hover:text-white'
                 }`}
               >
@@ -66,29 +66,29 @@ export function UserDetailsModal({
           {tab === 'overview' && (
             <div className="space-y-3">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3 space-y-1">
+                <div className="rounded-[6px] border border-white/10 bg-white/[0.02] p-3 space-y-1">
                   <p className="font-semibold text-white">General Identity</p>
-                  <p className="text-faint">ID / USN: <span className="text-mid font-mono">{u.student_id || u.employee_id || '—'}</span></p>
-                  <p className="text-faint">Phone: <span className="text-mid">{u.phone || '—'}</span></p>
+                  <p className="text-faint">ID / USN: <span className="text-mid font-mono">{u.student_id || u.employee_id || 'â€”'}</span></p>
+                  <p className="text-faint">Phone: <span className="text-mid">{u.phone || 'â€”'}</span></p>
                   <p className="text-faint">Campus: <span className="text-mid">{u.campus || 'Main Campus'}</span></p>
-                  <p className="text-faint">Created: <span className="text-mid">{u.created_at ? new Date(u.created_at).toLocaleDateString() : '—'}</span></p>
+                  <p className="text-faint">Created: <span className="text-mid">{u.created_at ? new Date(u.created_at).toLocaleDateString() : 'â€”'}</span></p>
                   <p className="text-faint">Last Login: <span className="text-mid">{u.last_login_at ? new Date(u.last_login_at).toLocaleString() : 'Never'}</span></p>
                 </div>
-                <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3 space-y-1">
+                <div className="rounded-[6px] border border-white/10 bg-white/[0.02] p-3 space-y-1">
                   <p className="font-semibold text-white">Academic &amp; Scope</p>
-                  <p className="text-faint">Department: <span className="text-mid">{u.department || '—'}</span></p>
-                  <p className="text-faint">Course / Year: <span className="text-mid">{u.course || '—'} ({u.academic_year || '—'})</span></p>
-                  <p className="text-faint">Sem / Sec: <span className="text-mid">{u.semester || '—'} / {u.section || '—'}</span></p>
+                  <p className="text-faint">Department: <span className="text-mid">{u.department || 'â€”'}</span></p>
+                  <p className="text-faint">Course / Year: <span className="text-mid">{u.course || 'â€”'} ({u.academic_year || 'â€”'})</span></p>
+                  <p className="text-faint">Sem / Sec: <span className="text-mid">{u.semester || 'â€”'} / {u.section || 'â€”'}</span></p>
                   <p className="text-faint">Custom Role / Scope: <span className="text-mid">{u.custom_role || 'None'} {u.department_scope ? `(${u.department_scope})` : ''}</span></p>
-                  <p className="text-faint">Email Verified: <span className="text-mid">{u.email_verified ? 'Yes' : 'No'} • Invite: {u.invitation_status}</span></p>
+                  <p className="text-faint">Email Verified: <span className="text-mid">{u.email_verified ? 'Yes' : 'No'} â€¢ Invite: {u.invitation_status}</span></p>
                 </div>
               </div>
 
               {detail.attendance_summary && (
-                <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
+                <div className="rounded-[6px] border border-white/10 bg-white/[0.02] p-3">
                   <span className="font-semibold text-white">Attendance Standing: </span>
                   <span className="font-mono text-accent">{detail.attendance_summary.overall_attendance}%</span>
-                  <span className="text-faint"> ({detail.attendance_summary.total_present}/{detail.attendance_summary.total_conducted} classes • {detail.attendance_summary.standing})</span>
+                  <span className="text-faint"> ({detail.attendance_summary.total_present}/{detail.attendance_summary.total_conducted} classes â€¢ {detail.attendance_summary.standing})</span>
                 </div>
               )}
 
@@ -107,9 +107,9 @@ export function UserDetailsModal({
 
           {tab === 'security' && (
             <div className="space-y-3">
-              <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
+              <div className="rounded-[6px] border border-white/10 bg-white/[0.02] p-3">
                 <p className="font-semibold text-white mb-1">Authentication Methods &amp; Effective Permissions</p>
-                <p className="text-faint mb-2">Providers: {(u.auth_methods || []).join(', ') || 'password'} • MFA: {u.mfa_enabled ? 'Enrolled' : 'Not Enrolled'}</p>
+                <p className="text-faint mb-2">Providers: {(u.auth_methods || []).join(', ') || 'password'} â€¢ MFA: {u.mfa_enabled ? 'Enrolled' : 'Not Enrolled'}</p>
                 <div className="flex flex-wrap gap-1">
                   {(u.effective_permissions || []).map((p: string) => (
                     <span key={p} className="rounded bg-white/5 px-2 py-0.5 font-mono text-[10px] text-mid">{p}</span>
@@ -117,7 +117,7 @@ export function UserDetailsModal({
                 </div>
               </div>
 
-              <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3 space-y-2">
+              <div className="rounded-[6px] border border-white/10 bg-white/[0.02] p-3 space-y-2">
                 <div className="flex items-center justify-between">
                   <p className="font-semibold text-white">Active Institutional Sessions ({(detail.active_sessions || []).length})</p>
                   {(detail.active_sessions || []).length > 0 && (
@@ -131,10 +131,10 @@ export function UserDetailsModal({
                 ) : (
                   <div className="space-y-1.5 max-h-40 overflow-y-auto">
                     {detail.active_sessions.map((s: any) => (
-                      <div key={s.id} className="flex items-center justify-between gap-2 rounded-lg border border-white/5 bg-[#08080c] px-2.5 py-2">
+                      <div key={s.id} className="flex items-center justify-between gap-2 rounded-[6px] border border-white/5 bg-[#08080c] px-2.5 py-2">
                         <div className="min-w-0">
                           <p className="truncate text-white">{s.device}</p>
-                          <p className="text-[10px] text-faint">{s.auth_method} • Last active {s.lastActive ? new Date(s.lastActive).toLocaleString() : '—'}</p>
+                          <p className="text-[10px] text-faint">{s.auth_method} â€¢ Last active {s.lastActive ? new Date(s.lastActive).toLocaleString() : 'â€”'}</p>
                         </div>
                         <Button variant="ghost" onClick={() => onRevokeSession(u.id, s.id)}>Revoke</Button>
                       </div>
@@ -147,14 +147,14 @@ export function UserDetailsModal({
 
           {tab === 'activity' && (
             <div className="space-y-2 max-h-64 overflow-y-auto">
-              <p className="text-faint">Guardian Links: {(detail.guardian_links || []).length} • Leaves: {(detail.leaves || []).length} • Disputes: {(detail.disputes || []).length}</p>
+              <p className="text-faint">Guardian Links: {(detail.guardian_links || []).length} â€¢ Leaves: {(detail.leaves || []).length} â€¢ Disputes: {(detail.disputes || []).length}</p>
               {(detail.audit_events || []).map((ev: any) => (
-                <div key={ev.id} className="flex items-center justify-between rounded-lg border border-white/5 bg-[#08080c] px-3 py-2">
+                <div key={ev.id} className="flex items-center justify-between rounded-[6px] border border-white/5 bg-[#08080c] px-3 py-2">
                   <div>
                     <span className="font-mono text-accent">{ev.action}</span>
                     <span className="ml-2 text-faint">by {ev.actor_email || 'system'}</span>
                   </div>
-                  <span className="text-[10px] text-faint">{ev.created_at ? new Date(ev.created_at).toLocaleString() : '—'}</span>
+                  <span className="text-[10px] text-faint">{ev.created_at ? new Date(ev.created_at).toLocaleString() : 'â€”'}</span>
                 </div>
               ))}
               {(detail.audit_events || []).length === 0 && <p className="text-faint">No recorded audit events for this user.</p>}

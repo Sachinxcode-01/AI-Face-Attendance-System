@@ -62,10 +62,10 @@ export function SlotsConflictsVersionsPanel({ hierarchy, onNotice, onError, onRe
         <Card className="p-4 space-y-2.5">
           <h3 className="text-sm font-semibold text-white">Institutional Time Slots ({slots.length})</h3>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <input placeholder="Slot Name *" value={slotForm.name} onChange={(e) => setSlotForm({ ...slotForm, name: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-2.5 py-1.5 text-white" />
-            <input placeholder="09:00" value={slotForm.start_time} onChange={(e) => setSlotForm({ ...slotForm, start_time: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-2.5 py-1.5 text-white" />
-            <input placeholder="10:00" value={slotForm.end_time} onChange={(e) => setSlotForm({ ...slotForm, end_time: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-2.5 py-1.5 text-white" />
-            <select value={slotForm.category} onChange={(e) => setSlotForm({ ...slotForm, category: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-2 py-1.5 text-white">
+            <input placeholder="Slot Name *" value={slotForm.name} onChange={(e) => setSlotForm({ ...slotForm, name: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-2.5 py-1.5 text-white" />
+            <input placeholder="09:00" value={slotForm.start_time} onChange={(e) => setSlotForm({ ...slotForm, start_time: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-2.5 py-1.5 text-white" />
+            <input placeholder="10:00" value={slotForm.end_time} onChange={(e) => setSlotForm({ ...slotForm, end_time: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-2.5 py-1.5 text-white" />
+            <select value={slotForm.category} onChange={(e) => setSlotForm({ ...slotForm, category: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-2 py-1.5 text-white">
               <option value="lecture">Lecture</option>
               <option value="laboratory">Laboratory</option>
               <option value="practical">Practical</option>
@@ -84,8 +84,8 @@ export function SlotsConflictsVersionsPanel({ hierarchy, onNotice, onError, onRe
           }}><Plus className="h-3.5 w-3.5" /> Add Period</Button>
           <div className="max-h-40 space-y-1 overflow-y-auto pt-1">
             {slots.map((s) => (
-              <div key={s.id} className="flex items-center justify-between rounded-lg border border-white/10 bg-[#08080c] px-2.5 py-1.5">
-                <span className="text-white">{s.name} ({s.start_time}-{s.end_time}) • {s.category}</span>
+              <div key={s.id} className="flex items-center justify-between rounded-[6px] border border-white/10 bg-[#08080c] px-2.5 py-1.5">
+                <span className="text-white">{s.name} ({s.start_time}-{s.end_time}) â€¢ {s.category}</span>
                 <div className="flex gap-1">
                   <Badge tone={s.status === 'active' ? 'success' : 'warning'}>{s.status}</Badge>
                   <button type="button" onClick={async () => { await timetableApi.slots.action(s.id, s.status === 'active' ? 'deactivate' : 'activate'); load(); }} className="text-faint hover:text-white px-1">Toggle</button>
@@ -106,7 +106,7 @@ export function SlotsConflictsVersionsPanel({ hierarchy, onNotice, onError, onRe
               <p className="text-emerald-300">Zero hard scheduling conflicts detected across active versions.</p>
             ) : (
               conflicts.slice(0, 25).map((c) => (
-                <div key={c.id} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2">
+                <div key={c.id} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2">
                   <Badge tone={c.severity === 'high' ? 'danger' : 'warning'}>{c.category}</Badge>
                   <p className="mt-1 text-white">{c.detail}</p>
                 </div>
@@ -121,21 +121,21 @@ export function SlotsConflictsVersionsPanel({ hierarchy, onNotice, onError, onRe
         <Card className="p-4 space-y-2.5">
           <h3 className="text-sm font-semibold text-white">Timetable Versions &amp; Comparison ({versions.length})</h3>
           <div className="grid grid-cols-2 gap-2">
-            <select value={compareA} onChange={(e) => setCompareA(e.target.value)} className="rounded-xl border border-white/10 bg-[#08080c] px-2.5 py-2 text-white">
+            <select value={compareA} onChange={(e) => setCompareA(e.target.value)} className="rounded-[6px] border border-white/10 bg-[#08080c] px-2.5 py-2 text-white">
               <option value="">Base Version...</option>
-              {versions.map((v) => <option key={v.id} value={v.id}>v{v.version_number} — {v.name} ({v.status})</option>)}
+              {versions.map((v) => <option key={v.id} value={v.id}>v{v.version_number} â€” {v.name} ({v.status})</option>)}
             </select>
-            <select value={compareB} onChange={(e) => setCompareB(e.target.value)} className="rounded-xl border border-white/10 bg-[#08080c] px-2.5 py-2 text-white">
+            <select value={compareB} onChange={(e) => setCompareB(e.target.value)} className="rounded-[6px] border border-white/10 bg-[#08080c] px-2.5 py-2 text-white">
               <option value="">Target Version...</option>
-              {versions.map((v) => <option key={v.id} value={v.id}>v{v.version_number} — {v.name} ({v.status})</option>)}
+              {versions.map((v) => <option key={v.id} value={v.id}>v{v.version_number} â€” {v.name} ({v.status})</option>)}
             </select>
           </div>
           <Button variant="secondary" disabled={!compareA || !compareB} onClick={async () => {
             setDiffResult(await timetableApi.versions.compare(compareA, compareB));
           }}><GitCompare className="h-3.5 w-3.5" /> Compare Versions</Button>
           {diffResult?.diff && (
-            <div className="rounded-xl border border-white/10 bg-[#08080c] p-2.5 space-y-1">
-              <p className="text-emerald-300">Added: {diffResult.diff.added.length} • Removed: {diffResult.diff.removed.length} • Modified: {diffResult.diff.modified.length}</p>
+            <div className="rounded-[6px] border border-white/10 bg-[#08080c] p-2.5 space-y-1">
+              <p className="text-emerald-300">Added: {diffResult.diff.added.length} â€¢ Removed: {diffResult.diff.removed.length} â€¢ Modified: {diffResult.diff.modified.length}</p>
             </div>
           )}
         </Card>
@@ -146,7 +146,7 @@ export function SlotsConflictsVersionsPanel({ hierarchy, onNotice, onError, onRe
             <h3 className="text-sm font-semibold text-white">Bulk Timetable Import (Saves as Draft)</h3>
             <Button variant="ghost" onClick={() => timetableApi.importTemplate()}>Template CSV</Button>
           </div>
-          <textarea rows={4} value={csvText} onChange={(e) => setCsvText(e.target.value)} className="w-full rounded-xl border border-white/10 bg-[#08080c] p-2.5 font-mono text-white" />
+          <textarea rows={4} value={csvText} onChange={(e) => setCsvText(e.target.value)} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] p-2.5 font-mono text-white" />
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" onClick={async () => setImportPrev(await timetableApi.importPreview(parseCsv()))}>Validate &amp; Preview</Button>
             <Button disabled={!importPrev || importPrev.valid_count === 0} onClick={async () => {
@@ -156,7 +156,7 @@ export function SlotsConflictsVersionsPanel({ hierarchy, onNotice, onError, onRe
               onRefreshDashboard();
             }}><Upload className="h-3.5 w-3.5" /> Import as Draft</Button>
           </div>
-          {importPrev && <p className="text-white">Valid: {importPrev.valid_count} • Invalid: {importPrev.error_count}</p>}
+          {importPrev && <p className="text-white">Valid: {importPrev.valid_count} â€¢ Invalid: {importPrev.error_count}</p>}
         </Card>
       </div>
     </div>

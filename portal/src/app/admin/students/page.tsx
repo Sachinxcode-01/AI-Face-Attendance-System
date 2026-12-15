@@ -370,19 +370,19 @@ export default function AdminStudentsPage() {
       header: 'ID / USN',
       sortable: true,
       sortValue: (s) => s.student_id || '',
-      render: (s) => <span className="font-mono text-white">{s.student_id || '—'}</span>,
+      render: (s) => <span className="font-mono text-white">{s.student_id || 'â€”'}</span>,
     },
     {
       key: 'department',
       header: 'Department',
       sortable: true,
       sortValue: (s) => s.department || '',
-      render: (s) => <span>{s.department || '—'}</span>,
+      render: (s) => <span>{s.department || 'â€”'}</span>,
     },
     {
       key: 'sem_sec',
       header: 'Sem / Sec',
-      render: (s) => <span>Sem {s.semester || '—'} / {s.section || '—'}</span>,
+      render: (s) => <span>Sem {s.semester || 'â€”'} / {s.section || 'â€”'}</span>,
     },
     {
       key: 'biometric',
@@ -494,8 +494,8 @@ export default function AdminStudentsPage() {
         }
       />
 
-      {notice && <div className="mb-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-300">{notice}</div>}
-      {error && activeTab !== 'registry' && <div className="mb-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-300">{error}</div>}
+      {notice && <div className="mb-4 rounded-[6px] border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-300">{notice}</div>}
+      {error && activeTab !== 'registry' && <div className="mb-4 rounded-[6px] border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-300">{error}</div>}
 
       <EnrolmentConsole
         activeTab={activeTab}
@@ -572,7 +572,7 @@ export default function AdminStudentsPage() {
               value={promoSemester}
               onChange={(e) => setPromoSemester(e.target.value)}
               placeholder="Target Sem"
-              className="w-24 rounded-xl border border-white/10 bg-[#08080c] px-2.5 py-1.5 text-xs text-white"
+              className="w-24 rounded-[6px] border border-white/10 bg-[#08080c] px-2.5 py-1.5 text-xs text-white"
             />
             <Button variant="secondary" onClick={handlePreviewPromote} disabled={!promoSemester.trim()}>
               <ArrowUpRight className="h-3.5 w-3.5" /> Promote Preview
@@ -581,7 +581,7 @@ export default function AdminStudentsPage() {
               value={bulkSection}
               onChange={(e) => setBulkSection(e.target.value)}
               placeholder="Section"
-              className="w-20 rounded-xl border border-white/10 bg-[#08080c] px-2.5 py-1.5 text-xs text-white"
+              className="w-20 rounded-[6px] border border-white/10 bg-[#08080c] px-2.5 py-1.5 text-xs text-white"
             />
             <Button variant="secondary" onClick={handleBulkSectionAssign} disabled={!bulkSection.trim()}>Assign Sec</Button>
             <Button variant="secondary" onClick={() => handleBulkStatus('active')}>Activate</Button>
@@ -597,11 +597,11 @@ export default function AdminStudentsPage() {
       <Modal open={Boolean(viewing)} onClose={closeViewProfile} title="Student Profile & Institutional Activity" wide>
         {viewing && (
           <div className="space-y-4 text-xs">
-            <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3 grid grid-cols-2 gap-2">
+            <div className="rounded-[6px] border border-white/10 bg-white/[0.02] p-3 grid grid-cols-2 gap-2">
               <div><p className="text-faint">Name</p><p className="font-semibold text-white">{viewing.full_name}</p></div>
               <div><p className="text-faint">Email</p><p className="text-white break-all">{viewing.email}</p></div>
-              <div><p className="text-faint">USN / Roll</p><p className="font-mono text-white">{viewing.student_id || '—'}</p></div>
-              <div><p className="text-faint">Academic Placement</p><p className="text-white">{viewing.department || '—'} • Sem {viewing.semester || '—'} / {viewing.section || '—'}</p></div>
+              <div><p className="text-faint">USN / Roll</p><p className="font-mono text-white">{viewing.student_id || 'â€”'}</p></div>
+              <div><p className="text-faint">Academic Placement</p><p className="text-white">{viewing.department || 'â€”'} â€¢ Sem {viewing.semester || 'â€”'} / {viewing.section || 'â€”'}</p></div>
             </div>
             {loadingActivity ? (
               <p className="text-faint">Loading authoritative student activity...</p>
@@ -611,30 +611,30 @@ export default function AdminStudentsPage() {
                   <Button variant="secondary" onClick={() => setHistoryStudentId(viewing.id)}>Open Full Academic Timeline</Button>
                 </div>
                 {activityData.attendance_summary && (
-                  <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3 flex flex-wrap gap-4">
+                  <div className="rounded-[6px] border border-white/10 bg-white/[0.02] p-3 flex flex-wrap gap-4">
                     <span>Attendance: <strong className="text-emerald-300">{activityData.attendance_summary.overall_attendance ?? 0}%</strong></span>
                     <span>Sessions: <strong className="text-white">{activityData.attendance_summary.total_present}/{activityData.attendance_summary.total_conducted}</strong></span>
                     <span>Standing: <strong className="text-accent">{activityData.attendance_summary.standing}</strong></span>
                   </div>
                 )}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="rounded-xl border border-white/5 bg-white/[0.02] p-3">
+                  <div className="rounded-[6px] border border-white/5 bg-white/[0.02] p-3">
                     <p className="font-semibold text-white mb-1">Leaves ({activityData.leaves?.length || 0})</p>
                     {(activityData.leaves || []).slice(0, 4).map((l: any) => (
                       <p key={l.id} className="text-faint truncate">{l.start_date} ({l.status}): {l.reason}</p>
                     ))}
                   </div>
-                  <div className="rounded-xl border border-white/5 bg-white/[0.02] p-3">
+                  <div className="rounded-[6px] border border-white/5 bg-white/[0.02] p-3">
                     <p className="font-semibold text-white mb-1">Disputes ({activityData.disputes?.length || 0})</p>
                     {(activityData.disputes || []).slice(0, 4).map((d: any) => (
                       <p key={d.id} className="text-faint truncate">{d.subject || d.session_id} ({d.status})</p>
                     ))}
                   </div>
                 </div>
-                <div className="rounded-xl border border-white/5 bg-white/[0.02] p-3">
+                <div className="rounded-[6px] border border-white/5 bg-white/[0.02] p-3">
                   <p className="font-semibold text-white mb-1">Guardian Links ({activityData.guardian_links?.length || 0})</p>
                   {(activityData.guardian_links || []).map((g: any) => (
-                    <p key={g.id} className="text-faint">{g.parent_email} • {g.relationship_type} • <span className="text-white">{g.status}</span></p>
+                    <p key={g.id} className="text-faint">{g.parent_email} â€¢ {g.relationship_type} â€¢ <span className="text-white">{g.status}</span></p>
                   ))}
                 </div>
               </div>
@@ -646,21 +646,21 @@ export default function AdminStudentsPage() {
       {/* Edit Modal */}
       <Modal open={Boolean(editing)} onClose={closeEdit} title="Edit Student Record">
         <form onSubmit={handleSaveEdit} className="space-y-3 text-xs">
-          <input required placeholder="Full Name" value={editForm.full_name} onChange={(e) => { setEditForm({ ...editForm, full_name: e.target.value }); setEditDirty(true); }} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+          <input required placeholder="Full Name" value={editForm.full_name} onChange={(e) => { setEditForm({ ...editForm, full_name: e.target.value }); setEditDirty(true); }} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
           <div className="grid grid-cols-2 gap-2">
-            <input placeholder="USN / Reg No" value={editForm.student_id} onChange={(e) => { setEditForm({ ...editForm, student_id: e.target.value }); setEditDirty(true); }} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-            <input placeholder="Roll Number" value={editForm.roll_number} onChange={(e) => { setEditForm({ ...editForm, roll_number: e.target.value }); setEditDirty(true); }} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input placeholder="USN / Reg No" value={editForm.student_id} onChange={(e) => { setEditForm({ ...editForm, student_id: e.target.value }); setEditDirty(true); }} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input placeholder="Roll Number" value={editForm.roll_number} onChange={(e) => { setEditForm({ ...editForm, roll_number: e.target.value }); setEditDirty(true); }} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <input placeholder="Department" value={editForm.department} onChange={(e) => { setEditForm({ ...editForm, department: e.target.value }); setEditDirty(true); }} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-            <input placeholder="Course" value={editForm.course} onChange={(e) => { setEditForm({ ...editForm, course: e.target.value }); setEditDirty(true); }} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input placeholder="Department" value={editForm.department} onChange={(e) => { setEditForm({ ...editForm, department: e.target.value }); setEditDirty(true); }} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input placeholder="Course" value={editForm.course} onChange={(e) => { setEditForm({ ...editForm, course: e.target.value }); setEditDirty(true); }} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
           </div>
           <div className="grid grid-cols-3 gap-2">
-            <input placeholder="Semester" value={editForm.semester} onChange={(e) => { setEditForm({ ...editForm, semester: e.target.value }); setEditDirty(true); }} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-            <input placeholder="Section" value={editForm.section} onChange={(e) => { setEditForm({ ...editForm, section: e.target.value }); setEditDirty(true); }} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-            <input placeholder="Academic Year" value={editForm.academic_year} onChange={(e) => { setEditForm({ ...editForm, academic_year: e.target.value }); setEditDirty(true); }} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input placeholder="Semester" value={editForm.semester} onChange={(e) => { setEditForm({ ...editForm, semester: e.target.value }); setEditDirty(true); }} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input placeholder="Section" value={editForm.section} onChange={(e) => { setEditForm({ ...editForm, section: e.target.value }); setEditDirty(true); }} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input placeholder="Academic Year" value={editForm.academic_year} onChange={(e) => { setEditForm({ ...editForm, academic_year: e.target.value }); setEditDirty(true); }} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
           </div>
-          <input placeholder="Phone" value={editForm.phone} onChange={(e) => { setEditForm({ ...editForm, phone: e.target.value }); setEditDirty(true); }} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+          <input placeholder="Phone" value={editForm.phone} onChange={(e) => { setEditForm({ ...editForm, phone: e.target.value }); setEditDirty(true); }} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="ghost" onClick={closeEdit}>Cancel</Button>
             <Button type="submit" loading={savingEdit}>Save Changes</Button>
@@ -673,14 +673,14 @@ export default function AdminStudentsPage() {
         {transferTarget && (
           <form onSubmit={handleTransferSubmit} className="space-y-3 text-xs">
             <p className="text-faint">Transferring <strong className="text-white">{transferTarget.full_name}</strong> preserves all historical attendance under prior assignments.</p>
-            <input placeholder="Destination Department" value={transferForm.department} onChange={(e) => setTransferForm({ ...transferForm, department: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input placeholder="Destination Department" value={transferForm.department} onChange={(e) => setTransferForm({ ...transferForm, department: e.target.value })} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
             <div className="grid grid-cols-3 gap-2">
-              <input placeholder="Course" value={transferForm.course} onChange={(e) => setTransferForm({ ...transferForm, course: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-              <input placeholder="Semester" value={transferForm.semester} onChange={(e) => setTransferForm({ ...transferForm, semester: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-              <input placeholder="Section" value={transferForm.section} onChange={(e) => setTransferForm({ ...transferForm, section: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+              <input placeholder="Course" value={transferForm.course} onChange={(e) => setTransferForm({ ...transferForm, course: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+              <input placeholder="Semester" value={transferForm.semester} onChange={(e) => setTransferForm({ ...transferForm, semester: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+              <input placeholder="Section" value={transferForm.section} onChange={(e) => setTransferForm({ ...transferForm, section: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
             </div>
-            <input type="date" value={transferForm.effective_date} onChange={(e) => setTransferForm({ ...transferForm, effective_date: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-            <input required placeholder="Transfer Reason (audit log)" value={transferForm.reason} onChange={(e) => setTransferForm({ ...transferForm, reason: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input type="date" value={transferForm.effective_date} onChange={(e) => setTransferForm({ ...transferForm, effective_date: e.target.value })} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input required placeholder="Transfer Reason (audit log)" value={transferForm.reason} onChange={(e) => setTransferForm({ ...transferForm, reason: e.target.value })} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
             <div className="flex justify-end gap-2 pt-2">
               <Button type="button" variant="ghost" onClick={() => setTransferTarget(null)}>Cancel</Button>
               <Button type="submit">Confirm Transfer</Button>
@@ -692,18 +692,18 @@ export default function AdminStudentsPage() {
       {/* Register Modal */}
       <Modal open={showAdd} onClose={() => setShowAdd(false)} title="Register New Student">
         <form onSubmit={handleRegister} className="space-y-3 text-xs">
-          <input required placeholder="Full Name *" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-          <input required type="email" placeholder="Institutional Email *" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+          <input required placeholder="Full Name *" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+          <input required type="email" placeholder="Institutional Email *" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
           <div className="grid grid-cols-2 gap-2">
-            <input placeholder="USN / Reg No" value={form.student_id} onChange={(e) => setForm({ ...form, student_id: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-            <input placeholder="Department" value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input placeholder="USN / Reg No" value={form.student_id} onChange={(e) => setForm({ ...form, student_id: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input placeholder="Department" value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
           </div>
           <div className="grid grid-cols-3 gap-2">
-            <input placeholder="Course" value={form.course} onChange={(e) => setForm({ ...form, course: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-            <input placeholder="Semester" value={form.semester} onChange={(e) => setForm({ ...form, semester: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-            <input placeholder="Section" value={form.section} onChange={(e) => setForm({ ...form, section: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input placeholder="Course" value={form.course} onChange={(e) => setForm({ ...form, course: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input placeholder="Semester" value={form.semester} onChange={(e) => setForm({ ...form, semester: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input placeholder="Section" value={form.section} onChange={(e) => setForm({ ...form, section: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
           </div>
-          <input placeholder="Phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+          <input placeholder="Phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="ghost" onClick={() => setShowAdd(false)}>Cancel</Button>
             <Button type="submit" loading={savingAdd}>Register</Button>
@@ -722,10 +722,10 @@ export default function AdminStudentsPage() {
             rows={6}
             value={csvText}
             onChange={(e) => setCsvText(e.target.value)}
-            className="w-full rounded-xl border border-white/10 bg-[#08080c] p-3 font-mono text-white"
+            className="w-full rounded-[6px] border border-white/10 bg-[#08080c] p-3 font-mono text-white"
           />
           {preview && (
-            <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3 space-y-2">
+            <div className="rounded-[6px] border border-white/10 bg-white/[0.03] p-3 space-y-2">
               <p className="font-semibold text-white">Preview: {preview.valid_count} valid, {preview.error_count} errors</p>
               {preview.errors?.slice(0, 6).map((err: any, i: number) => (
                 <p key={i} className="text-red-300">Row {err.row} ({err.email || 'empty'}): {err.reason}</p>
@@ -744,13 +744,13 @@ export default function AdminStudentsPage() {
         {promoPreview && (
           <div className="space-y-3 text-xs">
             <p className="text-mid">
-              Eligible: <strong className="text-emerald-300">{promoPreview.eligible_count}</strong> • Ineligible: <strong className="text-amber-300">{promoPreview.ineligible_count}</strong>
+              Eligible: <strong className="text-emerald-300">{promoPreview.eligible_count}</strong> â€¢ Ineligible: <strong className="text-amber-300">{promoPreview.ineligible_count}</strong>
             </p>
             <div className="max-h-60 overflow-y-auto space-y-1.5">
               {(promoPreview.preview || []).map((p: any) => (
-                <div key={p.id} className="flex items-center justify-between rounded-lg border border-white/5 bg-white/[0.02] px-3 py-2">
+                <div key={p.id} className="flex items-center justify-between rounded-[6px] border border-white/5 bg-white/[0.02] px-3 py-2">
                   <span>{p.full_name} ({p.email})</span>
-                  <span className="font-mono text-accent">Sem {p.current_semester} → Sem {p.target_semester}</span>
+                  <span className="font-mono text-accent">Sem {p.current_semester} â†’ Sem {p.target_semester}</span>
                 </div>
               ))}
             </div>

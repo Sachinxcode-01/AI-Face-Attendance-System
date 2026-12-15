@@ -55,7 +55,7 @@ export default function ForgotPasswordPage() {
     >
       {sent ? (
         <div className="py-4 text-center" role="status" aria-live="polite">
-          <div className="mx-auto mb-3.5 flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shadow-[0_0_20px_rgba(52,211,153,0.18)]">
+          <div className="mx-auto mb-3.5 flex h-11 w-11 items-center justify-center rounded-[8px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
             <Mail className="h-6 w-6" />
           </div>
           <p className="font-display text-sm font-semibold text-hi">Passcode sent</p>

@@ -217,7 +217,7 @@ export default function TeacherSessionsPage() {
                       <span className="font-semibold text-hi">{r.subject}</span>
                       {(r.section || r.semester) && (
                         <span className="block font-mono text-[10px] text-faint">
-                          {[r.semester ? `Sem ${r.semester}` : null, r.section ? `Sec ${r.section}` : null].filter(Boolean).join(' · ')}
+                          {[r.semester ? `Sem ${r.semester}` : null, r.section ? `Sec ${r.section}` : null].filter(Boolean).join(' Â· ')}
                         </span>
                       )}
                     </div>
@@ -226,7 +226,7 @@ export default function TeacherSessionsPage() {
                 {
                   key: 'room',
                   header: 'Room',
-                  render: (r) => <span className="font-mono text-mid text-[11.5px]">{r.room || '—'}</span>,
+                  render: (r) => <span className="font-mono text-mid text-[11.5px]">{r.room || 'â€”'}</span>,
                 },
                 {
                   key: 'start_time',
@@ -274,7 +274,7 @@ export default function TeacherSessionsPage() {
                             setSelectedSessionId(r.id);
                             setDraftEdits({});
                           }}
-                          className="inline-flex items-center gap-1 rounded-full border border-accent/30 bg-accent/10 px-2.5 py-1 text-[11px] font-semibold text-accent hover:bg-accent/20 transition-colors"
+                          className="inline-flex items-center gap-1 rounded-[6px] border border-accent/30 bg-accent/10 px-2.5 py-1 text-[11px] font-semibold text-accent hover:bg-accent/20 transition-colors"
                         >
                           <ClipboardCheck className="h-3 w-3" /> Command
                         </button>
@@ -282,7 +282,7 @@ export default function TeacherSessionsPage() {
                         <button
                           onClick={() => handleAction(r.id, 'activate')}
                           disabled={sessionMut.isPending}
-                          className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-semibold text-emerald-300"
+                          className="inline-flex items-center gap-1 rounded-[6px] border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-semibold text-emerald-300"
                         >
                           <Play className="h-3 w-3" /> Start
                         </button>
@@ -292,14 +292,14 @@ export default function TeacherSessionsPage() {
                           <button
                             onClick={() => handleAction(r.id, 'pause')}
                             disabled={sessionMut.isPending}
-                            className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/15 px-2.5 py-1 text-[11px] font-semibold text-amber-300"
+                            className="inline-flex items-center gap-1 rounded-[6px] border border-amber-500/30 bg-amber-500/15 px-2.5 py-1 text-[11px] font-semibold text-amber-300"
                           >
                             <Pause className="h-3 w-3" /> Pause
                           </button>
                           <button
                             onClick={() => handleAction(r.id, 'close')}
                             disabled={sessionMut.isPending}
-                            className="inline-flex items-center gap-1 rounded-full border border-red-500/30 bg-red-500/15 px-2.5 py-1 text-[11px] font-semibold text-red-300"
+                            className="inline-flex items-center gap-1 rounded-[6px] border border-red-500/30 bg-red-500/15 px-2.5 py-1 text-[11px] font-semibold text-red-300"
                           >
                             <Square className="h-3 w-3" /> Close
                           </button>
@@ -309,7 +309,7 @@ export default function TeacherSessionsPage() {
                         <button
                           onClick={() => handleAction(r.id, 'resume')}
                           disabled={sessionMut.isPending}
-                          className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-semibold text-emerald-300"
+                          className="inline-flex items-center gap-1 rounded-[6px] border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-semibold text-emerald-300"
                         >
                           <Play className="h-3 w-3" /> Resume
                         </button>
@@ -317,7 +317,7 @@ export default function TeacherSessionsPage() {
                       {r.is_active && (
                         <Link
                           href={`/teacher/qr-projector?session=${r.id}`}
-                          className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[11px] font-semibold text-mid hover:bg-white/[0.06]"
+                          className="inline-flex items-center gap-1 rounded-[6px] border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[11px] font-semibold text-mid hover:bg-white/[0.06]"
                         >
                           <QrCode className="h-3 w-3" /> QR
                         </Link>
@@ -330,7 +330,7 @@ export default function TeacherSessionsPage() {
           rows={filtered}
           search={search}
           onSearch={setSearch}
-          searchPlaceholder="Search subject or room…"
+          searchPlaceholder="Search subject or roomâ€¦"
           pageSize={8}
           rowKey={(r) => r.id}
           emptyTitle="No sessions match your search."
@@ -342,7 +342,7 @@ export default function TeacherSessionsPage() {
                   <Modal
                     open={Boolean(selectedSessionId)}
                     onClose={() => setSelectedSessionId(null)}
-                    title={sessionDetail ? `${sessionDetail.subject} — Command & Roster` : 'Session Command Centre'}
+                    title={sessionDetail ? `${sessionDetail.subject} â€” Command & Roster` : 'Session Command Centre'}
                     wide
                   >
                     {rosterLoading || !sessionDetail ? (
@@ -362,7 +362,7 @@ export default function TeacherSessionsPage() {
                             ['Duplicates', counts?.duplicate_attempts ?? 0, 'text-mid'],
                             ['Failed', counts?.failed_verifications ?? 0, 'text-red-300'],
                           ].map(([lbl, val, cls]) => (
-                            <div key={String(lbl)} className="rounded-xl border border-white/10 bg-white/[0.02] p-2.5 text-center">
+                            <div key={String(lbl)} className="rounded-[6px] border border-white/10 bg-white/[0.02] p-2.5 text-center">
                               <p className="font-mono text-[10px] uppercase text-faint">{lbl}</p>
                               <p className={`mt-1 font-display text-lg font-bold ${cls}`}>{val}</p>
                             </div>
@@ -370,7 +370,7 @@ export default function TeacherSessionsPage() {
                         </div>
 
                         {/* Lifecycle Action Bar */}
-                        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-white/[0.02] p-3">
+                        <div className="flex flex-wrap items-center gap-2 rounded-[6px] border border-white/10 bg-white/[0.02] p-3">
                           <Badge tone="info">{sessionDetail.status.replace('_', ' ')}</Badge>
                           {sessionDetail.remaining_seconds > 0 && (
                             <span className="font-mono text-[11px] text-mid flex items-center gap-1">
@@ -417,7 +417,7 @@ export default function TeacherSessionsPage() {
                               <button
                                 onClick={() => setFinaliseConfirmOpen(true)}
                                 disabled={sessionMut.isPending}
-                                className="rounded-full bg-emerald-500/20 border border-emerald-500/30 px-3 py-1 text-[11px] font-semibold text-emerald-300"
+                                className="rounded-[6px] bg-emerald-500/20 border border-emerald-500/30 px-3 py-1 text-[11px] font-semibold text-emerald-300"
                               >
                                 <CheckCircle2 className="inline h-3 w-3 mr-1" />Finalise
                               </button>
@@ -426,7 +426,7 @@ export default function TeacherSessionsPage() {
                               <button
                                 onClick={() => setCancelModalId(sessionDetail.id)}
                                 disabled={sessionMut.isPending}
-                                className="rounded-full bg-red-500/15 border border-red-500/30 px-2.5 py-1 text-[11px] font-semibold text-red-300"
+                                className="rounded-[6px] bg-red-500/15 border border-red-500/30 px-2.5 py-1 text-[11px] font-semibold text-red-300"
                               >
                                 <XCircle className="inline h-3 w-3 mr-1" />Cancel
                               </button>
@@ -436,7 +436,7 @@ export default function TeacherSessionsPage() {
 
                         {/* Bulk Manual Attendance Controls */}
                         {!['finalised', 'cancelled'].includes(sessionDetail.status) && (
-                          <div className="space-y-2 rounded-xl border border-white/10 bg-white/[0.02] p-3">
+                          <div className="space-y-2 rounded-[6px] border border-white/10 bg-white/[0.02] p-3">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <span className="text-[11px] font-semibold text-mid">Manual Attendance Controls</span>
                               <div className="flex flex-wrap gap-1.5">
@@ -452,8 +452,8 @@ export default function TeacherSessionsPage() {
                                 type="text"
                                 value={overrideReason}
                                 onChange={(e) => setOverrideReason(e.target.value)}
-                                placeholder="Reason for manual marking / override (required when changing existing records)…"
-                                className="flex-1 min-w-0 rounded-xl border border-[var(--hairline)] bg-surface px-3 py-1.5 text-base sm:text-xs text-hi placeholder:text-faint focus:border-accent focus:outline-none"
+                                placeholder="Reason for manual marking / override (required when changing existing records)â€¦"
+                                className="flex-1 min-w-0 rounded-[6px] border border-[var(--hairline)] bg-surface px-3 py-1.5 text-base sm:text-xs text-hi placeholder:text-faint focus:border-accent focus:outline-none"
                               />
                               <button
                                 type="button"
@@ -461,7 +461,7 @@ export default function TeacherSessionsPage() {
                                 disabled={batchMarkMut.isPending || Object.keys(draftEdits).length === 0}
                                 className="btn-pill-accent h-8 px-4 text-xs font-semibold disabled:opacity-40"
                               >
-                                {batchMarkMut.isPending ? 'Saving…' : `Save (${Object.keys(draftEdits).length})`}
+                                {batchMarkMut.isPending ? 'Savingâ€¦' : `Save (${Object.keys(draftEdits).length})`}
                               </button>
                             </div>
                           </div>
@@ -487,7 +487,7 @@ export default function TeacherSessionsPage() {
                                       <span className="font-medium text-hi">{st.full_name}</span>
                                       <span className="block font-mono text-[10px] text-faint">
                                         {st.student_id || st.email}
-                                        {st.approved_leave ? ` · On Approved Leave` : ''}
+                                        {st.approved_leave ? ` Â· On Approved Leave` : ''}
                                       </span>
                                     </td>
                                     <td className="py-2.5 font-mono text-[11px] text-mid">{st.verified_by}</td>
@@ -498,7 +498,7 @@ export default function TeacherSessionsPage() {
                                         <select
                                           value={currentVal}
                                           onChange={(e) => setDraftEdits((prev) => ({ ...prev, [st.email]: e.target.value }))}
-                                          className="rounded-lg border border-[var(--hairline)] bg-surface px-2 py-1 text-[11px] text-hi focus:border-accent focus:outline-none"
+                                          className="rounded-[6px] border border-[var(--hairline)] bg-surface px-2 py-1 text-[11px] text-hi focus:border-accent focus:outline-none"
                                         >
                                           {MANUAL_STATUSES.map((opt) => (
                                             <option key={opt} value={opt}>{opt}</option>
@@ -529,15 +529,15 @@ export default function TeacherSessionsPage() {
                         type="text"
                         value={cancelReason}
                         onChange={(e) => setCancelReason(e.target.value)}
-                        placeholder="Reason for cancellation…"
-                        className="w-full rounded-xl border border-[var(--hairline)] bg-surface px-3.5 py-2 text-xs text-hi placeholder:text-faint focus:border-accent focus:outline-none"
+                        placeholder="Reason for cancellationâ€¦"
+                        className="w-full rounded-[6px] border border-[var(--hairline)] bg-surface px-3.5 py-2 text-xs text-hi placeholder:text-faint focus:border-accent focus:outline-none"
                       />
                       <div className="flex justify-end gap-2">
                         <button onClick={() => setCancelModalId(null)} className="btn-pill-glass h-8 px-4 text-xs">Back</button>
                         <button
                           onClick={() => cancelModalId && handleAction(cancelModalId, 'cancel', { reason: cancelReason })}
                           disabled={sessionMut.isPending}
-                          className="rounded-full bg-red-500/20 border border-red-500/30 px-4 py-1.5 text-xs font-semibold text-red-300"
+                          className="rounded-[6px] bg-red-500/20 border border-red-500/30 px-4 py-1.5 text-xs font-semibold text-red-300"
                         >
                           Confirm Cancel
                         </button>

@@ -148,7 +148,7 @@ export default function SuperAdminPage() {
         return {
           id: c.id || c._id || c.code || `college-${idx}`,
           name: c.name || 'Unnamed Institution',
-          code: c.code || '—',
+          code: c.code || 'â€”',
           plan: c.plan || 'Standard',
           status: c.status || 'active',
           activeStudents: typeof c.activeStudents === 'number' ? c.activeStudents : 0,
@@ -167,11 +167,11 @@ export default function SuperAdminPage() {
         admRes.value.admins.map((a: any, idx: number): AdminUser => ({
           id: a._id || a.id || a.email || `admin-${idx}`,
           name: a.full_name || a.name || a.email || 'Administrator',
-          email: a.email || '—',
+          email: a.email || 'â€”',
           department: a.department || a.collegeCode || 'Platform-wide',
           role: a.role || 'admin',
           biometricRegistered: Boolean(a.biometric_registered),
-          createdAt: a.created_at ? new Date(a.created_at).toLocaleDateString() : '—',
+          createdAt: a.created_at ? new Date(a.created_at).toLocaleDateString() : 'â€”',
         }))
       );
     } else if (admRes.status === 'rejected') {
@@ -336,7 +336,7 @@ export default function SuperAdminPage() {
       />
 
       {successMsg && (
-        <div role="status" className="mb-6 flex items-center justify-between gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-300 font-mono">
+        <div role="status" className="mb-6 flex items-center justify-between gap-2 rounded-[6px] border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-300 font-mono">
           <span className="flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
             {successMsg}
@@ -348,7 +348,7 @@ export default function SuperAdminPage() {
       )}
 
       {errorMsg && !showCreateModal && (
-        <div role="alert" className="mb-6 flex items-center justify-between gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-300 font-mono">
+        <div role="alert" className="mb-6 flex items-center justify-between gap-2 rounded-[6px] border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-300 font-mono">
           <span className="flex items-center gap-2">
             <AlertTriangle className="h-4 w-4 text-red-400 shrink-0" />
             {errorMsg}
@@ -372,7 +372,7 @@ export default function SuperAdminPage() {
               label: 'Managed Students',
               value: globalStats.totalStudents.toLocaleString(),
               icon: Users,
-              sub: `${globalStats.totalTeachers} faculty · ${globalStats.totalUsers} users`,
+              sub: `${globalStats.totalTeachers} faculty Â· ${globalStats.totalUsers} users`,
             },
             {
               label: 'Total Attendance Scans',
@@ -420,7 +420,7 @@ export default function SuperAdminPage() {
                     key={tab.key}
                     type="button"
                     onClick={() => setActiveTab(tab.key as any)}
-                    className={`shrink-0 whitespace-nowrap flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-all cursor-pointer ${activeTab === tab.key
+                    className={`shrink-0 whitespace-nowrap flex items-center gap-2 rounded-[6px] px-4 py-2 text-xs font-semibold transition-all cursor-pointer ${activeTab === tab.key
                         ? 'bg-accent text-[#050507] shadow-lg shadow-accent/20'
                         : 'bg-white/[0.03] text-mid hover:bg-white/[0.06] hover:text-hi'
                       }`}
@@ -475,7 +475,7 @@ export default function SuperAdminPage() {
                               <tr key={col.id} className="hover:bg-white/[0.02]">
                                 <td className="py-3.5 px-4 font-semibold text-hi">
                                   <div className="flex items-center gap-2">
-                                    <div className="h-7 w-7 shrink-0 rounded-lg bg-accent/10 border border-accent/20 flex items-center justify-center text-accent font-bold">
+                                    <div className="h-7 w-7 shrink-0 rounded-[6px] bg-accent/10 border border-accent/20 flex items-center justify-center text-accent font-bold">
                                       {(col.name || 'C').slice(0, 1).toUpperCase()}
                                     </div>
                                     <div>
@@ -488,13 +488,13 @@ export default function SuperAdminPage() {
                                 </td>
                                 <td className="py-3.5 px-4 font-mono text-accent">{col.code}</td>
                                 <td className="py-3.5 px-4">
-                                  <span className="rounded-md bg-white/[0.05] border border-white/10 px-2.5 py-1 text-[11px] font-mono text-mid">
+                                  <span className="rounded-[6px] bg-white/[0.05] border border-white/10 px-2.5 py-1 text-[11px] font-mono text-mid">
                                     {col.plan}
                                   </span>
                                 </td>
                                 <td className="py-3.5 px-4 font-mono text-hi">{col.activeStudents.toLocaleString()}</td>
                                 <td className="py-3.5 px-4 font-mono text-mid">
-                                  {col.activeKiosks} · {col.attendanceRateToday}
+                                  {col.activeKiosks} Â· {col.attendanceRateToday}
                                 </td>
                                 <td className="py-3.5 px-4">
                                   <Badge tone={isActive ? 'success' : 'warning'}>
@@ -569,7 +569,7 @@ export default function SuperAdminPage() {
                               <td className="py-3.5 px-4 font-mono text-faint">{adm.createdAt}</td>
                               <td className="py-3.5 px-4 text-right">
                                 <Link href="/admin/faculty" className="text-xs font-mono text-accent hover:underline">
-                                  Manage Roles →
+                                  Manage Roles â†’
                                 </Link>
                               </td>
                             </tr>
@@ -614,7 +614,7 @@ export default function SuperAdminPage() {
                     subtitle={`Model architecture: ${accuracyData.biometricEngine}`}
                   />
                   <div className="mt-4 grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-4">
+                    <div className="rounded-[6px] border border-white/[0.06] bg-white/[0.02] p-4">
                       <h4 className="font-semibold text-hi text-sm mb-3">Verification Failure Breakdown</h4>
                       <div className="space-y-3 font-mono text-xs">
                         {failureEntries.length > 0 ? (
@@ -630,7 +630,7 @@ export default function SuperAdminPage() {
                       </div>
                     </div>
 
-                    <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-4">
+                    <div className="rounded-[6px] border border-white/[0.06] bg-white/[0.02] p-4">
                       <h4 className="font-semibold text-hi text-sm mb-3">Core Attendance Engine Integrity</h4>
                       <div className="space-y-2.5 font-mono text-xs text-mid">
                         <div className="flex items-center justify-between pb-2 border-b border-white/5">
@@ -670,7 +670,7 @@ export default function SuperAdminPage() {
                       const statusText = String(val?.status || val || 'unknown');
                       const healthy = /health|connect|ready|ok|redis|memory/i.test(statusText);
                       return (
-                        <div key={key} className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-4">
+                        <div key={key} className="rounded-[6px] border border-white/[0.08] bg-white/[0.02] p-4">
                           <div className="flex items-center justify-between gap-2 mb-2">
                             <span className="font-semibold text-hi text-xs capitalize">
                               {key.replace(/([A-Z])/g, ' $1').replace(/_/g, ' ').trim()}
@@ -704,21 +704,21 @@ export default function SuperAdminPage() {
                 <CardHeader
                   icon={<ShieldAlert className="h-5 w-5 text-accent" />}
                   title="Global Security Sentinel & Session Control"
-                  subtitle={`Active sessions tracked: ${securityData.activeSessionsCount.toLocaleString()} · Recent security logs: ${securityData.recentAlerts.length}`}
+                  subtitle={`Active sessions tracked: ${securityData.activeSessionsCount.toLocaleString()} Â· Recent security logs: ${securityData.recentAlerts.length}`}
                 />
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-4">
-                  <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-4">
+                  <div className="rounded-[6px] border border-white/[0.06] bg-white/[0.02] p-4">
                     <h4 className="font-semibold text-hi text-sm mb-3">Recent Platform Security Events</h4>
                     {securityData.recentAlerts.length === 0 ? (
                       <p className="text-xs text-faint font-mono">No recent security alerts recorded.</p>
                     ) : (
                       <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
                         {securityData.recentAlerts.slice(0, 8).map((evt: any, idx: number) => (
-                          <div key={evt._id || evt.id || idx} className="flex items-center justify-between gap-3 rounded-lg border border-white/5 bg-black/20 px-3 py-2 text-xs">
+                          <div key={evt._id || evt.id || idx} className="flex items-center justify-between gap-3 rounded-[6px] border border-white/5 bg-black/20 px-3 py-2 text-xs">
                             <div className="min-w-0">
                               <p className="font-medium text-hi truncate">{evt.type || evt.action || 'Security Event'}</p>
                               <p className="font-mono text-[10px] text-faint truncate">
-                                {evt.location || evt.ip_address || 'System'} · {evt.timestamp ? new Date(evt.timestamp).toLocaleString() : '—'}
+                                {evt.location || evt.ip_address || 'System'} Â· {evt.timestamp ? new Date(evt.timestamp).toLocaleString() : 'â€”'}
                               </p>
                             </div>
                             <Badge tone={evt.status === 'Resolved' ? 'success' : 'warning'}>{evt.status || 'Logged'}</Badge>
@@ -728,7 +728,7 @@ export default function SuperAdminPage() {
                     )}
                   </div>
 
-                  <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-4 flex flex-col justify-between gap-4">
+                  <div className="rounded-[6px] border border-white/[0.06] bg-white/[0.02] p-4 flex flex-col justify-between gap-4">
                     <div>
                       <h4 className="font-semibold text-hi text-sm mb-3">Security & Governance Actions</h4>
                       <ul className="space-y-2 font-mono text-xs text-mid">
@@ -755,10 +755,10 @@ export default function SuperAdminPage() {
                       </Button>
                       <div className="grid grid-cols-2 gap-2">
                         <Link href="/admin/security" className="btn-pill-glass h-9 justify-center text-xs font-mono">
-                          Incident Queue →
+                          Incident Queue â†’
                         </Link>
                         <Link href="/admin/governance" className="btn-pill-glass h-9 justify-center text-xs font-mono">
-                          Audit Logs →
+                          Audit Logs â†’
                         </Link>
                       </div>
                     </div>
@@ -801,7 +801,7 @@ export default function SuperAdminPage() {
                             max={1440}
                             value={platformConfig.sessionTimeoutMinutes}
                             onChange={(e) => setPlatformConfig((p) => ({ ...p, sessionTimeoutMinutes: Number(e.target.value) }))}
-                            className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-base sm:text-xs text-hi"
+                            className="w-full rounded-[6px] border border-white/10 bg-white/[0.04] px-3 py-2 text-base sm:text-xs text-hi"
                           />
                         </div>
                         <div>
@@ -812,11 +812,11 @@ export default function SuperAdminPage() {
                             max={50}
                             value={platformConfig.maxDailyFailedLogins}
                             onChange={(e) => setPlatformConfig((p) => ({ ...p, maxDailyFailedLogins: Number(e.target.value) }))}
-                            className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-base sm:text-xs text-hi"
+                            className="w-full rounded-[6px] border border-white/10 bg-white/[0.04] px-3 py-2 text-base sm:text-xs text-hi"
                           />
                         </div>
                       </div>
-                      <label className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.02] px-3.5 py-2.5 text-mid cursor-pointer">
+                      <label className="flex items-center justify-between rounded-[6px] border border-white/10 bg-white/[0.02] px-3.5 py-2.5 text-mid cursor-pointer">
                         <span>Multi-Tenant Partition Isolation</span>
                         <input
                           type="checkbox"
@@ -859,13 +859,13 @@ export default function SuperAdminPage() {
                             recentScans.map((scan: any) => (
                               <tr key={scan.id} className="hover:bg-white/[0.02]">
                                 <td className="py-2.5 px-3 font-mono text-hi">{scan.studentEmail}</td>
-                                <td className="py-2.5 px-3 font-mono text-accent">{scan.verifiedBy || '—'}</td>
+                                <td className="py-2.5 px-3 font-mono text-accent">{scan.verifiedBy || 'â€”'}</td>
                                 <td className="py-2.5 px-3 text-mid">{scan.lighting || 'Good'}</td>
                                 <td className="py-2.5 px-3">
                                   <Badge tone={scan.status === 'Present' ? 'success' : 'warning'}>{scan.status}</Badge>
                                 </td>
                                 <td className="py-2.5 px-3 text-right font-mono text-faint">
-                                  {scan.timestamp ? new Date(scan.timestamp).toLocaleString() : '—'}
+                                  {scan.timestamp ? new Date(scan.timestamp).toLocaleString() : 'â€”'}
                                 </td>
                               </tr>
                             ))
@@ -893,7 +893,7 @@ export default function SuperAdminPage() {
                   if (e.target === e.currentTarget && !submitting) setShowCreateModal(false);
                 }}
               >
-                  <div className="w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl border border-white/10 bg-[#0d0d12] p-5 sm:p-6 shadow-2xl">
+                  <div className="w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-[8px] border border-white/10 bg-[#0d0d12] p-5 sm:p-6 shadow-2xl">
                     <h3 id="onboard-college-title" className="font-display text-lg font-bold text-white mb-2">
                       Onboard New University Tenant
                     </h3>
@@ -901,7 +901,7 @@ export default function SuperAdminPage() {
                       Allocates an isolated tenant partition code and initial institutional administrator email.
                     </p>
                     {errorMsg && (
-                      <div role="alert" className="mb-4 rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-300">
+                      <div role="alert" className="mb-4 rounded-[6px] border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-300">
                         {errorMsg}
                       </div>
                     )}
@@ -914,7 +914,7 @@ export default function SuperAdminPage() {
                           placeholder="e.g., Cambridge Institute of Technology"
                           value={newCollegeName}
                           onChange={(e) => setNewCollegeName(e.target.value)}
-                          className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2 text-base sm:text-xs text-white focus:border-accent focus:outline-none"
+                          className="w-full rounded-[6px] border border-white/10 bg-white/[0.04] px-3.5 py-2 text-base sm:text-xs text-white focus:border-accent focus:outline-none"
                         />
                       </div>
                       <div>
@@ -925,7 +925,7 @@ export default function SuperAdminPage() {
                           placeholder="e.g., CIT-UK"
                           value={newCollegeCode}
                           onChange={(e) => setNewCollegeCode(e.target.value)}
-                          className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2 text-base sm:text-xs text-white font-mono focus:border-accent focus:outline-none"
+                          className="w-full rounded-[6px] border border-white/10 bg-white/[0.04] px-3.5 py-2 text-base sm:text-xs text-white font-mono focus:border-accent focus:outline-none"
                         />
                       </div>
                       <div>
@@ -935,7 +935,7 @@ export default function SuperAdminPage() {
                           placeholder="admin@cit.edu"
                           value={newAdminEmail}
                           onChange={(e) => setNewAdminEmail(e.target.value)}
-                          className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2 text-base sm:text-xs text-white focus:border-accent focus:outline-none"
+                          className="w-full rounded-[6px] border border-white/10 bg-white/[0.04] px-3.5 py-2 text-base sm:text-xs text-white focus:border-accent focus:outline-none"
                         />
                       </div>
                       <div>
@@ -943,7 +943,7 @@ export default function SuperAdminPage() {
                         <select
                           value={newCollegePlan}
                           onChange={(e) => setNewCollegePlan(e.target.value)}
-                          className="w-full rounded-xl border border-white/10 bg-surface px-3 py-2 text-base sm:text-xs text-white focus:border-accent focus:outline-none"
+                          className="w-full rounded-[6px] border border-white/10 bg-surface px-3 py-2 text-base sm:text-xs text-white focus:border-accent focus:outline-none"
                         >
                           <option value="Standard Tier">Standard Tier (Up to 5,000 Students)</option>
                           <option value="Enterprise Pro">Enterprise Pro (Up to 25,000 Students)</option>

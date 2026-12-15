@@ -126,7 +126,7 @@ export function StudentAttendanceView() {
   const calendarGroups = useMemo(() => {
     const map = new Map<string, AttendanceRecord[]>();
     for (const r of records) {
-      if (!r.date || r.date === '—') continue;
+      if (!r.date || r.date === 'â€”') continue;
       if (!map.has(r.date)) map.set(r.date, []);
       map.get(r.date)!.push(r);
     }
@@ -333,7 +333,7 @@ export function StudentAttendanceView() {
                       key={dateStr}
                       type="button"
                       onClick={() => { setSelectedCalendarDate(dateStr); setViewMode('list'); }}
-                      className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4 text-left hover:border-accent/40 transition-colors"
+                      className="rounded-[8px] border border-white/[0.08] bg-white/[0.02] p-4 text-left hover:border-accent/40 transition-colors"
                     >
                       <div className="flex items-center justify-between">
                         <span className="font-mono text-xs font-semibold text-hi">{dateStr}</span>
@@ -360,14 +360,14 @@ export function StudentAttendanceView() {
                   <Link
                     key={g.subject}
                     href={`/student/subjects?subject=${encodeURIComponent(g.subject)}`}
-                    className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4 hover:border-accent/40 transition-colors"
+                    className="rounded-[8px] border border-white/[0.08] bg-white/[0.02] p-4 hover:border-accent/40 transition-colors"
                   >
                     <div className="flex items-center justify-between">
                       <span className="font-semibold text-sm text-hi">{g.subject}</span>
                       <span className="font-mono text-sm font-bold text-accent">{pct}%</span>
                     </div>
                     <p className="mt-1.5 font-mono text-[11px] text-faint">
-                      {g.present} present · {g.late} late · {g.absent} absent ({g.total} records)
+                      {g.present} present Â· {g.late} late Â· {g.absent} absent ({g.total} records)
                     </p>
                   </Link>
                 );
@@ -381,10 +381,10 @@ export function StudentAttendanceView() {
               {monthlyGroups.map((m) => {
                 const pct = m.total > 0 ? Math.round((m.present / m.total) * 100) : 0;
                 return (
-                  <div key={m.month} className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4 flex flex-wrap items-center justify-between gap-3">
+                  <div key={m.month} className="rounded-[8px] border border-white/[0.08] bg-white/[0.02] p-4 flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <p className="font-mono text-sm font-semibold text-hi">{m.month}</p>
-                      <p className="text-xs text-faint">{m.present} attended · {m.absent} missed · {m.total} total</p>
+                      <p className="text-xs text-faint">{m.present} attended Â· {m.absent} missed Â· {m.total} total</p>
                     </div>
                     <Badge tone={pct >= 75 ? 'success' : 'warning'}>{pct}%</Badge>
                   </div>
@@ -409,7 +409,7 @@ export function StudentAttendanceView() {
                 value={subjectFilter}
                 onChange={(e) => setSubjectFilter(e.target.value)}
                 aria-label="Filter by subject"
-                className="w-full rounded-xl border border-[var(--hairline)] bg-surface px-3 py-2 text-xs text-hi focus:border-accent focus:outline-none"
+                className="w-full rounded-[6px] border border-[var(--hairline)] bg-surface px-3 py-2 text-xs text-hi focus:border-accent focus:outline-none"
               >
                 <option value="all">All Subjects</option>
                 {allSubjects.map((s) => <option key={s} value={s}>{s}</option>)}
@@ -418,13 +418,13 @@ export function StudentAttendanceView() {
                 value={semesterFilter}
                 onChange={(e) => setSemesterFilter(e.target.value)}
                 aria-label="Filter by semester"
-                className="w-full rounded-xl border border-[var(--hairline)] bg-surface px-3 py-2 text-xs text-hi focus:border-accent focus:outline-none"
+                className="w-full rounded-[6px] border border-[var(--hairline)] bg-surface px-3 py-2 text-xs text-hi focus:border-accent focus:outline-none"
               >
                 <option value="all">All Semesters</option>
                 {allSemesters.map((s) => <option key={s} value={s}>{s}</option>)}
               </select>
-              <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} aria-label="Start date" className="w-full rounded-xl border border-[var(--hairline)] bg-surface px-3 py-2 text-xs text-hi focus:border-accent focus:outline-none" />
-              <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} aria-label="End date" className="w-full rounded-xl border border-[var(--hairline)] bg-surface px-3 py-2 text-xs text-hi focus:border-accent focus:outline-none" />
+              <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} aria-label="Start date" className="w-full rounded-[6px] border border-[var(--hairline)] bg-surface px-3 py-2 text-xs text-hi focus:border-accent focus:outline-none" />
+              <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} aria-label="End date" className="w-full rounded-[6px] border border-[var(--hairline)] bg-surface px-3 py-2 text-xs text-hi focus:border-accent focus:outline-none" />
             </div>
 
             <div className="mb-5 flex flex-wrap gap-2">
@@ -461,7 +461,7 @@ export function StudentAttendanceView() {
                   header: 'Date & Time',
                   sortable: true,
                   sortValue: (r) => `${r.date} ${r.time}`,
-                  render: (r) => <span className="font-mono text-mid text-[11.5px]">{r.date} · {r.time}</span>,
+                  render: (r) => <span className="font-mono text-mid text-[11.5px]">{r.date} Â· {r.time}</span>,
                 },
                 {
                   key: 'room',
@@ -508,7 +508,7 @@ export function StudentAttendanceView() {
               rows={rows}
               search={search}
               onSearch={setSearch}
-              searchPlaceholder="Search subject, faculty, room, or receipt ID…"
+              searchPlaceholder="Search subject, faculty, room, or receipt IDâ€¦"
               pageSize={10}
               emptyTitle="No attendance records match your filters."
             />
@@ -520,7 +520,7 @@ export function StudentAttendanceView() {
             icon={<MessageSquareWarning className="h-5 w-5 text-amber-400" />}
             title="Recent Correction Requests"
             subtitle="Formal dispute resolution trail reviewed by faculty or administration"
-            right={<Link href="/student/corrections" className="text-xs font-semibold text-accent hover:text-accent2">Open Correction Centre →</Link>}
+            right={<Link href="/student/corrections" className="text-xs font-semibold text-accent hover:text-accent2">Open Correction Centre â†’</Link>}
           />
           {disputes.length === 0 ? (
             <p className="py-4 text-center text-xs font-mono text-faint">No attendance correction requests submitted.</p>
@@ -530,7 +530,7 @@ export function StudentAttendanceView() {
                 <Link
                   key={d.id}
                   href={`/student/corrections?id=${encodeURIComponent(d.id)}`}
-                  className="block rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4 hover:border-accent/30 transition-colors"
+                  className="block rounded-[8px] border border-white/[0.06] bg-white/[0.02] p-4 hover:border-accent/30 transition-colors"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
@@ -555,12 +555,12 @@ export function StudentAttendanceView() {
               {[
                 ['Subject', `${selectedRecord.subject}${selectedRecord.subject_code ? ` (${selectedRecord.subject_code})` : ''}`],
                 ['Faculty', selectedRecord.faculty_name || 'Faculty'],
-                ['Date & Time', `${selectedRecord.date} · ${selectedRecord.time}`],
+                ['Date & Time', `${selectedRecord.date} Â· ${selectedRecord.time}`],
                 ['Scheduled Slot', selectedRecord.scheduled_time || 'Session window'],
                 ['Room / Location', selectedRecord.room],
                 ['Status', selectedRecord.raw_status || selectedRecord.status],
-                ['Verification Method', selectedRecord.verified_by || '—'],
-                ['Receipt Reference', selectedRecord.receipt_id || '—'],
+                ['Verification Method', selectedRecord.verified_by || 'â€”'],
+                ['Receipt Reference', selectedRecord.receipt_id || 'â€”'],
                 ['Correction Status', selectedRecord.correction_status || 'None'],
                 ['Remarks', selectedRecord.remarks || 'None'],
               ].map(([k, v]) => (
@@ -576,19 +576,19 @@ export function StudentAttendanceView() {
         <Modal open={Boolean(disputeTarget)} onClose={() => setDisputeTarget(null)} title="Request Attendance Correction">
           {disputeTarget && (
             <form onSubmit={submitDispute} className="space-y-4 text-xs">
-              <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
+              <div className="rounded-[6px] border border-white/10 bg-white/[0.02] p-3">
                 <p className="font-semibold text-hi">{disputeTarget.subject}</p>
-                <p className="mt-0.5 font-mono text-[11px] text-faint">{disputeTarget.date} · {disputeTarget.time} · Current: {disputeTarget.raw_status}</p>
+                <p className="mt-0.5 font-mono text-[11px] text-faint">{disputeTarget.date} Â· {disputeTarget.time} Â· Current: {disputeTarget.raw_status}</p>
               </div>
               <div>
                 <label className="mb-1 block font-mono text-[11px] uppercase text-mid">Reason Category</label>
-                <select value={disputeCategory} onChange={(e) => setDisputeCategory(e.target.value)} className="w-full rounded-xl border border-[var(--hairline)] bg-surface px-3 py-2 text-xs text-hi">
+                <select value={disputeCategory} onChange={(e) => setDisputeCategory(e.target.value)} className="w-full rounded-[6px] border border-[var(--hairline)] bg-surface px-3 py-2 text-xs text-hi">
                   {DISPUTE_REASONS.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
                 </select>
               </div>
               <div>
                 <label className="mb-1 block font-mono text-[11px] uppercase text-mid">Requested Status</label>
-                <select value={disputeRequestedStatus} onChange={(e) => setDisputeRequestedStatus(e.target.value as 'Present' | 'Excused' | 'Late')} className="w-full rounded-xl border border-[var(--hairline)] bg-surface px-3 py-2 text-xs text-hi">
+                <select value={disputeRequestedStatus} onChange={(e) => setDisputeRequestedStatus(e.target.value as 'Present' | 'Excused' | 'Late')} className="w-full rounded-[6px] border border-[var(--hairline)] bg-surface px-3 py-2 text-xs text-hi">
                   <option value="Present">Present</option>
                   <option value="Late">Late</option>
                   <option value="Excused">Excused</option>
@@ -596,14 +596,14 @@ export function StudentAttendanceView() {
               </div>
               <div>
                 <label className="mb-1 block font-mono text-[11px] uppercase text-mid">Explanation</label>
-                <textarea rows={3} value={disputeReason} onChange={(e) => setDisputeReason(e.target.value)} placeholder="Explain what happened during this session…" className="w-full rounded-xl border border-[var(--hairline)] bg-surface px-3 py-2 text-xs text-hi" />
+                <textarea rows={3} value={disputeReason} onChange={(e) => setDisputeReason(e.target.value)} placeholder="Explain what happened during this sessionâ€¦" className="w-full rounded-[6px] border border-[var(--hairline)] bg-surface px-3 py-2 text-xs text-hi" />
               </div>
               <div>
                 <label className="mb-1 block font-mono text-[11px] uppercase text-mid">Supporting Evidence (Optional)</label>
                 <div className="flex items-center gap-2">
                   <label className="btn-pill-glass h-8 px-3 text-[11px] cursor-pointer flex items-center gap-1.5">
                     <Upload className="h-3 w-3 text-accent" />
-                    <span>{uploadingEv ? 'Uploading…' : 'Attach File'}</span>
+                    <span>{uploadingEv ? 'Uploadingâ€¦' : 'Attach File'}</span>
                     <input type="file" accept=".pdf,image/jpeg,image/png,image/webp" onChange={handleEvidenceUpload} className="hidden" disabled={uploadingEv} />
                   </label>
                   {disputeEvidenceName && (
@@ -614,7 +614,7 @@ export function StudentAttendanceView() {
                 </div>
               </div>
               {disputeMsg && (
-                <p className={`rounded-xl border px-3 py-2 font-mono ${disputeMsg.ok ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border-red-500/30 bg-red-500/10 text-red-300'}`}>
+                <p className={`rounded-[6px] border px-3 py-2 font-mono ${disputeMsg.ok ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border-red-500/30 bg-red-500/10 text-red-300'}`}>
                   {disputeMsg.text}
                 </p>
               )}

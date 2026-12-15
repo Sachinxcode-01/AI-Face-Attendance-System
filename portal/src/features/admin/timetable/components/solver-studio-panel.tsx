@@ -83,7 +83,7 @@ export function SolverStudioPanel({ hierarchy, onNotice, onError, onDraftSaved }
         <Card className="p-4 space-y-3">
           <h3 className="text-sm font-semibold text-white">Constraint-Based Automatic Generation</h3>
           <p className="text-faint">Uses active Subject Offerings, Faculty Availability &amp; Assignments, Compatible Classrooms/Labs, and Time Slots. Scope follows the hierarchy selector above; generated schedules always save as editable drafts.</p>
-          <input placeholder="Generation Job Name" value={jobName} onChange={(e) => setJobName(e.target.value)} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+          <input placeholder="Generation Job Name" value={jobName} onChange={(e) => setJobName(e.target.value)} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
           <div className="grid grid-cols-2 gap-2 text-[11px] text-white">
             <label className="flex items-center gap-1.5"><input type="checkbox" checked={hardRules.enforce_lab_facility} onChange={(e) => setHardRules({ ...hardRules, enforce_lab_facility: e.target.checked })} /> Lab Facility Required</label>
             <label className="flex items-center gap-1.5"><input type="checkbox" checked={hardRules.enforce_room_capacity} onChange={(e) => setHardRules({ ...hardRules, enforce_room_capacity: e.target.checked })} /> Room Capacity Guard</label>
@@ -91,9 +91,9 @@ export function SolverStudioPanel({ hierarchy, onNotice, onError, onDraftSaved }
             <label className="flex items-center gap-1.5"><input type="checkbox" checked={hardRules.enforce_workload_limit} onChange={(e) => setHardRules({ ...hardRules, enforce_workload_limit: e.target.checked })} /> Workload Policy Limit</label>
           </div>
           <div className="grid grid-cols-3 gap-2">
-            <div><p className="text-faint mb-1">Student Gap Weight</p><input type="number" min={0} max={10} value={softWeights.minimise_student_gaps} onChange={(e) => setSoftWeights({ ...softWeights, minimise_student_gaps: Number(e.target.value) })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-2.5 py-1.5 text-white" /></div>
-            <div><p className="text-faint mb-1">Week Spread Weight</p><input type="number" min={0} max={10} value={softWeights.distribute_across_week} onChange={(e) => setSoftWeights({ ...softWeights, distribute_across_week: Number(e.target.value) })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-2.5 py-1.5 text-white" /></div>
-            <div><p className="text-faint mb-1">Transition Buffer (m)</p><input type="number" min={0} max={60} value={hardRules.transition_buffer_minutes} onChange={(e) => setHardRules({ ...hardRules, transition_buffer_minutes: Number(e.target.value) })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-2.5 py-1.5 text-white" /></div>
+            <div><p className="text-faint mb-1">Student Gap Weight</p><input type="number" min={0} max={10} value={softWeights.minimise_student_gaps} onChange={(e) => setSoftWeights({ ...softWeights, minimise_student_gaps: Number(e.target.value) })} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-2.5 py-1.5 text-white" /></div>
+            <div><p className="text-faint mb-1">Week Spread Weight</p><input type="number" min={0} max={10} value={softWeights.distribute_across_week} onChange={(e) => setSoftWeights({ ...softWeights, distribute_across_week: Number(e.target.value) })} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-2.5 py-1.5 text-white" /></div>
+            <div><p className="text-faint mb-1">Transition Buffer (m)</p><input type="number" min={0} max={60} value={hardRules.transition_buffer_minutes} onChange={(e) => setHardRules({ ...hardRules, transition_buffer_minutes: Number(e.target.value) })} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-2.5 py-1.5 text-white" /></div>
           </div>
           <Button onClick={startGeneration} disabled={running}>
             <Sparkles className="h-3.5 w-3.5" /> {running ? 'Running Constraint Solver...' : 'Generate Candidate Timetables'}
@@ -104,10 +104,10 @@ export function SolverStudioPanel({ hierarchy, onNotice, onError, onDraftSaved }
           <h3 className="text-sm font-semibold text-white">Recent Solver Jobs ({jobs.length})</h3>
           <div className="max-h-56 space-y-1.5 overflow-y-auto">
             {jobs.map((j) => (
-              <button key={j.id} type="button" onClick={() => setSelectedJob(j)} className={`flex w-full items-center justify-between rounded-xl border px-3 py-2 text-left transition ${selectedJob?.id === j.id ? 'border-accent/40 bg-accent/10' : 'border-white/10 bg-[#08080c]'}`}>
+              <button key={j.id} type="button" onClick={() => setSelectedJob(j)} className={`flex w-full items-center justify-between rounded-[6px] border px-3 py-2 text-left transition ${selectedJob?.id === j.id ? 'border-accent/40 bg-accent/10' : 'border-white/10 bg-[#08080c]'}`}>
                 <div>
                   <span className="font-semibold text-white">{j.name}</span>
-                  <p className="text-[11px] text-faint">{j.execution_ms || 0}ms • {(j.candidates || []).length} candidates</p>
+                  <p className="text-[11px] text-faint">{j.execution_ms || 0}ms â€¢ {(j.candidates || []).length} candidates</p>
                 </div>
                 <Badge tone={j.status === 'completed' ? 'success' : j.status === 'infeasible' ? 'danger' : 'warning'}>{j.status}</Badge>
               </button>
@@ -124,7 +124,7 @@ export function SolverStudioPanel({ hierarchy, onNotice, onError, onDraftSaved }
           </div>
 
           {(selectedJob.diagnostics?.shortages || []).length > 0 && (
-            <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 space-y-1">
+            <div className="rounded-[6px] border border-red-500/30 bg-red-500/10 p-3 space-y-1">
               <p className="flex items-center gap-1.5 font-semibold text-red-300"><AlertTriangle className="h-4 w-4" /> Proven Feasibility Shortages:</p>
               {selectedJob.diagnostics.shortages.map((s: any, idx: number) => (
                 <p key={idx} className="text-red-200">{s.detail}</p>
@@ -135,7 +135,7 @@ export function SolverStudioPanel({ hierarchy, onNotice, onError, onDraftSaved }
           {(selectedJob.candidates || []).length > 0 && (
             <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
               {selectedJob.candidates.map((c: any, idx: number) => (
-                <div key={idx} className="rounded-xl border border-white/10 bg-[#08080c] p-3 space-y-2">
+                <div key={idx} className="rounded-[6px] border border-white/10 bg-[#08080c] p-3 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="font-semibold text-white">{c.label}</span>
                     <Badge tone={c.solved_complete ? 'success' : 'warning'}>{c.quality?.coverage_pct ?? 0}% Cov</Badge>

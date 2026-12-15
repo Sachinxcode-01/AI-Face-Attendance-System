@@ -150,8 +150,8 @@ export function EnrolmentsPanel({ onNotice, onError, onRefreshDashboard, onInspe
 
   const columns: AdminColumn<AcademicEnrolmentItem>[] = [
     { key: 'student', header: 'Student', render: (r) => <div><p className="font-semibold text-white">{r.student_name}</p><p className="text-[11px] text-faint">{r.student_email}</p></div> },
-    { key: 'roll', header: 'Roll No', render: (r) => <span className="font-mono text-white">{r.roll_number || '—'}</span> },
-    { key: 'prog', header: 'Programme / Sem', render: (r) => <span>{r.programme_code || r.programme_name || '—'} • Sem {r.semester_number}</span> },
+    { key: 'roll', header: 'Roll No', render: (r) => <span className="font-mono text-white">{r.roll_number || 'â€”'}</span> },
+    { key: 'prog', header: 'Programme / Sem', render: (r) => <span>{r.programme_code || r.programme_name || 'â€”'} â€¢ Sem {r.semester_number}</span> },
     { key: 'sec', header: 'Section', render: (r) => <span>{r.section_name || 'Unassigned'}</span> },
     { key: 'type', header: 'Type', render: (r) => <Badge tone="neutral">{r.enrolment_type}</Badge> },
     {
@@ -236,11 +236,11 @@ export function EnrolmentsPanel({ onNotice, onError, onRefreshDashboard, onInspe
       <Modal open={showCreate} onClose={() => setShowCreate(false)} title="Create Academic Enrolment">
         <form onSubmit={handleCreate} className="space-y-3 text-xs">
           <p className="text-faint">Uses the active Dependent Hierarchy filter above ({opts.departments.find((d) => d.id === hierarchy.department_id)?.name || 'Select Dept above'}).</p>
-          <input required placeholder="Student Email or User ID *" value={createForm.student_user_id} onChange={(e) => setCreateForm({ ...createForm, student_user_id: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+          <input required placeholder="Student Email or User ID *" value={createForm.student_user_id} onChange={(e) => setCreateForm({ ...createForm, student_user_id: e.target.value })} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
           <div className="grid grid-cols-3 gap-2">
-            <input type="number" min={1} max={12} placeholder="Semester" value={createForm.semester_number} onChange={(e) => setCreateForm({ ...createForm, semester_number: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-            <input placeholder="Academic Year" value={createForm.academic_year} onChange={(e) => setCreateForm({ ...createForm, academic_year: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-            <input placeholder="Roll No (opt)" value={createForm.roll_number} onChange={(e) => setCreateForm({ ...createForm, roll_number: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input type="number" min={1} max={12} placeholder="Semester" value={createForm.semester_number} onChange={(e) => setCreateForm({ ...createForm, semester_number: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input placeholder="Academic Year" value={createForm.academic_year} onChange={(e) => setCreateForm({ ...createForm, academic_year: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input placeholder="Roll No (opt)" value={createForm.roll_number} onChange={(e) => setCreateForm({ ...createForm, roll_number: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
           </div>
           <label className="flex items-center gap-2 text-white">
             <input type="checkbox" checked={createForm.activate} onChange={(e) => setCreateForm({ ...createForm, activate: e.target.checked })} />
@@ -257,7 +257,7 @@ export function EnrolmentsPanel({ onNotice, onError, onRefreshDashboard, onInspe
         {sectionModal && (
           <div className="space-y-3 text-xs">
             <p className="text-faint">Allocating <strong className="text-white">{sectionModal.student_name}</strong> (Sem {sectionModal.semester_number}) with real-time capacity enforcement.</p>
-            <select value={targetSectionId} onChange={(e) => setTargetSectionId(e.target.value)} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white">
+            <select value={targetSectionId} onChange={(e) => setTargetSectionId(e.target.value)} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white">
               <option value="">Select compatible section...</option>
               {opts.sections.filter((s: any) => Number(s.semester) === Number(sectionModal.semester_number)).map((s: any) => (
                 <option key={s.id} value={s.id}>Section {s.name} ({s.enrolled_count || 0}/{s.capacity || 60} seats)</option>
@@ -282,15 +282,15 @@ export function EnrolmentsPanel({ onNotice, onError, onRefreshDashboard, onInspe
         {subjectModal && (
           <div className="space-y-3 text-xs">
             <div className="flex flex-wrap gap-2">
-              <select value={selectedOfferingId} onChange={(e) => setSelectedOfferingId(e.target.value)} className="flex-1 rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white">
+              <select value={selectedOfferingId} onChange={(e) => setSelectedOfferingId(e.target.value)} className="flex-1 rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white">
                 <option value="">Select eligible subject offering...</option>
-                {offerings.map((o) => <option key={o.id} value={o.id}>{o.subject_code} — {o.subject_name} (Sem {o.semester})</option>)}
+                {offerings.map((o) => <option key={o.id} value={o.id}>{o.subject_code} â€” {o.subject_name} (Sem {o.semester})</option>)}
               </select>
               <Button onClick={handleRegisterSubject} disabled={!selectedOfferingId}>Register Subject</Button>
             </div>
             <div className="space-y-1.5">
               {registrations.map((reg) => (
-                <div key={reg.id} className="flex items-center justify-between rounded-xl border border-white/10 bg-[#08080c] px-3 py-2">
+                <div key={reg.id} className="flex items-center justify-between rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2">
                   <div>
                     <span className="font-semibold text-white">{reg.subject_code} {reg.subject_name}</span>
                     <Badge tone={reg.status === 'active' ? 'success' : 'neutral'} className="ml-2">{reg.status}</Badge>
@@ -314,10 +314,10 @@ export function EnrolmentsPanel({ onNotice, onError, onRefreshDashboard, onInspe
             <span className="text-faint">Import student enrolments mapped against authoritative programmes and sections.</span>
             <Button variant="ghost" onClick={() => enrolmentApi.importTemplate()}>Download Template</Button>
           </div>
-          <textarea rows={5} value={csvText} onChange={(e) => setCsvText(e.target.value)} className="w-full rounded-xl border border-white/10 bg-[#08080c] p-3 font-mono text-white" />
+          <textarea rows={5} value={csvText} onChange={(e) => setCsvText(e.target.value)} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] p-3 font-mono text-white" />
           {importPreview && (
-            <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
-              <p className="font-semibold text-white">Valid: {importPreview.valid_count} • Errors: {importPreview.error_count}</p>
+            <div className="rounded-[6px] border border-white/10 bg-white/[0.02] p-3">
+              <p className="font-semibold text-white">Valid: {importPreview.valid_count} â€¢ Errors: {importPreview.error_count}</p>
               {(importPreview.errors || []).slice(0, 5).map((e: any, i: number) => <p key={i} className="text-red-300">Row {e.row}: {e.reason}</p>)}
             </div>
           )}

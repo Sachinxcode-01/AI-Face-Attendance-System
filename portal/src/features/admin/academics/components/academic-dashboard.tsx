@@ -46,7 +46,7 @@ export function AcademicDashboardPanel({ counts, issues, loading, onRefresh, onN
             key={k.key}
             type="button"
             onClick={() => onNavigateTab(k.tab)}
-            className="rounded-2xl border border-white/10 bg-[#101016] p-3 text-left transition hover:border-accent/40 hover:bg-white/[0.04]"
+            className="rounded-[8px] border border-white/10 bg-[#101016] p-3 text-left transition hover:border-accent/40 hover:bg-white/[0.04]"
           >
             <p className="text-[11px] font-mono uppercase tracking-wider text-faint">{k.label}</p>
             <p className="mt-1 font-display text-2xl font-bold text-white">{counts?.[k.key] ?? 0}</p>
@@ -70,7 +70,7 @@ export function AcademicDashboardPanel({ counts, issues, loading, onRefresh, onN
         ) : (
           <div className="space-y-2 max-h-64 overflow-y-auto text-xs">
             {issues.map((issue) => (
-              <div key={issue.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.02] p-3">
+              <div key={issue.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-white/10 bg-white/[0.02] p-3">
                 <div>
                   <div className="flex items-center gap-2">
                     <Badge tone={issue.severity === 'critical' ? 'danger' : 'warning'}>{issue.severity}</Badge>

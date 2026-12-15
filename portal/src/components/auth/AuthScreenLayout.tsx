@@ -22,14 +22,14 @@ export function AuthScreenLayout({
   const reduceMotion = useReducedMotion();
 
   return (
-    <div className="relative flex min-h-[100dvh] flex-col bg-transparent text-[#B6B6C2] overflow-x-hidden">
+    <div className="theme-vercel relative flex min-h-[100dvh] flex-col bg-transparent text-[#B6B6C2] overflow-x-hidden">
       <AuthAnimatedBackground />
 
       {/* Top Navigation Bar */}
       <header className="sticky top-0 z-20 border-b border-white/[0.06] bg-[#050507]/75 backdrop-blur-md">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-8 sm:py-3.5">
           <Link href="/" className="group flex items-center gap-2.5 min-w-0 shrink-0">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-accent to-accent2 text-[#050507] shadow-[0_4px_16px_rgba(143,139,255,0.3)] transition-transform duration-300 ease-bytune group-hover:scale-105">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-gradient-to-br from-accent to-accent2 text-[#050507] shadow-[0_1px_2px_rgba(0,0,0,0.2)] transition-transform duration-300 ease-bytune group-hover:scale-105">
               <ScanFace className="h-4 w-4" strokeWidth={2.4} />
             </div>
             <div className="flex items-baseline gap-1.5 min-w-0">
@@ -41,7 +41,7 @@ export function AuthScreenLayout({
           </Link>
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-xs font-medium text-mid transition-all duration-200 hover:border-white/20 hover:bg-white/[0.07] hover:text-hi active:scale-[0.98] whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-[6px] border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-xs font-medium text-mid transition-all duration-200 hover:border-white/20 hover:bg-white/[0.07] hover:text-hi active:scale-[0.98] whitespace-nowrap shrink-0"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Back to Gateway</span>
@@ -68,7 +68,7 @@ export function AuthScreenLayout({
             initial={reduceMotion ? false : { opacity: 0, y: 18, scale: 0.985 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ duration: 0.5, delay: 0.06, ease: EASE_BYTUNE }}
-            className="relative overflow-hidden rounded-[22px] card-bytune p-5 shadow-2xl sm:p-7"
+            className="relative overflow-hidden rounded-[8px] card-bytune p-5 shadow-[0_1px_2px_rgba(0,0,0,0.24)] sm:p-6"
           >
             {/* Subtle top accent sheen */}
             <div
@@ -138,7 +138,7 @@ export function AuthInput({
           autoComplete={autoComplete}
           inputMode={inputMode}
           maxLength={maxLength}
-          className={`w-full min-h-[44px] rounded-xl border border-[var(--hairline)] bg-surface px-3.5 py-2.5 text-sm sm:text-[13px] text-hi placeholder:text-faint transition-all duration-200 hover:border-white/20 focus:border-accent focus:bg-panel/80 focus:outline-none focus:ring-2 focus:ring-accent/30 disabled:opacity-60 ${isPassword ? 'pr-11' : ''}`}
+          className={`w-full min-h-[40px] rounded-[6px] border border-[var(--hairline)] bg-bg1 px-3 py-2 text-sm sm:text-[13px] text-hi placeholder:text-faint shadow-[0_1px_2px_rgba(0,0,0,0.18)] transition-colors hover:border-white/20 focus:border-accent focus:bg-surface focus:outline-none focus:ring-1 focus:ring-accent/40 disabled:opacity-60 ${isPassword ? 'pr-10' : ''}`}
         />
         {isPassword && (
           <button
@@ -146,7 +146,7 @@ export function AuthInput({
             onClick={() => setShowPassword((prev) => !prev)}
             disabled={disabled}
             aria-label={showPassword ? `Hide ${label}` : `Show ${label}`}
-            className="absolute right-2 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-lg text-mid hover:bg-white/[0.06] hover:text-hi focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-90 transition-all cursor-pointer disabled:opacity-50"
+            className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-[4px] text-mid hover:bg-white/[0.06] hover:text-hi focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-90 transition-all cursor-pointer disabled:opacity-50"
           >
             {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
           </button>
@@ -200,7 +200,7 @@ export function AuthAlert({
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={reduceMotion ? undefined : { opacity: 0, y: -4 }}
           transition={{ duration: 0.22, ease: EASE_BYTUNE }}
-          className={`flex items-start gap-2 rounded-xl border px-3 py-2.5 text-xs font-mono leading-relaxed ${wrap} ${className}`}
+          className={`flex items-start gap-2 rounded-[6px] border px-3 py-2.5 text-xs font-mono leading-relaxed ${wrap} ${className}`}
         >
           <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span className="min-w-0 break-words">{message}</span>
@@ -215,11 +215,11 @@ export function AuthFormSkeleton({ rows = 3 }: { rows?: number }) {
     <div className="space-y-4 py-2 animate-pulse" aria-busy="true" aria-label="Loading authentication form">
       {Array.from({ length: rows }).map((_, idx) => (
         <div key={idx} className="space-y-2">
-          <div className="h-3 w-20 rounded bg-white/[0.08]" />
-          <div className="h-11 w-full rounded-xl bg-white/[0.05] border border-white/[0.06]" />
+          <div className="h-3 w-20 rounded-[4px] bg-white/[0.08]" />
+          <div className="h-10 w-full rounded-[6px] bg-white/[0.05] border border-white/[0.06]" />
         </div>
       ))}
-      <div className="h-11 w-full rounded-full bg-accent/20" />
+      <div className="h-10 w-full rounded-[6px] bg-accent/20" />
     </div>
   );
 }

@@ -12,7 +12,7 @@ export function Card({ elevated = false, className = '', children, ...rest }: Ca
   return (
     <div
       className={cn(
-        'rounded-[22px] border border-[rgba(255,255,255,0.08)] p-4 sm:p-6 transition-all',
+        'rounded-[8px] border border-[rgba(255,255,255,0.08)] p-4 sm:p-5 transition-colors shadow-[0_1px_2px_rgba(0,0,0,0.18)]',
         elevated ? 'card-bytune' : 'card-surface',
         className
       )}

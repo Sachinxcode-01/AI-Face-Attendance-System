@@ -132,7 +132,7 @@ export function AccountSecurityCard() {
   };
 
   return (
-    <div className="rounded-[18px] border border-white/[0.06] bg-surface p-5 space-y-5">
+    <div className="rounded-[8px] border border-white/[0.08] bg-surface p-5 space-y-5 shadow-[0_1px_2px_rgba(0,0,0,0.18)]">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] pb-3">
         <div>
           <h3 className="font-semibold text-hi text-sm flex items-center gap-2">
@@ -151,11 +151,10 @@ export function AccountSecurityCard() {
       {msg && (
         <p
           role={msg.ok ? 'status' : 'alert'}
-          className={`rounded-xl border px-3 py-2 text-xs font-mono ${
-            msg.ok
+          className={`rounded-[6px] border px-3 py-2 text-xs font-mono ${msg.ok
               ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
               : 'border-red-500/30 bg-red-500/10 text-red-300'
-          }`}
+            }`}
         >
           {msg.text}
         </p>
@@ -164,7 +163,7 @@ export function AccountSecurityCard() {
       {/* TOTP MFA Section */}
       <div className="space-y-3">
         {!mfaEnabled && !setupSecret && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/5 bg-white/[0.02] p-3.5 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-white/[0.07] bg-white/[0.02] p-3.5 text-xs">
             <div className="text-mid">
               Use Google Authenticator, Authy, or 1Password to generate 6-digit login codes.
             </div>
@@ -175,18 +174,18 @@ export function AccountSecurityCard() {
         )}
 
         {setupSecret && (
-          <form onSubmit={handleVerifyMfa} className="rounded-xl border border-accent/25 bg-accent/5 p-4 space-y-3 text-xs">
+          <form onSubmit={handleVerifyMfa} className="rounded-[6px] border border-accent/25 bg-accent/5 p-4 space-y-3 text-xs">
             <div className="flex flex-col sm:flex-row items-center gap-4">
               {setupQrDataUrl && (
                 <img
                   src={setupQrDataUrl}
                   alt="Scan this QR code in your authenticator app"
-                  className="h-36 w-36 rounded-xl bg-white p-1.5 shrink-0"
+                  className="h-36 w-36 rounded-[6px] bg-white p-1.5 shrink-0"
                 />
               )}
               <div className="space-y-2 min-w-0 flex-1">
                 <p className="font-semibold text-hi">1. Scan QR code or copy setup secret</p>
-                <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-black/40 px-2.5 py-1.5 font-mono text-[11px] text-accent">
+                <div className="flex items-center gap-2 rounded-[6px] border border-white/10 bg-black/40 px-2.5 py-1.5 font-mono text-[11px] text-accent">
                   <span className="truncate flex-1">{setupSecret}</span>
                   <button
                     type="button"
@@ -207,7 +206,7 @@ export function AccountSecurityCard() {
                     value={verifyCode}
                     onChange={(e) => setVerifyCode(e.target.value)}
                     placeholder="123456"
-                    className="w-full sm:w-36 rounded-xl border border-[var(--hairline)] bg-[#0c0c12] px-3 py-2 font-mono text-base sm:text-xs text-hi focus:border-accent focus:outline-none"
+                    className="w-full sm:w-36 rounded-[6px] border border-[var(--hairline)] bg-bg1 px-3 py-2 font-mono text-base sm:text-xs text-hi focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/40"
                   />
                   <Button type="submit" loading={busy} className="text-xs">
                     Verify &amp; Activate
@@ -231,7 +230,7 @@ export function AccountSecurityCard() {
         )}
 
         {recoveryCodes.length > 0 && (
-          <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 space-y-2 text-xs">
+          <div className="rounded-[6px] border border-amber-500/30 bg-amber-500/10 p-4 space-y-2 text-xs">
             <div className="flex items-center justify-between gap-2">
               <span className="font-semibold text-amber-200">One-Time Backup Recovery Codes</span>
               <button
@@ -245,7 +244,7 @@ export function AccountSecurityCard() {
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono text-[11px] text-hi">
               {recoveryCodes.map((c) => (
-                <div key={c} className="rounded-lg border border-white/10 bg-black/40 px-2 py-1 text-center">
+                <div key={c} className="rounded-[4px] border border-white/10 bg-black/40 px-2 py-1 text-center">
                   {c}
                 </div>
               ))}
@@ -254,7 +253,7 @@ export function AccountSecurityCard() {
         )}
 
         {mfaEnabled && !showDisable && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-3.5 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-emerald-500/20 bg-emerald-500/5 p-3.5 text-xs">
             <span className="text-emerald-200">Authenticator TOTP protection is active on this account.</span>
             <Button type="button" variant="danger" onClick={() => setShowDisable(true)} className="text-xs">
               <ShieldOff className="h-3.5 w-3.5" /> Disable 2FA
@@ -263,7 +262,7 @@ export function AccountSecurityCard() {
         )}
 
         {mfaEnabled && showDisable && (
-          <form onSubmit={handleDisableMfa} className="rounded-xl border border-red-500/25 bg-red-500/5 p-4 space-y-3 text-xs">
+          <form onSubmit={handleDisableMfa} className="rounded-[6px] border border-red-500/25 bg-red-500/5 p-4 space-y-3 text-xs">
             <p className="font-semibold text-red-200">Confirm current 6-digit authenticator code to disable 2FA</p>
             <div className="flex flex-wrap items-center gap-2.5">
               <input
@@ -274,7 +273,7 @@ export function AccountSecurityCard() {
                 value={disableCode}
                 onChange={(e) => setDisableCode(e.target.value)}
                 placeholder="6-digit authenticator code"
-                className="w-full sm:w-56 rounded-xl border border-[var(--hairline)] bg-[#0c0c12] px-3 py-2 font-mono text-base sm:text-xs text-hi focus:border-accent focus:outline-none"
+                className="w-full sm:w-56 rounded-[6px] border border-[var(--hairline)] bg-bg1 px-3 py-2 font-mono text-base sm:text-xs text-hi focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/40"
               />
               <Button type="submit" variant="danger" loading={busy} className="text-xs">
                 Confirm Disable
@@ -308,7 +307,7 @@ export function AccountSecurityCard() {
               return (
                 <div
                   key={`${p.provider}-${p.email}`}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/5 bg-white/[0.02] px-3 py-2.5 text-xs"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-white/[0.07] bg-white/[0.02] px-3 py-2.5 text-xs"
                 >
                   <div className="min-w-0">
                     <p className="font-semibold text-hi capitalize">{p.provider}</p>
@@ -322,7 +321,7 @@ export function AccountSecurityCard() {
                       disabled={cannotUnlink || unlinking === pName}
                       onClick={() => handleUnlink(pName)}
                       title={cannotUnlink ? 'Set a password before unlinking your only sign-in method' : `Unlink ${p.provider}`}
-                      className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-medium text-mid hover:border-red-500/30 hover:text-red-300 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                      className="inline-flex items-center gap-1 rounded-[6px] border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-medium text-mid hover:border-red-500/30 hover:text-red-300 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
                     >
                       <Unlink className="h-3 w-3" />
                       {unlinking === pName ? 'Unlinking...' : 'Unlink'}

@@ -255,7 +255,7 @@ export default function TeacherNotificationsPage() {
                 return (
                   <div
                     key={nid}
-                    className={`flex flex-wrap items-start justify-between gap-3 rounded-2xl border p-4 ${n.is_read ? 'border-white/5 bg-white/[0.015]' : 'border-accent/30 bg-accent/[0.04]'
+                    className={`flex flex-wrap items-start justify-between gap-3 rounded-[8px] border p-4 ${n.is_read ? 'border-white/5 bg-white/[0.015]' : 'border-accent/30 bg-accent/[0.04]'
                       }`}
                   >
                     <div className="min-w-0 flex-1 space-y-1">
@@ -301,7 +301,7 @@ export default function TeacherNotificationsPage() {
           ) : (
             <div className="space-y-3">
               {announcements.map((a) => (
-                <div key={a.id} className="rounded-2xl border border-white/10 bg-white/[0.02] p-4">
+                <div key={a.id} className="rounded-[8px] border border-white/10 bg-white/[0.02] p-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="min-w-0 flex-1 space-y-1.5">
                         <div className="flex flex-wrap items-center gap-2">
@@ -314,15 +314,15 @@ export default function TeacherNotificationsPage() {
                         <p className="text-xs text-mid">{a.message}</p>
                         <p className="text-[11px] text-faint">
                           Scope: {a.target_scope}
-                          {a.target_subject ? ` • Subject: ${a.target_subject}` : ''}
-                          {a.target_semester ? ` • Sem ${a.target_semester}` : ''}
-                          {a.target_section ? ` • Sec ${a.target_section}` : ''}
-                          {a.delivery_stats?.recipients !== undefined ? ` • Delivered ${a.delivery_stats.delivered ?? 0}/${a.delivery_stats.recipients}` : ''}
+                          {a.target_subject ? ` â€¢ Subject: ${a.target_subject}` : ''}
+                          {a.target_semester ? ` â€¢ Sem ${a.target_semester}` : ''}
+                          {a.target_section ? ` â€¢ Sec ${a.target_section}` : ''}
+                          {a.delivery_stats?.recipients !== undefined ? ` â€¢ Delivered ${a.delivery_stats.delivered ?? 0}/${a.delivery_stats.recipients}` : ''}
                         </p>
                       </div>
                       <button
                         onClick={() => handleDeleteAnnouncement(a.id)}
-                        className="rounded-full p-2 text-faint hover:bg-red-500/10 hover:text-red-400"
+                        className="rounded-[6px] p-2 text-faint hover:bg-red-500/10 hover:text-red-400"
                         title="Delete announcement"
                       >
                         <Trash2 className="h-4 w-4" />
@@ -359,7 +359,7 @@ export default function TeacherNotificationsPage() {
                       required
                       maxLength={120}
                       placeholder="e.g., CS301 Lab Rescheduled to 3 PM"
-                      className="w-full rounded-xl border border-white/15 bg-black/40 px-4 py-2.5 text-sm text-hi placeholder-faint focus:border-accent focus:outline-none"
+                      className="w-full rounded-[6px] border border-white/15 bg-black/40 px-4 py-2.5 text-sm text-hi placeholder-faint focus:border-accent focus:outline-none"
                     />
                   </div>
 
@@ -369,7 +369,7 @@ export default function TeacherNotificationsPage() {
                       <select
                         value={targetSubject}
                         onChange={(e) => setTargetSubject(e.target.value)}
-                        className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-xs text-hi"
+                        className="w-full rounded-[6px] border border-white/15 bg-black/40 px-3 py-2 text-xs text-hi"
                       >
                         <option value="">All Department Students</option>
                         {(dash?.assigned_subjects ?? []).map((s) => <option key={s} value={s}>{s}</option>)}
@@ -381,7 +381,7 @@ export default function TeacherNotificationsPage() {
                         value={targetSemester}
                         onChange={(e) => setTargetSemester(e.target.value)}
                         placeholder="e.g., 5"
-                        className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-xs text-hi"
+                        className="w-full rounded-[6px] border border-white/15 bg-black/40 px-3 py-2 text-xs text-hi"
                       />
                     </div>
                     <div>
@@ -390,7 +390,7 @@ export default function TeacherNotificationsPage() {
                         value={targetSection}
                         onChange={(e) => setTargetSection(e.target.value)}
                         placeholder="e.g., A"
-                        className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-xs text-hi"
+                        className="w-full rounded-[6px] border border-white/15 bg-black/40 px-3 py-2 text-xs text-hi"
                       />
                     </div>
                   </div>
@@ -404,7 +404,7 @@ export default function TeacherNotificationsPage() {
                       maxLength={1000}
                       rows={4}
                       placeholder="Write your announcement clearly for students..."
-                      className="w-full rounded-xl border border-white/15 bg-black/40 px-4 py-3 text-sm text-hi placeholder-faint focus:border-accent focus:outline-none"
+                      className="w-full rounded-[6px] border border-white/15 bg-black/40 px-4 py-3 text-sm text-hi placeholder-faint focus:border-accent focus:outline-none"
                     />
                   </div>
 
@@ -416,7 +416,7 @@ export default function TeacherNotificationsPage() {
                           type="button"
                           key={p}
                           onClick={() => setPriority(p)}
-                          className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${priority === p
+                          className={`rounded-[6px] px-4 py-1.5 text-xs font-semibold transition ${priority === p
                             ? p === 'Critical'
                               ? 'bg-red-500 text-white'
                               : p === 'High'
@@ -448,18 +448,18 @@ export default function TeacherNotificationsPage() {
             title="Confirm Bulk Broadcast"
           >
             <div className="space-y-4">
-              <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
+              <div className="flex items-start gap-2.5 rounded-[6px] border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                 <div>
                   <p className="font-semibold">This alert will be sent immediately via WebSocket &amp; Inbox.</p>
                   <p className="mt-1">
                     Scope: {targetSubject || 'Department-wide'}
-                    {targetSemester ? ` • Sem ${targetSemester}` : ''}
-                    {targetSection ? ` • Sec ${targetSection}` : ''} • Priority: {priority}
+                    {targetSemester ? ` â€¢ Sem ${targetSemester}` : ''}
+                    {targetSection ? ` â€¢ Sec ${targetSection}` : ''} â€¢ Priority: {priority}
                   </p>
                 </div>
               </div>
-              <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3 text-xs">
+              <div className="rounded-[6px] border border-white/10 bg-white/[0.03] p-3 text-xs">
                 <p className="font-semibold text-hi">{title}</p>
                 <p className="mt-1 text-mid">{message}</p>
               </div>
@@ -489,7 +489,7 @@ export default function TeacherNotificationsPage() {
                     value={annForm.title}
                     onChange={(e) => setAnnForm({ ...annForm, title: e.target.value })}
                     placeholder="Mid-semester attendance shortage warning"
-                    className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-xs text-hi"
+                    className="w-full rounded-[6px] border border-white/15 bg-black/40 px-3 py-2 text-xs text-hi"
                   />
                 </div>
                 <div>
@@ -497,7 +497,7 @@ export default function TeacherNotificationsPage() {
                   <select
                     value={annForm.category}
                     onChange={(e) => setAnnForm({ ...annForm, category: e.target.value })}
-                    className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-xs text-hi"
+                    className="w-full rounded-[6px] border border-white/15 bg-black/40 px-3 py-2 text-xs text-hi"
                   >
                     <option value="class">Class</option>
                     <option value="subject">Subject</option>
@@ -518,7 +518,7 @@ export default function TeacherNotificationsPage() {
                   maxLength={2000}
                   value={annForm.message}
                   onChange={(e) => setAnnForm({ ...annForm, message: e.target.value })}
-                  className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-xs text-hi"
+                  className="w-full rounded-[6px] border border-white/15 bg-black/40 px-3 py-2 text-xs text-hi"
                 />
               </div>
 
@@ -528,7 +528,7 @@ export default function TeacherNotificationsPage() {
                   <select
                     value={annForm.target_scope}
                     onChange={(e) => setAnnForm({ ...annForm, target_scope: e.target.value })}
-                    className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-xs text-hi"
+                    className="w-full rounded-[6px] border border-white/15 bg-black/40 px-3 py-2 text-xs text-hi"
                   >
                     <option value="department">Department</option>
                     <option value="subject">Subject</option>
@@ -541,7 +541,7 @@ export default function TeacherNotificationsPage() {
                     value={annForm.target_subject}
                     onChange={(e) => setAnnForm({ ...annForm, target_subject: e.target.value })}
                     placeholder="CS301"
-                    className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-xs text-hi"
+                    className="w-full rounded-[6px] border border-white/15 bg-black/40 px-3 py-2 text-xs text-hi"
                   />
                 </div>
                 <div>
@@ -550,7 +550,7 @@ export default function TeacherNotificationsPage() {
                     value={annForm.target_semester}
                     onChange={(e) => setAnnForm({ ...annForm, target_semester: e.target.value })}
                     placeholder="5"
-                    className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-xs text-hi"
+                    className="w-full rounded-[6px] border border-white/15 bg-black/40 px-3 py-2 text-xs text-hi"
                   />
                 </div>
                 <div>
@@ -559,7 +559,7 @@ export default function TeacherNotificationsPage() {
                     value={annForm.target_section}
                     onChange={(e) => setAnnForm({ ...annForm, target_section: e.target.value })}
                     placeholder="A"
-                    className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-xs text-hi"
+                    className="w-full rounded-[6px] border border-white/15 bg-black/40 px-3 py-2 text-xs text-hi"
                   />
                 </div>
               </div>
@@ -570,7 +570,7 @@ export default function TeacherNotificationsPage() {
                   <select
                     value={annForm.status}
                     onChange={(e) => setAnnForm({ ...annForm, status: e.target.value })}
-                    className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-xs text-hi"
+                    className="w-full rounded-[6px] border border-white/15 bg-black/40 px-3 py-2 text-xs text-hi"
                   >
                     <option value="published">Publish Immediately</option>
                     <option value="scheduled">Schedule for Later</option>
@@ -582,7 +582,7 @@ export default function TeacherNotificationsPage() {
                   <select
                     value={annForm.priority}
                     onChange={(e) => setAnnForm({ ...annForm, priority: e.target.value })}
-                    className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-xs text-hi"
+                    className="w-full rounded-[6px] border border-white/15 bg-black/40 px-3 py-2 text-xs text-hi"
                   >
                     <option value="Low">Low</option>
                     <option value="Normal">Normal</option>
@@ -596,7 +596,7 @@ export default function TeacherNotificationsPage() {
                     type="date"
                     value={annForm.expires_at}
                     onChange={(e) => setAnnForm({ ...annForm, expires_at: e.target.value })}
-                    className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-xs text-hi"
+                    className="w-full rounded-[6px] border border-white/15 bg-black/40 px-3 py-2 text-xs text-hi"
                   />
                 </div>
               </div>

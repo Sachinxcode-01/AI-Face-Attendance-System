@@ -385,6 +385,68 @@
     box-shadow: 0 6px 24px rgba(143, 139, 255, 0.35);
   }
 
+  /* ---------------------------------------------------------------------------
+   * Scoped Vercel-inspired geometry, form, and dashboard theme (.theme-vercel)
+   * Preserves all existing brand colors; applies only to dashboards & auth.
+   * Reference: https://21st.dev/@serafimcloud/themes/vercel (--radius: 0.5rem, 0 1px 2px shadow)
+   * ------------------------------------------------------------------------- */
+  .theme-vercel {
+    --radius: 0.5rem;
+    --radius-s: 0.25rem;
+    --radius-m: 0.375rem;
+    --radius-l: 0.5rem;
+    --radius-pill: 0.375rem;
+    --shadow-card: 0 1px 2px 0 rgba(0, 0, 0, 0.18);
+    --shadow-card-elevated: 0 1px 2px 0 rgba(0, 0, 0, 0.24), inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
+  }
+
+  .theme-vercel .card-bytune {
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    background-color: rgba(16, 16, 22, 0.92);
+    background-image: none;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 0.5rem;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.24), inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
+  }
+
+  .theme-vercel .card-surface {
+    background-color: var(--surface);
+    background-image: none;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 0.5rem;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.18);
+  }
+
+  .theme-vercel .portal-card {
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    background-color: rgba(16, 16, 22, 0.92);
+    background-image: none;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 0.5rem;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.18);
+  }
+
+  .theme-vercel .portal-card-subtle {
+    background-color: var(--bg-1);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 0.5rem;
+  }
+
+  .theme-vercel .btn-pill-white,
+  .theme-vercel .btn-pill-accent,
+  .theme-vercel .btn-pill-glass,
+  .theme-vercel .btn-pill-outline,
+  .theme-vercel .portal-btn {
+    border-radius: 0.375rem;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.18);
+  }
+
+  .theme-vercel .chip-bytune {
+    border-radius: 0.375rem;
+  }
+
   /* Progressive scroll reveal */
   .reveal {
     opacity: 1;

@@ -82,8 +82,8 @@ export default function AdminAcademicsPage() {
           subtitle="Manage campuses, departments, programmes, curricula, subjects, offerings, sections, rooms, terms, cohorts, calendar, and timetable."
         />
 
-        {notice && <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2 text-xs text-emerald-200">{notice}</div>}
-        {error && <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2 text-xs text-red-200">{error}</div>}
+        {notice && <div className="rounded-[6px] border border-emerald-500/30 bg-emerald-500/10 px-4 py-2 text-xs text-emerald-200">{notice}</div>}
+        {error && <div className="rounded-[6px] border border-red-500/30 bg-red-500/10 px-4 py-2 text-xs text-red-200">{error}</div>}
 
         <DependentHierarchyBar value={hierarchy} onChange={setHierarchy} onOptionsLoaded={setOpts} />
 
@@ -93,7 +93,7 @@ export default function AdminAcademicsPage() {
               key={t.id}
               type="button"
               onClick={() => setTab(t.id)}
-              className={`rounded-xl border px-3 py-1.5 text-xs font-medium transition ${tab === t.id
+              className={`rounded-[6px] border px-3 py-1.5 text-xs font-medium transition ${tab === t.id
                   ? 'border-accent/40 bg-accent/15 text-accent'
                   : 'border-white/10 bg-[#101016] text-mid hover:bg-white/[0.04] hover:text-white'
                 }`}
@@ -168,13 +168,13 @@ export default function AdminAcademicsPage() {
                 }}
                 className="mb-3 flex flex-wrap gap-2 text-xs"
               >
-                <input required placeholder="Holiday Title" value={holidayForm.name} onChange={(e) => setHolidayForm({ ...holidayForm, name: e.target.value })} className="flex-1 rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-                <input required type="date" value={holidayForm.date} onChange={(e) => setHolidayForm({ ...holidayForm, date: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+                <input required placeholder="Holiday Title" value={holidayForm.name} onChange={(e) => setHolidayForm({ ...holidayForm, name: e.target.value })} className="flex-1 rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+                <input required type="date" value={holidayForm.date} onChange={(e) => setHolidayForm({ ...holidayForm, date: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
                 <Button type="submit">Add Holiday</Button>
               </form>
               <div className="space-y-2 text-xs">
                 {holidays.map((h: any) => (
-                  <div key={h.id} className="flex items-center justify-between rounded-xl border border-white/5 bg-white/[0.02] p-2.5">
+                  <div key={h.id} className="flex items-center justify-between rounded-[6px] border border-white/5 bg-white/[0.02] p-2.5">
                     <div>
                       <span className="font-semibold text-white">{h.title || h.name}</span>
                       <span className="ml-2 font-mono text-faint">{h.date ? new Date(h.date).toLocaleDateString() : ''}</span>

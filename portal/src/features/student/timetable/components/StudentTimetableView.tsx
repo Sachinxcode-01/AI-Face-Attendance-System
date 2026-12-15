@@ -120,11 +120,11 @@ export function StudentTimetableView() {
     <DashboardLayout>
       <MotionPage>
         <PageHeader
-          kicker="Academics · Schedule"
+          kicker="Academics Â· Schedule"
           title="Class Timetable"
           subtitle={
             summaryMeta
-              ? `${summaryMeta.semester || 'Current Semester'} · ${summaryMeta.academic_year || ''} · Published institutional schedule`
+              ? `${summaryMeta.semester || 'Current Semester'} Â· ${summaryMeta.academic_year || ''} Â· Published institutional schedule`
               : 'Dynamic lecture slots, room allocations, and live attendance check-in gateways.'
           }
           actions={
@@ -142,7 +142,7 @@ export function StudentTimetableView() {
               >
                 <CalendarDays className="h-3.5 w-3.5 text-accent" /> Academic Calendar
               </Link>
-              <div className="flex flex-wrap gap-1 rounded-full bg-white/[0.03] p-1 border border-white/[0.08]">
+              <div className="flex flex-wrap gap-1 rounded-[8px] bg-white/[0.03] p-1 border border-white/[0.08]">
                 {(
                   [
                     ['day', 'Day'],
@@ -238,7 +238,7 @@ export function StudentTimetableView() {
               <div className="min-w-0">
                 <p className="font-mono text-[10.5px] uppercase tracking-wider text-faint">Next Class</p>
                 <p className="mt-1 text-sm font-semibold text-hi truncate">
-                  {nextClass ? `${nextClass.subject} · ${nextClass.time}` : 'No more classes scheduled today'}
+                  {nextClass ? `${nextClass.subject} Â· ${nextClass.time}` : 'No more classes scheduled today'}
                 </p>
               </div>
               {nextClass?.minutes_until_start != null && (
@@ -249,7 +249,7 @@ export function StudentTimetableView() {
         )}
 
         {loading ? (
-          <Card className="p-8 text-center font-mono text-xs text-faint">Loading published timetable…</Card>
+          <Card className="p-8 text-center font-mono text-xs text-faint">Loading published timetableâ€¦</Card>
         ) : view === 'day' ? (
           <>
             <div className="mb-6 flex flex-wrap gap-2">
@@ -275,7 +275,7 @@ export function StudentTimetableView() {
                     }`}
                   >
                     <div className="flex items-start gap-4 min-w-0">
-                      <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-[16px] bg-accent/15 text-accent border border-accent/25">
+                      <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-[8px] bg-accent/15 text-accent border border-accent/25">
                         <Clock className="h-4 w-4" />
                         <span className="mt-0.5 font-mono text-[9.5px] font-bold">{slot.time.split(' ')[0]}</span>
                       </div>
@@ -293,7 +293,7 @@ export function StudentTimetableView() {
                         <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-mid">
                           <UserRound className="h-3.5 w-3.5 text-faint" />
                           {slot.substitute_faculty ? `Substitute: ${slot.substitute_faculty}` : slot.professor}
-                          <span className="text-faint">·</span>
+                          <span className="text-faint">Â·</span>
                           <MapPin className="h-3.5 w-3.5 text-faint" /> {slot.room}
                         </p>
                         {slot.is_cancelled && slot.cancellation_reason && (
@@ -338,7 +338,7 @@ export function StudentTimetableView() {
               return (
                 <Card key={d} className="p-5">
                   <h3 className="mb-3 font-mono text-xs uppercase tracking-wider text-accent font-semibold">
-                    {d}{d === initialDay ? ' · Today' : ''}
+                    {d}{d === initialDay ? ' Â· Today' : ''}
                   </h3>
                   {daySlotList.length === 0 ? (
                     <p className="text-xs text-faint font-mono">No lectures</p>
@@ -349,14 +349,14 @@ export function StudentTimetableView() {
                           <button
                             type="button"
                             onClick={() => setSelectedSlot(s)}
-                            className="w-full text-left rounded-[14px] border border-white/[0.06] bg-surface p-3 text-xs hover:border-accent/40 transition"
+                            className="w-full text-left rounded-[6px] border border-white/[0.06] bg-surface p-3 text-xs hover:border-accent/40 transition"
                           >
                             <div className="flex items-center justify-between gap-2">
                               <p className="min-w-0 truncate font-semibold text-hi">{s.subject}</p>
                               {s.is_cancelled && <Badge className="shrink-0" tone="danger">Cancelled</Badge>}
                             </div>
                             <p className="font-mono text-[10.5px] text-accent mt-0.5">{s.time}</p>
-                            <p className="text-[11px] text-faint mt-0.5">{s.room} · {s.professor}</p>
+                            <p className="text-[11px] text-faint mt-0.5">{s.room} Â· {s.professor}</p>
                           </button>
                         </li>
                       ))}
@@ -389,11 +389,11 @@ export function StudentTimetableView() {
                         key={s.id}
                         type="button"
                         onClick={() => setSelectedSlot(s)}
-                        className="rounded-xl border border-edge bg-surface/60 p-3 text-left hover:border-accent/40 transition"
+                        className="rounded-[6px] border border-edge bg-surface/60 p-3 text-left hover:border-accent/40 transition"
                       >
                         <p className="text-xs font-semibold text-hi truncate">{s.subject}</p>
                         <p className="font-mono text-[10.5px] text-accent mt-0.5">{s.time}</p>
-                        <p className="text-[11px] text-mid mt-0.5">{s.room} · {s.professor}</p>
+                        <p className="text-[11px] text-mid mt-0.5">{s.room} Â· {s.professor}</p>
                       </button>
                     ))}
                   </div>
@@ -422,7 +422,7 @@ export function StudentTimetableView() {
                       handleDateChange(cell.iso);
                       setView('day');
                     }}
-                    className={`rounded-xl border p-2 text-left transition ${
+                    className={`rounded-[6px] border p-2 text-left transition ${
                       isSelected
                         ? 'border-accent bg-accent/15'
                         : cell.isHoliday
@@ -453,7 +453,7 @@ export function StudentTimetableView() {
             </div>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               {holidays.slice(0, 6).map((h) => (
-                <div key={h.id} className="rounded-xl border border-white/5 bg-white/[0.02] p-3 text-xs">
+                <div key={h.id} className="rounded-[6px] border border-white/5 bg-white/[0.02] p-3 text-xs">
                   <p className="font-semibold text-hi">{h.title}</p>
                   <p className="font-mono text-[10.5px] text-accent mt-0.5">{h.date}</p>
                 </div>
@@ -472,10 +472,10 @@ export function StudentTimetableView() {
                   {selectedSlot.status === 'live' && !selectedSlot.is_cancelled && <Badge tone="success">Live Session</Badge>}
                   {selectedSlot.is_cancelled && <Badge tone="danger">Cancelled</Badge>}
                 </div>
-                <p className="mt-1 font-mono text-xs text-accent">{selectedSlot.day_full || selectedSlot.day} · {selectedSlot.time}</p>
+                <p className="mt-1 font-mono text-xs text-accent">{selectedSlot.day_full || selectedSlot.day} Â· {selectedSlot.time}</p>
               </div>
 
-              <div className="rounded-xl border border-edge bg-surface/50 p-4 space-y-2 text-xs text-mid">
+              <div className="rounded-[6px] border border-edge bg-surface/50 p-4 space-y-2 text-xs text-mid">
                 <p><span className="font-semibold text-hi">Faculty:</span> {selectedSlot.substitute_faculty || selectedSlot.professor}</p>
                 <p><span className="font-semibold text-hi">Classroom:</span> {selectedSlot.room}</p>
                 <p><span className="font-semibold text-hi">Session Type:</span> {selectedSlot.session_type || 'lecture'}</p>

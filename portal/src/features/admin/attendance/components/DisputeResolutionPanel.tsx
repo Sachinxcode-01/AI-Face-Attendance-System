@@ -66,8 +66,8 @@ export function DisputeResolutionPanel({ onRefreshAll, onNotice, onError }: Disp
       <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
         <h3 className="font-display text-sm font-bold text-white">Attendance Correction &amp; Dispute Centre ({disputes.length})</h3>
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search student or subject..." className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-1.5 text-white" />
-          <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-1.5 text-white">
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search student or subject..." className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-1.5 text-white" />
+          <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-1.5 text-white">
             <option value="all">All Categories</option>
             <option value="facial_recognition_failure">Face Recognition Failure</option>
             <option value="qr_scanning_failure">QR Scan Failure</option>
@@ -76,11 +76,11 @@ export function DisputeResolutionPanel({ onRefreshAll, onNotice, onError }: Disp
             <option value="institutional_activity">Institutional Activity</option>
             <option value="other">Other</option>
           </select>
-          <select value={slaFilter} onChange={(e) => setSlaFilter(e.target.value)} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-1.5 text-white">
+          <select value={slaFilter} onChange={(e) => setSlaFilter(e.target.value)} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-1.5 text-white">
             <option value="all">All SLAs</option>
             <option value="overdue">Overdue SLA Only</option>
           </select>
-          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-1.5 text-white">
+          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-1.5 text-white">
             <option value="all">All Statuses</option>
             <option value="Pending">Pending</option>
             <option value="Under Review">Under Review</option>
@@ -104,7 +104,7 @@ export function DisputeResolutionPanel({ onRefreshAll, onNotice, onError }: Disp
       </div>
 
       {selectedIds.length > 0 && (
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-accent/30 bg-accent/10 px-3 py-2 text-xs">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-accent/30 bg-accent/10 px-3 py-2 text-xs">
           <span className="text-white">{selectedIds.length} dispute(s) selected</span>
           <div className="flex gap-2">
             <Button type="button" onClick={() => handleBulkResolve('approve')}>Bulk Approve</Button>
@@ -118,7 +118,7 @@ export function DisputeResolutionPanel({ onRefreshAll, onNotice, onError }: Disp
         {disputes.length === 0 ? <p className="text-faint">No disputes found.</p> : disputes.map((d) => {
           const openState = ['pending', 'under review', 'clarification', 'escalated'].includes(String(d.status || '').toLowerCase());
           return (
-            <div key={d.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/5 bg-white/[0.02] p-3">
+            <div key={d.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-white/5 bg-white/[0.02] p-3">
               <div className="flex items-start gap-2.5 min-w-0">
                 {openState && (
                   <input
@@ -130,11 +130,11 @@ export function DisputeResolutionPanel({ onRefreshAll, onNotice, onError }: Disp
                 )}
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <p className="font-semibold text-white">{d.student_name || d.student_email} • {d.subject || 'Session'} (Req: {d.requested_status})</p>
+                    <p className="font-semibold text-white">{d.student_name || d.student_email} â€¢ {d.subject || 'Session'} (Req: {d.requested_status})</p>
                     {(d.sla_overdue || d.sla_breached) && <Badge tone="danger">SLA Overdue</Badge>}
                     {d.escalated_to && <Badge tone="neutral">Assigned: {d.escalated_to}</Badge>}
                   </div>
-                  <p className="text-faint break-words mt-0.5">{d.reason_category} — {d.reason}</p>
+                  <p className="text-faint break-words mt-0.5">{d.reason_category} â€” {d.reason}</p>
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-1.5 shrink-0">
@@ -172,7 +172,7 @@ export function DisputeResolutionPanel({ onRefreshAll, onNotice, onError }: Disp
             }}
             className="space-y-3 text-xs"
           >
-            <input required type="email" value={reviewerEmail} onChange={(e) => setReviewerEmail(e.target.value)} placeholder="Staff/HOD/Faculty email..." className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input required type="email" value={reviewerEmail} onChange={(e) => setReviewerEmail(e.target.value)} placeholder="Staff/HOD/Faculty email..." className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
             <div className="flex justify-end gap-2">
               <Button type="button" variant="ghost" onClick={() => setAssignTarget(null)}>Cancel</Button>
               <Button type="submit">Assign Investigator</Button>
@@ -185,9 +185,9 @@ export function DisputeResolutionPanel({ onRefreshAll, onNotice, onError }: Disp
         {trailTarget && (
           <div className="space-y-2 text-xs max-h-72 overflow-y-auto">
             {(trailTarget.audit_trail || []).map((item: any, idx: number) => (
-              <div key={idx} className="rounded-lg border border-white/5 bg-[#08080c] px-3 py-2">
-                <p className="font-semibold text-white">{item.status} — {item.actor} ({item.role})</p>
-                <p className="text-faint">{item.note} • {item.timestamp ? new Date(item.timestamp).toLocaleString() : ''}</p>
+              <div key={idx} className="rounded-[6px] border border-white/5 bg-[#08080c] px-3 py-2">
+                <p className="font-semibold text-white">{item.status} â€” {item.actor} ({item.role})</p>
+                <p className="text-faint">{item.note} â€¢ {item.timestamp ? new Date(item.timestamp).toLocaleString() : ''}</p>
               </div>
             ))}
           </div>

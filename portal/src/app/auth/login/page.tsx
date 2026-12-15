@@ -466,12 +466,7 @@ function LoginForm() {
           </Link>
         </div>
 
-        <div className="flex flex-col items-center justify-center rounded-xl border border-[var(--hairline)] bg-surface/60 px-2 py-2.5">
-          {!turnstileRendered && !turnstileError && (
-            <p className="mb-1.5 font-mono text-[11px] text-mid">
-              Loading Cloudflare security check...
-            </p>
-          )}
+        <div className="flex flex-col items-center justify-center py-1">
           <div ref={turnstileContainerRef} className="min-h-[65px] min-w-[300px]" />
           {turnstileError && (
             <div className="mt-1.5 flex flex-wrap items-center justify-center gap-2 text-center">
@@ -481,7 +476,7 @@ function LoginForm() {
               <button
                 type="button"
                 onClick={retryTurnstile}
-                className="rounded-md border border-white/15 bg-white/[0.06] px-2 py-0.5 font-mono text-[10.5px] text-hi hover:bg-white/10 transition-colors cursor-pointer"
+                className="rounded-[4px] border border-white/15 bg-white/[0.06] px-2 py-0.5 font-mono text-[10.5px] text-hi hover:bg-white/10 transition-colors cursor-pointer"
               >
                 Retry
               </button>
@@ -529,7 +524,7 @@ function LoginForm() {
                 disabled={busy || succeeded}
                 onClick={() => handleSocialLogin(provider)}
                 aria-label={`Continue with ${provider.label}`}
-                className="flex min-h-[42px] items-center justify-center gap-2 rounded-xl border border-[var(--hairline)] bg-surface px-3 text-xs font-medium text-hi transition-all duration-200 ease-bytune hover:-translate-y-0.5 hover:border-white/25 hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] disabled:opacity-50 disabled:hover:translate-y-0 cursor-pointer"
+                className="flex min-h-[40px] items-center justify-center gap-2 rounded-[6px] border border-[var(--hairline)] bg-bg1 px-3 text-xs font-medium text-hi shadow-[0_1px_2px_rgba(0,0,0,0.18)] transition-colors hover:border-white/25 hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] disabled:opacity-50 cursor-pointer"
               >
                 <BrandIcon />
                 <span>{provider.label}</span>
@@ -560,10 +555,10 @@ function LoginForm() {
                   onClick={() => demoLogin(role)}
                   title={`${label} demo (${hint} / demo1234)`}
                   aria-pressed={active}
-                  className={`flex flex-col items-start justify-center gap-0.5 rounded-xl border px-2.5 py-2 text-left transition-all duration-200 ease-bytune hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] disabled:opacity-50 disabled:hover:translate-y-0 cursor-pointer ${
+                  className={`flex flex-col items-start justify-center gap-0.5 rounded-[6px] border px-2.5 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] disabled:opacity-50 cursor-pointer ${
                     active
-                      ? 'border-accent/80 bg-accent/15 text-white shadow-[0_0_16px_rgba(143,139,255,0.22)]'
-                      : 'border-[var(--hairline)] bg-surface text-mid hover:border-white/25 hover:bg-white/[0.04] hover:text-hi'
+                      ? 'border-accent/80 bg-accent/15 text-white'
+                      : 'border-[var(--hairline)] bg-bg1 text-mid hover:border-white/25 hover:bg-white/[0.04] hover:text-hi'
                   } ${role === 'super_admin' ? 'col-span-2 sm:col-span-1' : ''}`}
                 >
                   <span className="flex w-full items-center gap-1.5 text-xs font-semibold">

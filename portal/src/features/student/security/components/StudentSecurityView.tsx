@@ -95,7 +95,7 @@ export function StudentSecurityView() {
     <DashboardLayout>
       <MotionPage>
         <PageHeader
-          kicker="Account · Security"
+          kicker="Account Â· Security"
           title="Security & Active Devices"
           subtitle="Manage your password, OAuth links, active login sessions, and recent security activity."
           actions={
@@ -167,14 +167,14 @@ export function StudentSecurityView() {
             ) : (
               <div className="space-y-2.5">
                 {devices.map((d: any) => (
-                  <div key={d.id || d._id} className="rounded-xl border border-edge bg-surface/50 p-3.5 flex flex-wrap items-center justify-between gap-3">
+                  <div key={d.id || d._id} className="rounded-[6px] border border-edge bg-surface/50 p-3.5 flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="text-xs font-semibold text-hi">{d.device_name || d.browser || 'Authenticated Session'}</span>
                         {d.is_current && <Badge tone="success">Current</Badge>}
                       </div>
                       <p className="font-mono text-[10.5px] text-faint mt-0.5">
-                        {d.ip_address || 'IP masked'} · Last active {d.last_active ? new Date(d.last_active).toLocaleString() : 'recently'}
+                        {d.ip_address || 'IP masked'} Â· Last active {d.last_active ? new Date(d.last_active).toLocaleString() : 'recently'}
                       </p>
                     </div>
                     {!d.is_current && (
@@ -202,10 +202,10 @@ export function StudentSecurityView() {
             ) : (
               <div className="space-y-2">
                 {activityEvents.slice(0, 15).map((ev: any) => (
-                  <div key={ev.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-edge/60 bg-white/[0.02] px-3.5 py-2.5 text-xs">
+                  <div key={ev.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-edge/60 bg-white/[0.02] px-3.5 py-2.5 text-xs">
                     <span className="font-mono text-hi">{ev.action}</span>
                     <span className="font-mono text-[10.5px] text-faint">
-                      {ev.ip_address || 'Campus'} · {ev.timestamp ? new Date(ev.timestamp).toLocaleString() : ''}
+                      {ev.ip_address || 'Campus'} Â· {ev.timestamp ? new Date(ev.timestamp).toLocaleString() : ''}
                     </span>
                   </div>
                 ))}

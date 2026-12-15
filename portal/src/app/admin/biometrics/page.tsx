@@ -80,13 +80,13 @@ export default function AdminBiometricsPage() {
         subtitle="Monitor enrolment readiness, consent records, and verification eligibility. Raw embeddings are never exposed; non-biometric QR/manual alternatives remain enabled."
       />
 
-      {error && <div className="mb-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-300">{error}</div>}
-      {notice && <div className="mb-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-300">{notice}</div>}
+      {error && <div className="mb-4 rounded-[6px] border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-300">{error}</div>}
+      {notice && <div className="mb-4 rounded-[6px] border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-300">{notice}</div>}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <StatCard label="Enrolled Profiles" value={String(enrolledCount)} icon={<ScanFace className="h-4 w-4" />} footnote={`Of ${records.length} listed students`} />
-        <StatCard label="Verification Success" value={metrics ? `${metrics.successRate}%` : '—'} icon={<ShieldCheck className="h-4 w-4" />} footnote={metrics ? `${metrics.totalAttempts} attempts (7d)` : 'No recent attempts'} />
-        <StatCard label="Estimated FAR / FRR" value={metrics ? `${metrics.estimatedFar} / ${metrics.estimatedFrr}` : '—'} icon={<Activity className="h-4 w-4" />} footnote={metrics?.biometricEngine || 'ArcFace buffalo_l'} />
+        <StatCard label="Verification Success" value={metrics ? `${metrics.successRate}%` : 'â€”'} icon={<ShieldCheck className="h-4 w-4" />} footnote={metrics ? `${metrics.totalAttempts} attempts (7d)` : 'No recent attempts'} />
+        <StatCard label="Estimated FAR / FRR" value={metrics ? `${metrics.estimatedFar} / ${metrics.estimatedFrr}` : 'â€”'} icon={<Activity className="h-4 w-4" />} footnote={metrics?.biometricEngine || 'ArcFace buffalo_l'} />
         <StatCard label="Deletion Requests" value={String(records.filter((r) => r.deletion_requested).length)} icon={<Trash2 className="h-4 w-4" />} footnote="Pending privacy review" />
       </div>
 
@@ -96,9 +96,9 @@ export default function AdminBiometricsPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search student or department..."
-            className="flex-1 min-w-[200px] rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white"
+            className="flex-1 min-w-[200px] rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white"
           />
-          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white">
+          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white">
             <option value="all">All Students</option>
             <option value="enrolled">Enrolled Only</option>
             <option value="pending">Not Enrolled</option>
@@ -128,10 +128,10 @@ export default function AdminBiometricsPage() {
                     <p className="font-semibold text-white">{r.full_name}</p>
                     <p className="text-[11px] text-faint">{r.email}</p>
                   </td>
-                  <td className="py-3 px-3">{r.department || '—'}</td>
+                  <td className="py-3 px-3">{r.department || 'â€”'}</td>
                   <td className="py-3 px-3"><Badge tone={r.enrolled ? 'success' : 'warning'}>{r.enrolled ? 'Enrolled' : 'Not Enrolled'}</Badge></td>
                   <td className="py-3 px-3"><Badge tone={r.consent_given ? 'success' : 'neutral'}>{r.consent_given ? 'Granted' : 'Pending'}</Badge></td>
-                  <td className="py-3 px-3 font-mono">{r.vector_version || '—'}</td>
+                  <td className="py-3 px-3 font-mono">{r.vector_version || 'â€”'}</td>
                   <td className="py-3 px-3 text-right space-x-1">
                     {r.enrolled && (
                       <>

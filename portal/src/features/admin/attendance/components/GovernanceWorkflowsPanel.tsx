@@ -83,10 +83,10 @@ export function GovernanceWorkflowsPanel({ onRefreshDashboard, onNotice, onError
         </div>
         <div className="space-y-2 text-xs max-h-64 overflow-y-auto">
           {anomalies.length === 0 ? <p className="text-faint">No attendance anomalies detected.</p> : anomalies.map((a) => (
-            <div key={a.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/5 bg-[#08080c] p-3">
+            <div key={a.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-white/5 bg-[#08080c] p-3">
               <div>
                 <p className="font-semibold text-white">{a.summary}</p>
-                <p className="text-[11px] text-faint">{a.anomaly_type} • Severity: {a.severity} • {a.department || 'All Depts'}</p>
+                <p className="text-[11px] text-faint">{a.anomaly_type} â€¢ Severity: {a.severity} â€¢ {a.department || 'All Depts'}</p>
               </div>
               <div className="flex items-center gap-2">
                 <Badge tone={a.status === 'resolved' ? 'success' : a.severity === 'high' ? 'danger' : 'warning'}>{a.status}</Badge>
@@ -129,9 +129,9 @@ export function GovernanceWorkflowsPanel({ onRefreshDashboard, onNotice, onError
         </div>
         <div className="space-y-2 text-xs max-h-64 overflow-y-auto">
           {reconciliations.length === 0 ? <p className="text-faint">No reconciliation discrepancies queued.</p> : reconciliations.map((r) => (
-            <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/5 bg-[#08080c] p-3">
+            <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-white/5 bg-[#08080c] p-3">
               <div>
-                <p className="font-semibold text-white">{r.student_email} • {r.subject}</p>
+                <p className="font-semibold text-white">{r.student_email} â€¢ {r.subject}</p>
                 <p className="text-[11px] text-faint">{r.detected_source_a}: {r.status_a} vs {r.detected_source_b}: {r.status_b}</p>
               </div>
               <div className="flex items-center gap-2">
@@ -156,22 +156,22 @@ export function GovernanceWorkflowsPanel({ onRefreshDashboard, onNotice, onError
           <Lock className="h-4 w-4 text-accent" /> Institutional Attendance Finalisation &amp; Locks ({locks.length})
         </h3>
         <form onSubmit={handleFinaliseScope} className="grid grid-cols-1 sm:grid-cols-5 gap-2 mb-4 text-xs">
-          <select value={finaliseScope.scope} onChange={(e) => setFinaliseScope({ ...finaliseScope, scope: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white">
+          <select value={finaliseScope.scope} onChange={(e) => setFinaliseScope({ ...finaliseScope, scope: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white">
             <option value="section">Section Scope</option>
             <option value="subject">Subject Scope</option>
             <option value="date_range">Institution Wide</option>
           </select>
-          <input value={finaliseScope.department} onChange={(e) => setFinaliseScope({ ...finaliseScope, department: e.target.value })} placeholder="Department (optional)" className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-          <input value={finaliseScope.section} onChange={(e) => setFinaliseScope({ ...finaliseScope, section: e.target.value })} placeholder="Section (optional)" className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-          <input required minLength={5} value={finaliseScope.reason} onChange={(e) => setFinaliseScope({ ...finaliseScope, reason: e.target.value })} placeholder="Lock reason (min 5 chars)..." className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+          <input value={finaliseScope.department} onChange={(e) => setFinaliseScope({ ...finaliseScope, department: e.target.value })} placeholder="Department (optional)" className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+          <input value={finaliseScope.section} onChange={(e) => setFinaliseScope({ ...finaliseScope, section: e.target.value })} placeholder="Section (optional)" className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+          <input required minLength={5} value={finaliseScope.reason} onChange={(e) => setFinaliseScope({ ...finaliseScope, reason: e.target.value })} placeholder="Lock reason (min 5 chars)..." className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
           <Button type="submit">Finalise &amp; Lock</Button>
         </form>
         <div className="space-y-2 text-xs max-h-60 overflow-y-auto">
           {locks.map((l) => (
-            <div key={l.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/5 bg-[#08080c] p-3">
+            <div key={l.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-white/5 bg-[#08080c] p-3">
               <div>
                 <p className="font-semibold text-white uppercase">{l.scope} Lock ({l.locked_record_count} records / {l.locked_session_count} sessions)</p>
-                <p className="text-[11px] text-faint">By {l.locked_by} • {l.reason}</p>
+                <p className="text-[11px] text-faint">By {l.locked_by} â€¢ {l.reason}</p>
               </div>
               <div className="flex items-center gap-2">
                 <Badge tone={l.status === 'finalised' ? 'success' : 'warning'}>{l.status}</Badge>
@@ -205,10 +205,10 @@ export function GovernanceWorkflowsPanel({ onRefreshDashboard, onNotice, onError
             className="space-y-3 text-xs"
           >
             <p className="text-mid">Resolve for <strong className="text-white">{reconcileTarget.student_email}</strong> ({reconcileTarget.subject})</p>
-            <select value={reconcileStatus} onChange={(e) => setReconcileStatus(e.target.value)} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white">
+            <select value={reconcileStatus} onChange={(e) => setReconcileStatus(e.target.value)} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white">
               {['Present', 'Absent', 'Late', 'Excused', 'Approved leave', 'Medical leave'].map((st) => <option key={st} value={st}>{st}</option>)}
             </select>
-            <textarea required minLength={5} rows={3} value={reconcileReason} onChange={(e) => setReconcileReason(e.target.value)} placeholder="Audit justification (min 5 chars)..." className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <textarea required minLength={5} rows={3} value={reconcileReason} onChange={(e) => setReconcileReason(e.target.value)} placeholder="Audit justification (min 5 chars)..." className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
             <div className="flex justify-end gap-2">
               <Button type="button" variant="ghost" onClick={() => setReconcileTarget(null)}>Cancel</Button>
               <Button type="submit">Commit Reconciliation</Button>
@@ -232,7 +232,7 @@ export function GovernanceWorkflowsPanel({ onRefreshDashboard, onNotice, onError
             className="space-y-3 text-xs"
           >
             <p className="text-amber-200">Reopening unlocks records for audited administrative review. Provide at least 10 characters justification.</p>
-            <textarea required minLength={10} rows={3} value={reopenReason} onChange={(e) => setReopenReason(e.target.value)} placeholder="Mandatory reopening justification..." className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <textarea required minLength={10} rows={3} value={reopenReason} onChange={(e) => setReopenReason(e.target.value)} placeholder="Mandatory reopening justification..." className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
             <div className="flex justify-end gap-2">
               <Button type="button" variant="ghost" onClick={() => setReopenTarget(null)}>Cancel</Button>
               <Button type="submit">Unlock &amp; Reopen</Button>

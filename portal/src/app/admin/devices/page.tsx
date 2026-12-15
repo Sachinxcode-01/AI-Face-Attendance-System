@@ -107,14 +107,14 @@ export default function AdminDevicesPage() {
         actions={<Button onClick={() => setShowAdd(true)}><Plus className="h-4 w-4" /> Register Device</Button>}
       />
 
-      {error && <div className="mb-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-300">{error}</div>}
-      {notice && <div className="mb-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-300">{notice}</div>}
-      {secretBanner && <div className="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 font-mono text-xs text-amber-200 break-all">{secretBanner}</div>}
+      {error && <div className="mb-4 rounded-[6px] border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-300">{error}</div>}
+      {notice && <div className="mb-4 rounded-[6px] border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-300">{notice}</div>}
+      {secretBanner && <div className="mb-4 rounded-[6px] border border-amber-500/30 bg-amber-500/10 px-4 py-3 font-mono text-xs text-amber-200 break-all">{secretBanner}</div>}
 
       <Card className="mb-4">
         <div className="flex flex-wrap gap-3 text-xs">
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search device ID, name, campus, or room..." className="flex-1 min-w-[200px] rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white">
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search device ID, name, campus, or room..." className="flex-1 min-w-[200px] rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white">
             <option value="all">All Devices</option>
             <option value="active">Active</option>
             <option value="offline">Offline / No Heartbeat</option>
@@ -145,7 +145,7 @@ export default function AdminDevicesPage() {
                 <tr key={d.id}>
                   <td className="py-3 px-3">
                     <p className="font-semibold text-white flex items-center gap-1.5"><Cpu className="h-3.5 w-3.5 text-accent" /> {d.name}</p>
-                    <p className="font-mono text-[11px] text-faint">{d.device_id} • v{d.software_version || '2.0.0'}</p>
+                    <p className="font-mono text-[11px] text-faint">{d.device_id} â€¢ v{d.software_version || '2.0.0'}</p>
                   </td>
                   <td className="py-3 px-3 uppercase font-mono">{d.device_type}</td>
                   <td className="py-3 px-3">{d.campus} / {d.classroom || 'Unassigned'}</td>
@@ -236,17 +236,17 @@ export default function AdminDevicesPage() {
 
       <Modal open={showAdd} onClose={() => setShowAdd(false)} title="Register Campus Device">
         <form onSubmit={handleRegister} className="space-y-3 text-xs">
-          <input required placeholder="Device Identifier (e.g. KIOSK-LH101)" value={form.device_id} onChange={(e) => setForm({ ...form, device_id: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-          <input required placeholder="Device Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-          <select value={form.device_type} onChange={(e) => setForm({ ...form, device_type: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white">
+          <input required placeholder="Device Identifier (e.g. KIOSK-LH101)" value={form.device_id} onChange={(e) => setForm({ ...form, device_id: e.target.value })} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+          <input required placeholder="Device Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+          <select value={form.device_type} onChange={(e) => setForm({ ...form, device_type: e.target.value })} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white">
             <option value="kiosk">Classroom Kiosk</option>
             <option value="terminal">Attendance Terminal</option>
             <option value="usb_camera">USB Camera Station</option>
             <option value="ip_camera">IP Camera</option>
             <option value="edge_node">Edge Compute Node</option>
           </select>
-          <input placeholder="Campus" value={form.campus} onChange={(e) => setForm({ ...form, campus: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-          <input placeholder="Classroom / Location" value={form.classroom} onChange={(e) => setForm({ ...form, classroom: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+          <input placeholder="Campus" value={form.campus} onChange={(e) => setForm({ ...form, campus: e.target.value })} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+          <input placeholder="Classroom / Location" value={form.classroom} onChange={(e) => setForm({ ...form, classroom: e.target.value })} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="ghost" onClick={() => setShowAdd(false)}>Cancel</Button>
             <Button type="submit">Register</Button>
@@ -256,10 +256,10 @@ export default function AdminDevicesPage() {
 
       <Modal open={Boolean(editing)} onClose={() => setEditing(null)} title="Edit Device Metadata">
         <form onSubmit={handleSaveEdit} className="space-y-3 text-xs">
-          <input required placeholder="Name" value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-          <input placeholder="Campus" value={editForm.campus} onChange={(e) => setEditForm({ ...editForm, campus: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-          <input placeholder="Classroom" value={editForm.classroom} onChange={(e) => setEditForm({ ...editForm, classroom: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-          <input placeholder="Firmware / Software Version" value={editForm.software_version} onChange={(e) => setEditForm({ ...editForm, software_version: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+          <input required placeholder="Name" value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+          <input placeholder="Campus" value={editForm.campus} onChange={(e) => setEditForm({ ...editForm, campus: e.target.value })} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+          <input placeholder="Classroom" value={editForm.classroom} onChange={(e) => setEditForm({ ...editForm, classroom: e.target.value })} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+          <input placeholder="Firmware / Software Version" value={editForm.software_version} onChange={(e) => setEditForm({ ...editForm, software_version: e.target.value })} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="ghost" onClick={() => setEditing(null)}>Cancel</Button>
             <Button type="submit">Save</Button>

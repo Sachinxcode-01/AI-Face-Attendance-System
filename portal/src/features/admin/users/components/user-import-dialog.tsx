@@ -73,7 +73,7 @@ export function UserImportDialog({ open, onClose, onDownloadTemplate, onPreview,
       <div className="space-y-3 text-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <select value={tplType} onChange={(e) => setTplType(e.target.value as any)} className="rounded-xl border border-white/10 bg-[#08080c] px-2.5 py-1.5 text-white">
+            <select value={tplType} onChange={(e) => setTplType(e.target.value as any)} className="rounded-[6px] border border-white/10 bg-[#08080c] px-2.5 py-1.5 text-white">
               <option value="student">Student Template</option>
               <option value="teacher">Teacher Template</option>
               <option value="guardian">Guardian Template</option>
@@ -83,7 +83,7 @@ export function UserImportDialog({ open, onClose, onDownloadTemplate, onPreview,
               <Download className="h-3.5 w-3.5" /> Template CSV
             </Button>
           </div>
-          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.04] px-3 py-1.5 text-white hover:bg-white/10">
+          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-[6px] border border-white/15 bg-white/[0.04] px-3 py-1.5 text-white hover:bg-white/10">
             <Upload className="h-3.5 w-3.5" /> Upload CSV/TSV
             <input type="file" accept=".csv,.tsv,.txt" onChange={handleFileUpload} className="hidden" />
           </label>
@@ -93,18 +93,18 @@ export function UserImportDialog({ open, onClose, onDownloadTemplate, onPreview,
           rows={6}
           value={csvText}
           onChange={(e) => { setCsvText(e.target.value); setPreview(null); setOutcome(null); }}
-          className="w-full rounded-xl border border-white/10 bg-[#08080c] p-3 font-mono text-white"
+          className="w-full rounded-[6px] border border-white/10 bg-[#08080c] p-3 font-mono text-white"
         />
 
-        <label className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-mid">
+        <label className="flex items-center gap-2 rounded-[6px] border border-white/10 bg-white/[0.03] px-3 py-2 text-mid">
           <input type="checkbox" checked={sendInvites} onChange={(e) => setSendInvites(e.target.checked)} />
           <span>Issue onboarding invitation records automatically for created users</span>
         </label>
 
         {preview && (
-          <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3 space-y-1.5">
+          <div className="rounded-[6px] border border-white/10 bg-white/[0.03] p-3 space-y-1.5">
             <div className="flex items-center justify-between">
-              <p className="font-semibold text-white">Validation Preview: {preview.valid_count} valid • {preview.error_count} errors</p>
+              <p className="font-semibold text-white">Validation Preview: {preview.valid_count} valid â€¢ {preview.error_count} errors</p>
               {preview.failed_rows_csv && (
                 <Button type="button" variant="ghost" onClick={() => downloadFailedCsv(preview.failed_rows_csv)}>
                   Download Error Rows
@@ -118,7 +118,7 @@ export function UserImportDialog({ open, onClose, onDownloadTemplate, onPreview,
         )}
 
         {outcome && (
-          <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/10 p-3 space-y-1.5">
+          <div className="rounded-[6px] border border-emerald-500/25 bg-emerald-500/10 p-3 space-y-1.5">
             <div className="flex items-center justify-between">
               <p className="font-semibold text-white">{outcome.message}</p>
               {outcome.failed_rows_csv && (

@@ -163,7 +163,7 @@ export function StudentNotificationsView() {
             </div>
 
             {loading ? (
-              <p className="py-8 text-center font-mono text-xs text-faint">Loading notifications…</p>
+              <p className="py-8 text-center font-mono text-xs text-faint">Loading notificationsâ€¦</p>
             ) : notifications.length === 0 ? (
               <p className="py-8 text-center font-mono text-xs text-faint">No notifications match your current filter.</p>
             ) : (
@@ -173,7 +173,7 @@ export function StudentNotificationsView() {
                   return (
                     <div
                       key={n.id}
-                      className={`rounded-[16px] border p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between ${
+                      className={`rounded-[8px] border p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between ${
                         n.is_read ? 'border-white/[0.06] bg-white/[0.01]' : 'border-accent/30 bg-accent/5'
                       }`}
                     >
@@ -239,17 +239,17 @@ export function StudentNotificationsView() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search announcements…"
-              className="mb-4 w-full rounded-xl border border-[var(--hairline)] bg-surface px-3.5 py-2 text-base sm:text-xs text-hi placeholder:text-faint focus:border-accent focus:outline-none"
+              placeholder="Search announcementsâ€¦"
+              className="mb-4 w-full rounded-[6px] border border-[var(--hairline)] bg-surface px-3.5 py-2 text-base sm:text-xs text-hi placeholder:text-faint focus:border-accent focus:outline-none"
             />
             {loading ? (
-              <p className="py-8 text-center font-mono text-xs text-faint">Loading announcements…</p>
+              <p className="py-8 text-center font-mono text-xs text-faint">Loading announcementsâ€¦</p>
             ) : announcements.length === 0 ? (
               <p className="py-8 text-center font-mono text-xs text-faint">No institutional announcements posted yet.</p>
             ) : (
               <div className="space-y-3">
                 {announcements.map((a: any) => (
-                  <div key={a.id} className="rounded-[16px] border border-white/[0.08] bg-white/[0.02] p-4">
+                  <div key={a.id} className="rounded-[8px] border border-white/[0.08] bg-white/[0.02] p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2 min-w-0">
                         {a.pinned && <Pin className="h-3.5 w-3.5 text-accent" />}

@@ -118,7 +118,7 @@ export function StudentCalendarView() {
     <DashboardLayout>
       <MotionPage>
         <PageHeader
-          kicker="Academics · Calendar"
+          kicker="Academics Â· Calendar"
           title="Academic Calendar"
           subtitle="Institution-published teaching terms, holidays, examinations, and official schedule exceptions."
           actions={
@@ -178,7 +178,7 @@ export function StudentCalendarView() {
                   return (
                     <div
                       key={cell.iso}
-                      className={`min-h-[68px] rounded-xl border p-2 ${
+                      className={`min-h-[68px] rounded-[6px] border p-2 ${
                         isToday ? 'border-accent bg-accent/10' : 'border-edge bg-surface/40'
                       }`}
                     >
@@ -216,14 +216,14 @@ export function StudentCalendarView() {
                       key={ev.id}
                       type="button"
                       onClick={() => setSelectedEvent(ev)}
-                      className="w-full text-left rounded-xl border border-edge bg-surface/50 p-3 hover:border-accent/40 transition"
+                      className="w-full text-left rounded-[6px] border border-edge bg-surface/50 p-3 hover:border-accent/40 transition"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-semibold text-hi truncate">{ev.title}</span>
                         <Badge tone={toneForCategory(ev.category)}>{ev.category}</Badge>
                       </div>
                       <p className="mt-1 font-mono text-[10.5px] text-accent">
-                        {ev.date}{ev.end_date && ev.end_date !== ev.date ? ` → ${ev.end_date}` : ''}
+                        {ev.date}{ev.end_date && ev.end_date !== ev.date ? ` â†’ ${ev.end_date}` : ''}
                       </p>
                     </button>
                   ))}

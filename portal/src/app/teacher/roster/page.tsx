@@ -211,7 +211,7 @@ return (
       />
 
             {error && (
-              <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-200">
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-200">
                 <span>{error instanceof Error ? error.message : 'Unable to fetch roster data'}</span>
                 <button onClick={() => refetch()} className="underline hover:text-white">Retry</button>
               </div>
@@ -225,14 +225,14 @@ return (
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search name, email, USN, roll number..."
-                  className="w-full rounded-full border border-white/10 bg-white/[0.04] py-2.5 pl-11 pr-4 text-base sm:text-xs text-hi placeholder-faint focus:border-accent/50 focus:outline-none"
+                  className="w-full rounded-[6px] border border-white/10 bg-white/[0.04] py-2.5 pl-11 pr-4 text-base sm:text-xs text-hi placeholder-faint focus:border-accent/50 focus:outline-none"
                 />
               </div>
 
               <select
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
-                className="w-full rounded-full border border-white/10 bg-[#101016] px-4 py-2.5 text-base sm:text-xs text-hi focus:border-accent/50 focus:outline-none"
+                className="w-full rounded-[6px] border border-white/10 bg-[#101016] px-4 py-2.5 text-base sm:text-xs text-hi focus:border-accent/50 focus:outline-none"
                 aria-label="Filter by subject"
               >
                 <option value="">All Assigned Subjects</option>
@@ -244,7 +244,7 @@ return (
               <select
                 value={section}
                 onChange={(e) => setSection(e.target.value)}
-                className="w-full rounded-full border border-white/10 bg-[#101016] px-4 py-2.5 text-base sm:text-xs text-hi focus:border-accent/50 focus:outline-none"
+                className="w-full rounded-[6px] border border-white/10 bg-[#101016] px-4 py-2.5 text-base sm:text-xs text-hi focus:border-accent/50 focus:outline-none"
                 aria-label="Filter by section"
               >
                 <option value="">All Sections</option>
@@ -257,7 +257,7 @@ return (
                 <select
                   value={semester}
                   onChange={(e) => setSemester(e.target.value)}
-                  className="w-1/2 rounded-full border border-white/10 bg-[#101016] px-3 py-2.5 text-base sm:text-xs text-hi focus:border-accent/50 focus:outline-none"
+                  className="w-1/2 rounded-[6px] border border-white/10 bg-[#101016] px-3 py-2.5 text-base sm:text-xs text-hi focus:border-accent/50 focus:outline-none"
                   aria-label="Filter by semester"
                 >
                   <option value="">All Sems</option>
@@ -269,7 +269,7 @@ return (
                 <select
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
-                  className="w-1/2 rounded-full border border-white/10 bg-[#101016] px-3 py-2.5 text-base sm:text-xs text-hi focus:border-accent/50 focus:outline-none"
+                  className="w-1/2 rounded-[6px] border border-white/10 bg-[#101016] px-3 py-2.5 text-base sm:text-xs text-hi focus:border-accent/50 focus:outline-none"
                   aria-label="Filter by risk status"
                 >
                   <option value="all">All Status</option>
@@ -301,7 +301,7 @@ return (
               <Card>
                 <CardHeader
                   icon={<UsersRound className="h-4 w-4" />}
-                  title={subject ? `Roster — ${subject}` : 'Authorised Classroom Roster'}
+                  title={subject ? `Roster â€” ${subject}` : 'Authorised Classroom Roster'}
                   subtitle="Click History to inspect attendance logs or Warn/Note to log academic interventions."
                 />
         {isLoading ? (
@@ -336,9 +336,9 @@ return (
                         header: 'ID / Cohort',
                         render: (r) => (
                           <div className="text-xs">
-                            <p className="font-mono text-hi">{r.student_id || r.roll_number || '—'}</p>
+                            <p className="font-mono text-hi">{r.student_id || r.roll_number || 'â€”'}</p>
                             <p className="text-[11px] text-faint">
-                              {[r.department, r.semester ? `Sem ${r.semester}` : null, r.section ? `Sec ${r.section}` : null].filter(Boolean).join(' • ') || '—'}
+                              {[r.department, r.semester ? `Sem ${r.semester}` : null, r.section ? `Sec ${r.section}` : null].filter(Boolean).join(' â€¢ ') || 'â€”'}
                             </p>
                           </div>
                         ),
@@ -398,13 +398,13 @@ return (
                   <div className="flex flex-wrap gap-1.5">
                     <button
                       onClick={() => openHistory(r)}
-                      className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-medium text-hi hover:border-accent/40 hover:text-accent"
+                      className="inline-flex items-center gap-1 rounded-[6px] border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-medium text-hi hover:border-accent/40 hover:text-accent"
                     >
                       <History className="h-3 w-3" /> History
                     </button>
                     <button
                       onClick={() => openIntervention(r)}
-                      className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-[11px] font-medium text-amber-200 hover:bg-amber-500/20"
+                      className="inline-flex items-center gap-1 rounded-[6px] border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-[11px] font-medium text-amber-200 hover:bg-amber-500/20"
                     >
                       <BellRing className="h-3 w-3" /> Warn / Note
                     </button>
@@ -422,7 +422,7 @@ return (
                 onClose={() => setHistoryOpen(false)}
                 title={
                   historyDetail?.student
-                    ? `Attendance History — ${historyDetail.student.full_name || historyDetail.student.name || historyDetail.student.email}`
+                    ? `Attendance History â€” ${historyDetail.student.full_name || historyDetail.student.name || historyDetail.student.email}`
                     : 'Student Attendance History'
                 }
                 wide
@@ -433,19 +433,19 @@ return (
                   <div className="space-y-4">
                     {historyDetail?.summary && (
                       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                        <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3 text-center">
+                        <div className="rounded-[6px] border border-white/10 bg-white/[0.03] p-3 text-center">
                           <p className="text-[10px] uppercase text-faint">Overall Rate</p>
                           <p className="font-mono text-lg font-bold text-hi">{historyDetail.summary.overall_attendance ?? 0}%</p>
                         </div>
-                        <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3 text-center">
+                        <div className="rounded-[6px] border border-white/10 bg-white/[0.03] p-3 text-center">
                           <p className="text-[10px] uppercase text-faint">Attended</p>
                           <p className="font-mono text-lg font-bold text-emerald-400">{historyDetail.summary.total_present ?? 0}</p>
                         </div>
-                        <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3 text-center">
+                        <div className="rounded-[6px] border border-white/10 bg-white/[0.03] p-3 text-center">
                           <p className="text-[10px] uppercase text-faint">Conducted</p>
                           <p className="font-mono text-lg font-bold text-hi">{historyDetail.summary.total_conducted ?? 0}</p>
                         </div>
-                        <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3 text-center">
+                        <div className="rounded-[6px] border border-white/10 bg-white/[0.03] p-3 text-center">
                           <p className="text-[10px] uppercase text-faint">Risk Tier</p>
                           <p className="font-mono text-sm font-bold uppercase text-amber-300">
                             {historyDetail.summary.risk?.level || 'safe'}
@@ -454,7 +454,7 @@ return (
                       </div>
                     )}
 
-                    <div className="max-h-64 overflow-x-auto overflow-y-auto rounded-xl border border-white/10">
+                    <div className="max-h-64 overflow-x-auto overflow-y-auto rounded-[6px] border border-white/10">
                       {!historyDetail?.records?.length ? (
                         <p className="p-4 text-center text-xs text-faint">No class attendance records found for this student in your sessions.</p>
                       ) : (
@@ -471,12 +471,12 @@ return (
                             {historyDetail.records.map((rec, idx) => (
                               <tr key={rec.id || rec._id || idx}>
                                 <td className="px-3 py-2 text-mid">
-                                  {rec.timestamp ? new Date(rec.timestamp).toLocaleDateString() : rec.date || '—'}
+                                  {rec.timestamp ? new Date(rec.timestamp).toLocaleDateString() : rec.date || 'â€”'}
                                 </td>
-                                <td className="px-3 py-2 font-medium text-hi">{rec.subject || '—'}</td>
+                                <td className="px-3 py-2 font-medium text-hi">{rec.subject || 'â€”'}</td>
                                 <td className="px-3 py-2"><Badge tone={statusTone(rec.status)}>{rec.status}</Badge></td>
                                 <td className="px-3 py-2 text-[11px] text-faint">
-                                  {rec.verified_by || rec.method || 'system'}{rec.reason ? ` — ${rec.reason}` : ''}
+                                  {rec.verified_by || rec.method || 'system'}{rec.reason ? ` â€” ${rec.reason}` : ''}
                                 </td>
                               </tr>
                             ))}
@@ -490,7 +490,7 @@ return (
                         <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-faint">Logged Faculty Interventions</p>
                         <div className="space-y-1.5">
                           {historyDetail.interventions.map((iv) => (
-                            <div key={iv.id} className="rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2 text-xs">
+                            <div key={iv.id} className="rounded-[6px] border border-white/10 bg-white/[0.02] px-3 py-2 text-xs">
                               <div className="flex items-center justify-between">
                                 <Badge tone="info">{iv.action_taken.replace('_', ' ')}</Badge>
                                 <span className="text-[10px] text-faint">{new Date(iv.created_at).toLocaleString()}</span>
@@ -509,7 +509,7 @@ return (
               <Modal
                 open={Boolean(actionStudent)}
                 onClose={() => setActionStudent(null)}
-                title={actionStudent ? `Intervention — ${actionStudent.full_name}` : 'Log Intervention'}
+                title={actionStudent ? `Intervention â€” ${actionStudent.full_name}` : 'Log Intervention'}
               >
                 <form onSubmit={handleSaveIntervention} className="space-y-4">
                   <div>
@@ -517,7 +517,7 @@ return (
                     <select
                       value={actionType}
                       onChange={(e) => setActionType(e.target.value as typeof actionType)}
-                      className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-xs text-hi focus:border-accent focus:outline-none"
+                      className="w-full rounded-[6px] border border-white/15 bg-black/40 px-3 py-2 text-xs text-hi focus:border-accent focus:outline-none"
                     >
                       <option value="reminder_sent">Send Attendance Warning / Reminder</option>
                       <option value="counseling_scheduled">Schedule Academic Counseling</option>
@@ -532,7 +532,7 @@ return (
                       rows={3}
                       value={actionNote}
                       onChange={(e) => setActionNote(e.target.value)}
-                      className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-xs text-hi focus:border-accent focus:outline-none"
+                      className="w-full rounded-[6px] border border-white/15 bg-black/40 px-3 py-2 text-xs text-hi focus:border-accent focus:outline-none"
                       placeholder="Explain attendance shortage concern or next steps..."
                     />
                   </div>

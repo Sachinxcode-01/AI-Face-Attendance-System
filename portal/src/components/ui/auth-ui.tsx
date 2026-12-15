@@ -15,7 +15,7 @@ const AuthCard = React.forwardRef<
   <div
     ref={ref}
     className={cn(
-      "rounded-[22px] border border-[#252E4A] bg-[#141D38]/85 text-[#F1F3F9] shadow-[0_-5px_30px_rgba(7,10,20,0.65)] backdrop-blur-xl",
+      "rounded-[8px] border border-[var(--hairline)] bg-surface text-hi shadow-[0_1px_2px_rgba(0,0,0,0.24)] backdrop-blur-xl",
       className,
     )}
     {...props}
@@ -42,7 +42,7 @@ const AuthCardTitle = React.forwardRef<
   <h1
     ref={ref}
     className={cn(
-      "font-[family-name:var(--font-poppins)] text-2xl font-bold leading-none tracking-[-0.2px] text-[#F1F3F9]",
+      "font-[family-name:var(--font-poppins)] text-2xl font-bold leading-none tracking-[-0.2px] text-hi",
       className,
     )}
     {...props}
@@ -56,7 +56,7 @@ const AuthCardDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <p
     ref={ref}
-    className={cn("text-sm text-[#7C82A0]", className)}
+    className={cn("text-sm text-mid", className)}
     {...props}
   />
 ));
@@ -83,21 +83,21 @@ const AuthCardFooter = React.forwardRef<
 AuthCardFooter.displayName = "AuthCardFooter";
 
 const shadcnButtonVariants = cva(
-  "inline-flex items-center justify-center whitespace-nowrap rounded-[12px] text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] focus-visible:ring-offset-2 focus-visible:ring-offset-[#070A14] disabled:pointer-events-none disabled:opacity-50 active:scale-[0.98]",
+  "inline-flex items-center justify-center whitespace-nowrap rounded-[6px] text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg0 disabled:pointer-events-none disabled:opacity-50 active:scale-[0.98]",
   {
     variants: {
       variant: {
         default:
-          "bg-gradient-to-r from-[#6366F1] to-[#4F46E5] text-white shadow-[0_8px_18px_rgba(79,70,229,0.28)] hover:brightness-110",
+          "bg-gradient-to-r from-accent to-accent2 text-[#050507] font-semibold shadow-[0_1px_2px_rgba(0,0,0,0.24)] hover:opacity-95",
         outline:
-          "border-[1.5px] border-[#252E4A] bg-[#131A33] text-[#F1F3F9] hover:border-[#6366F1] hover:bg-[#1A2340]",
-        ghost: "text-[#C8CCDF] hover:bg-[#1A2340] hover:text-[#F1F3F9]",
-        link: "text-[#818CF8] underline-offset-4 hover:text-[#A5B4FC] hover:underline",
+          "border border-[var(--hairline)] bg-surface text-hi hover:border-white/25 hover:bg-white/[0.06]",
+        ghost: "text-mid hover:bg-white/[0.06] hover:text-hi",
+        link: "text-accent underline-offset-4 hover:text-accent2 hover:underline",
       },
       size: {
         default: "h-10 px-4 py-2",
-        sm: "h-9 rounded-[10px] px-3",
-        lg: "h-[50px] px-6 text-[15px] font-semibold",
+        sm: "h-9 rounded-[6px] px-3",
+        lg: "h-11 px-6 text-[14px] font-semibold",
         icon: "h-10 w-10",
       },
     },

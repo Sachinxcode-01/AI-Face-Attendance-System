@@ -78,7 +78,7 @@ export function ParentReportsNexaTab({ wardEmail, wardName }: Props) {
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-      <div className="lg:col-span-5 rounded-[22px] card-surface p-6 space-y-4">
+      <div className="lg:col-span-5 rounded-[8px] card-surface p-6 space-y-4">
         <h3 className="font-display text-base font-bold text-hi flex items-center gap-2">
           <Download className="h-5 w-5 text-accent" />
           <span>Attendance Reports & Export — {wardName}</span>
@@ -88,7 +88,7 @@ export function ParentReportsNexaTab({ wardEmail, wardName }: Props) {
         </p>
 
         {['overall', 'monthly', 'shortage'].map((type) => (
-          <div key={type} className="rounded-[16px] bg-white/[0.02] border border-white/5 p-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div key={type} className="rounded-[8px] bg-white/[0.02] border border-white/5 p-3.5 flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="text-xs font-bold text-hi capitalize">{type} Attendance Report</p>
               <p className="text-[11px] text-faint">Includes subject breakdown & verified ledger</p>
@@ -100,7 +100,7 @@ export function ParentReportsNexaTab({ wardEmail, wardName }: Props) {
                   type="button"
                   disabled={Boolean(downloading)}
                   onClick={() => handleDownload(fmt, type)}
-                  className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-hi hover:bg-white/10 uppercase"
+                  className="rounded-[6px] border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-hi hover:bg-white/10 uppercase"
                 >
                   {fmt === 'html' ? 'Print' : fmt}
                 </button>
@@ -111,7 +111,7 @@ export function ParentReportsNexaTab({ wardEmail, wardName }: Props) {
         {reportErr && <p className="text-xs text-red-300">{reportErr}</p>}
       </div>
 
-      <div className="lg:col-span-7 rounded-[22px] card-surface p-6 flex flex-col min-w-0">
+      <div className="lg:col-span-7 rounded-[8px] card-surface p-6 flex flex-col min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <h3 className="font-display text-base font-bold text-hi flex items-center gap-2">
             <Bot className="h-5 w-5 text-amber" />
@@ -126,21 +126,21 @@ export function ParentReportsNexaTab({ wardEmail, wardName }: Props) {
               key={q}
               type="button"
               onClick={() => askNexa(q)}
-              className="shrink-0 whitespace-nowrap sm:whitespace-normal rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 text-[11px] text-mid hover:text-hi hover:border-amber/40 transition"
+              className="shrink-0 whitespace-nowrap sm:whitespace-normal rounded-[6px] border border-white/10 bg-white/[0.03] px-3 py-1 text-[11px] text-mid hover:text-hi hover:border-amber/40 transition"
             >
               {q}
             </button>
           ))}
         </div>
 
-        <div className="flex-1 min-h-[220px] max-h-[340px] overflow-y-auto space-y-3 rounded-[16px] bg-white/[0.02] border border-white/5 p-4 mb-3">
+        <div className="flex-1 min-h-[220px] max-h-[340px] overflow-y-auto space-y-3 rounded-[8px] bg-white/[0.02] border border-white/5 p-4 mb-3">
           {messages.length === 0 ? (
             <p className="text-xs text-faint">
               Ask Nexa about {wardName}’s attendance percentage, recovery targets, leave status, or institutional policies.
             </p>
           ) : (
             messages.map((m, idx) => (
-              <div key={idx} className={`rounded-xl px-3.5 py-2.5 text-xs break-words ${
+              <div key={idx} className={`rounded-[8px] px-3.5 py-2.5 text-xs break-words ${
                 m.role === 'user' ? 'bg-accent/15 text-hi ml-4 sm:ml-8' : 'bg-white/[0.04] text-mid mr-4 sm:mr-8'
               }`}>
                 <p className="text-[10px] font-bold uppercase mb-1 text-faint">{m.role === 'user' ? 'You' : 'Nexa AI'}</p>
@@ -162,7 +162,7 @@ export function ParentReportsNexaTab({ wardEmail, wardName }: Props) {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder={`Ask Nexa about ${wardName}...`}
-            className="w-full min-w-0 flex-1 rounded-xl bg-white/[0.04] border border-white/10 px-3.5 py-2 text-base sm:text-xs text-hi placeholder-faint focus:outline-none focus:border-accent"
+            className="w-full min-w-0 flex-1 rounded-[6px] bg-bg1 border border-[var(--hairline)] px-3.5 py-2 text-base sm:text-xs text-hi placeholder-faint focus:outline-none focus:border-accent"
           />
           <button type="submit" disabled={asking} className="btn-pill-accent px-4 py-2 text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0">
             <Send className="h-3.5 w-3.5" />

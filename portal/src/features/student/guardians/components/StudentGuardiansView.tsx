@@ -102,7 +102,7 @@ export function StudentGuardiansView() {
     <DashboardLayout>
       <MotionPage>
         <PageHeader
-          kicker="Student Services · Privacy & Consent"
+          kicker="Student Services Â· Privacy & Consent"
           title="Guardian Relationship Management"
           subtitle="Review guardian linking requests, configure granular portal permissions, and revoke access at any time."
         />
@@ -118,7 +118,7 @@ export function StudentGuardiansView() {
             <CardHeader
               icon={<UserPlus className="h-5 w-5 text-accent" />}
               title="Invite Verified Guardian"
-              subtitle="Knowing your registration number never grants automatic access — explicit verification is mandatory."
+              subtitle="Knowing your registration number never grants automatic access â€” explicit verification is mandatory."
             />
             <form onSubmit={handleInvite} className="space-y-3.5">
               <div>
@@ -146,7 +146,7 @@ export function StudentGuardiansView() {
             </form>
 
             {inviteResult && (
-              <div className="rounded-xl border border-accent/30 bg-accent/10 p-4 space-y-2">
+              <div className="rounded-[6px] border border-accent/30 bg-accent/10 p-4 space-y-2">
                 <span className="font-mono text-[10px] uppercase tracking-wider text-accent block">One-Time Invitation Code</span>
                 <div className="flex items-center justify-between gap-2">
                   <code className="font-mono text-sm font-bold text-hi">{inviteResult.code}</code>
@@ -188,7 +188,7 @@ export function StudentGuardiansView() {
                   const isPending = rel.status === 'pending_approval' || rel.status === 'invited';
                   const isActive = rel.status === 'active';
                   return (
-                    <div key={rel.id} className="rounded-2xl border border-edge bg-surface/50 p-4 space-y-3">
+                    <div key={rel.id} className="rounded-[8px] border border-edge bg-surface/50 p-4 space-y-3">
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
@@ -229,7 +229,7 @@ export function StudentGuardiansView() {
                               ['download_reports', 'Download Reports'],
                             ] as const
                           ).map(([pk, lbl]) => (
-                            <label key={pk} className="flex items-center justify-between rounded-lg border border-white/5 bg-white/[0.02] px-3 py-1.5 text-[11px] cursor-pointer">
+                            <label key={pk} className="flex items-center justify-between rounded-[6px] border border-white/5 bg-white/[0.02] px-3 py-1.5 text-[11px] cursor-pointer">
                               <span className="text-mid">{lbl}</span>
                               <input
                                 type="checkbox"

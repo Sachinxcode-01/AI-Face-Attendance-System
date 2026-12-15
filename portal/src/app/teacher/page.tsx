@@ -130,7 +130,7 @@ export default function TeacherDashboardPage() {
       <PageHeader
         kicker="Faculty Portal"
         title="Classroom Command Center"
-        subtitle={`${dashboard?.teacher_name ?? user?.name ?? 'Professor'}${dashboard?.department ? ` · ${dashboard.department}` : ''}${dashboard?.academic_info?.semester ? ` · ${dashboard.academic_info.semester}` : ''}`}
+        subtitle={`${dashboard?.teacher_name ?? user?.name ?? 'Professor'}${dashboard?.department ? ` Â· ${dashboard.department}` : ''}${dashboard?.academic_info?.semester ? ` Â· ${dashboard.academic_info.semester}` : ''}`}
         actions={
           <div className="flex flex-wrap items-center gap-2.5">
             {!isOnline && (
@@ -159,10 +159,10 @@ export default function TeacherDashboardPage() {
                 <button
                   onClick={() => handleLifecycle('close')}
                   disabled={sessionMut.isPending}
-                  className="inline-flex items-center gap-2 rounded-full bg-red-500/20 px-5 py-2 text-xs font-semibold text-red-300 border border-red-500/30 hover:bg-red-500/30 transition-all disabled:opacity-50"
+                  className="inline-flex items-center gap-2 rounded-[6px] bg-red-500/20 px-5 py-2 text-xs font-semibold text-red-300 border border-red-500/30 hover:bg-red-500/30 transition-all disabled:opacity-50"
                 >
                   <Square className="h-3.5 w-3.5 fill-red-300" />
-                  {sessionMut.isPending ? 'Updating…' : 'Close Session'}
+                  {sessionMut.isPending ? 'Updatingâ€¦' : 'Close Session'}
                 </button>
               </>
             ) : (
@@ -188,7 +188,7 @@ export default function TeacherDashboardPage() {
 
       {/* Live session banner */}
       {activeSession && (
-        <div className="page-enter mb-6 flex flex-col items-start justify-between gap-4 rounded-[22px] card-bytune p-6 shadow-2xl sm:flex-row sm:items-center">
+        <div className="page-enter mb-6 flex flex-col items-start justify-between gap-4 rounded-[8px] card-bytune p-6 shadow-2xl sm:flex-row sm:items-center">
               <div className="flex items-center gap-3 min-w-0">
                 <span className="flex h-3 w-3 relative shrink-0">
                   {activeSession.status !== 'paused' && (
@@ -203,8 +203,8 @@ export default function TeacherDashboardPage() {
                       <p className="mt-0.5 font-display text-lg font-bold text-hi truncate">
                         {activeSession.subject}
                         <span className="text-sm font-normal text-mid">
-                          {' '}• {activeSession.room || '—'}
-                          {activeSession.section ? ` · Sec ${activeSession.section}` : ''}
+                          {' '}â€¢ {activeSession.room || 'â€”'}
+                          {activeSession.section ? ` Â· Sec ${activeSession.section}` : ''}
                         </span>
                       </p>
                   </div>
@@ -228,7 +228,7 @@ export default function TeacherDashboardPage() {
                   {[0, 1, 2, 3].map((i) => <SkeletonCard key={i} />)}
                 </div>
               ) : dashQueryError ? (
-                <div className="mb-6 rounded-[22px] border border-amber-500/20 bg-amber-500/5 p-5 text-center">
+                <div className="mb-6 rounded-[8px] border border-amber-500/20 bg-amber-500/5 p-5 text-center">
                   <p className="text-xs text-amber-300 font-mono">Unable to load teacher metrics.</p>
                   <button onClick={loadData} className="mt-2 text-xs font-semibold text-accent underline">Retry metrics</button>
                 </div>
@@ -245,7 +245,7 @@ export default function TeacherDashboardPage() {
                   <StatCard
                     label={activeSession ? 'Session Check-in Rate' : 'Overall Attendance'}
                     value={`${overallRate}%`}
-                    delta={`${dashboard.shortage_students_count ?? 0} shortage · ${dashboard.critical_students_count ?? 0} critical`}
+                    delta={`${dashboard.shortage_students_count ?? 0} shortage Â· ${dashboard.critical_students_count ?? 0} critical`}
                     deltaUp={(dashboard.shortage_students_count ?? 0) === 0}
                     icon={<Activity className="h-4 w-4" />}
                     accent="text-accent"
@@ -254,7 +254,7 @@ export default function TeacherDashboardPage() {
                   <StatCard
                     label="Pending Reviews"
                     value={String((dashboard.pending_leaves ?? 0) + (dashboard.pending_disputes ?? 0))}
-                    delta={`${dashboard.pending_leaves} leaves · ${dashboard.pending_disputes ?? 0} disputes`}
+                    delta={`${dashboard.pending_leaves} leaves Â· ${dashboard.pending_disputes ?? 0} disputes`}
                     icon={<FileCheck2 className="h-4 w-4" />}
                     accent="text-amber"
                     footnote={`${dashboard.unread_notifications ?? 0} unread notifications`}
@@ -262,10 +262,10 @@ export default function TeacherDashboardPage() {
                   <StatCard
                     label="Teaching Load"
                     value={String(dashboard.total_sessions)}
-                    delta={`${dashboard.active_sessions} active · ${dashboard.assigned_classes_count ?? 0} classes`}
+                    delta={`${dashboard.active_sessions} active Â· ${dashboard.assigned_classes_count ?? 0} classes`}
                     icon={<MonitorPlay className="h-4 w-4" />}
                     accent="text-accent2"
-                    footnote={`Today: ${dashboard.completed_lectures_today ?? 0} done · ${dashboard.upcoming_lectures_today ?? 0} upcoming`}
+                    footnote={`Today: ${dashboard.completed_lectures_today ?? 0} done Â· ${dashboard.upcoming_lectures_today ?? 0} upcoming`}
                   />
                 </div>
               ) : null}
@@ -281,7 +281,7 @@ export default function TeacherDashboardPage() {
                           activeSession ? (
                             <Badge tone="success" pulse>Live sync ({checkedInStudents.length}/{rosterStudents.length})</Badge>
                           ) : (
-                            <Link href="/teacher/sessions" className="text-xs font-semibold text-accent hover:text-accent2">Manage sessions →</Link>
+                            <Link href="/teacher/sessions" className="text-xs font-semibold text-accent hover:text-accent2">Manage sessions â†’</Link>
                           )
                         }
                       />
@@ -310,12 +310,12 @@ export default function TeacherDashboardPage() {
                                         {item.full_name}
                                         <span className="block text-[10px] text-faint">{item.email}</span>
                                       </td>
-                                      <td className="py-3 font-mono text-mid">{item.student_id || item.usn || '—'}</td>
+                                      <td className="py-3 font-mono text-mid">{item.student_id || item.usn || 'â€”'}</td>
                                       <td className="py-3 font-mono text-faint">
-                                        {item.timestamp ? new Date(item.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '—'}
+                                        {item.timestamp ? new Date(item.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : 'â€”'}
                                       </td>
                                       <td className="py-3">
-                                        <span className="inline-flex items-center gap-1 rounded-md bg-white/[0.04] px-2 py-0.5 font-mono text-[10px] text-mid">
+                                        <span className="inline-flex items-center gap-1 rounded-[6px] bg-white/[0.04] px-2 py-0.5 font-mono text-[10px] text-mid">
                                           {item.verified_by === 'face' || item.verified_by === 'kiosk' ? (
                                             <span className="text-emerald-400 font-semibold">
                                               Face {item.confidence != null ? `(${Math.round(item.confidence * 100)}%)` : ''}
@@ -336,7 +336,7 @@ export default function TeacherDashboardPage() {
                                   liveEvents.map((item, idx) => (
                                     <tr key={item.student_email || idx} className="hover:bg-white/[0.02] transition-colors">
                                       <td className="py-3 font-medium text-hi">{item.student_name || item.student_email}</td>
-                                      <td className="py-3 font-mono text-mid">{item.roll_number || '—'}</td>
+                                      <td className="py-3 font-mono text-mid">{item.roll_number || 'â€”'}</td>
                                       <td className="py-3 font-mono text-faint">Just now</td>
                                       <td className="py-3 font-mono text-accent">{item.verified_by || 'qr'}</td>
                                       <td className="py-3 text-right"><Badge tone="success">Present</Badge></td>
@@ -400,11 +400,11 @@ export default function TeacherDashboardPage() {
                         <CardHeader
                           icon={<BarChart3 className="h-5 w-5 text-accent" />}
                           title="Subject-Wise Attendance"
-                          right={<Link href="/teacher/analytics" className="text-xs font-semibold text-accent hover:text-accent2">Full analytics →</Link>}
+                          right={<Link href="/teacher/analytics" className="text-xs font-semibold text-accent hover:text-accent2">Full analytics â†’</Link>}
                         />
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                           {subjectWise.map((sub) => (
-                            <div key={sub.subject} className="rounded-[16px] border border-white/5 bg-white/[0.02] p-4">
+                            <div key={sub.subject} className="rounded-[8px] border border-white/5 bg-white/[0.02] p-4">
                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                   <span className="text-xs font-semibold text-hi truncate pr-2">{sub.subject}</span>
                                   <Badge tone={sub.attendance_rate >= (dashboard?.academic_info?.min_percentage ?? 75) ? 'success' : 'warning'}>
@@ -412,7 +412,7 @@ export default function TeacherDashboardPage() {
                                   </Badge>
                                 </div>
                                 <p className="mt-1.5 font-mono text-[10.5px] text-faint">
-                                  {sub.sessions_count} session(s) · {sub.present_count}/{sub.conducted_marks} marks
+                                  {sub.sessions_count} session(s) Â· {sub.present_count}/{sub.conducted_marks} marks
                                 </p>
                               </div>
                 ))}
@@ -426,19 +426,19 @@ export default function TeacherDashboardPage() {
                       <Card className="page-enter">
                         <CardHeader icon={<MonitorPlay className="h-5 w-5 text-accent" />} title="Quick Actions" />
                         <div className="grid grid-cols-2 gap-2">
-                          <Link href="/teacher/qr-projector" className="rounded-[16px] border border-white/10 bg-white/[0.03] p-3.5 text-center transition-all hover:border-accent/40 hover:bg-accent/10">
+                          <Link href="/teacher/qr-projector" className="rounded-[8px] border border-white/10 bg-white/[0.03] p-3.5 text-center transition-all hover:border-accent/40 hover:bg-accent/10">
                             <QrCode className="mx-auto h-5 w-5 text-accent" />
                             <p className="mt-2 text-[11px] font-bold text-hi">QR Projector</p>
                           </Link>
-                          <Link href="/teacher/kiosk" className="rounded-[16px] border border-white/10 bg-white/[0.03] p-3.5 text-center transition-all hover:border-emerald-500/40 hover:bg-emerald-500/10">
+                          <Link href="/teacher/kiosk" className="rounded-[8px] border border-white/10 bg-white/[0.03] p-3.5 text-center transition-all hover:border-emerald-500/40 hover:bg-emerald-500/10">
                             <UsersRound className="mx-auto h-5 w-5 text-emerald-400" />
                             <p className="mt-2 text-[11px] font-bold text-hi">Kiosk Mode</p>
                           </Link>
-                          <Link href="/teacher/sessions" className="rounded-[16px] border border-white/10 bg-white/[0.03] p-3.5 text-center transition-all hover:border-amber-500/40 hover:bg-amber-500/10">
+                          <Link href="/teacher/sessions" className="rounded-[8px] border border-white/10 bg-white/[0.03] p-3.5 text-center transition-all hover:border-amber-500/40 hover:bg-amber-500/10">
                             <Activity className="mx-auto h-5 w-5 text-amber-400" />
                             <p className="mt-2 text-[11px] font-bold text-hi">Command Centre</p>
                           </Link>
-                          <Link href="/teacher/ai-chat" className="rounded-[16px] border border-white/10 bg-white/[0.03] p-3.5 text-center transition-all hover:border-accent2/40 hover:bg-accent2/10">
+                          <Link href="/teacher/ai-chat" className="rounded-[8px] border border-white/10 bg-white/[0.03] p-3.5 text-center transition-all hover:border-accent2/40 hover:bg-accent2/10">
                             <Bot className="mx-auto h-5 w-5 text-accent2" />
                             <p className="mt-2 text-[11px] font-bold text-hi">Nexa Copilot</p>
                           </Link>
@@ -449,7 +449,7 @@ export default function TeacherDashboardPage() {
                         <CardHeader
                           icon={<CalendarDays className="h-5 w-5 text-accent" />}
                           title="Today's Schedule"
-                          right={<Link href="/teacher/timetable" className="text-xs text-accent hover:text-accent2">Timetable →</Link>}
+                          right={<Link href="/teacher/timetable" className="text-xs text-accent hover:text-accent2">Timetable â†’</Link>}
                         />
                         <div className="space-y-2.5">
                           {dashboard?.is_today_holiday ? (
@@ -458,7 +458,7 @@ export default function TeacherDashboardPage() {
                             <p className="py-4 text-center text-xs text-faint">No lectures scheduled for today.</p>
                           ) : (
                             todaySchedule.map((slot) => (
-                              <div key={slot.id} className="rounded-[16px] border border-white/5 bg-white/[0.02] p-3.5">
+                              <div key={slot.id} className="rounded-[8px] border border-white/5 bg-white/[0.02] p-3.5">
                                   <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
                                     <span className="font-mono font-semibold text-accent flex items-center gap-1">
                                       <Clock className="h-3 w-3" /> {slot.time}
@@ -470,7 +470,7 @@ export default function TeacherDashboardPage() {
                                   <p className="mt-1 text-xs font-semibold text-hi">{slot.subject}</p>
                                   <p className="mt-1 flex items-center gap-1 text-[10.5px] text-faint">
                                     <MapPin className="h-3 w-3" /> {slot.room}
-                                    {slot.substitute_faculty ? ` · Sub: ${slot.substitute_faculty}` : ''}
+                                    {slot.substitute_faculty ? ` Â· Sub: ${slot.substitute_faculty}` : ''}
                                   </p>
                                 </div>
                                 ))
@@ -485,15 +485,15 @@ export default function TeacherDashboardPage() {
                           right={<Badge tone="warning">{(dashboard?.pending_leaves ?? 0) + (dashboard?.pending_disputes ?? 0)} open</Badge>}
                         />
                         <div className="space-y-2.5">
-                            <Link href="/teacher/leave-approvals" className="flex items-center justify-between gap-2 rounded-[16px] border border-white/5 bg-white/[0.02] p-3.5 hover:border-accent/30 transition-colors">
+                            <Link href="/teacher/leave-approvals" className="flex items-center justify-between gap-2 rounded-[8px] border border-white/5 bg-white/[0.02] p-3.5 hover:border-accent/30 transition-colors">
                               <span className="text-xs text-hi">Pending Leave Requests</span>
                               <Badge className="shrink-0" tone={(dashboard?.pending_leaves ?? 0) > 0 ? 'warning' : 'neutral'}>{dashboard?.pending_leaves ?? 0}</Badge>
                             </Link>
-                              <Link href="/teacher/disputes" className="flex items-center justify-between gap-2 rounded-[16px] border border-white/5 bg-white/[0.02] p-3.5 hover:border-accent/30 transition-colors">
+                              <Link href="/teacher/disputes" className="flex items-center justify-between gap-2 rounded-[8px] border border-white/5 bg-white/[0.02] p-3.5 hover:border-accent/30 transition-colors">
                                 <span className="text-xs text-hi flex items-center gap-1.5"><AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-400" /> Attendance Disputes</span>
                                 <Badge className="shrink-0" tone={(dashboard?.pending_disputes ?? 0) > 0 ? 'warning' : 'neutral'}>{dashboard?.pending_disputes ?? 0}</Badge>
                               </Link>
-                                <Link href="/teacher/notifications" className="flex items-center justify-between gap-2 rounded-[16px] border border-white/5 bg-white/[0.02] p-3.5 hover:border-accent/30 transition-colors">
+                                <Link href="/teacher/notifications" className="flex items-center justify-between gap-2 rounded-[8px] border border-white/5 bg-white/[0.02] p-3.5 hover:border-accent/30 transition-colors">
                                   <span className="text-xs text-hi flex items-center gap-1.5"><BellRing className="h-3.5 w-3.5 shrink-0 text-accent" /> Unread Notifications</span>
                                   <Badge className="shrink-0" tone={(dashboard?.unread_notifications ?? 0) > 0 ? 'info' : 'neutral'}>{dashboard?.unread_notifications ?? 0}</Badge>
                                 </Link>

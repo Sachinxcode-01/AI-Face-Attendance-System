@@ -215,14 +215,14 @@ export function StudentCalculatorView() {
               </div>
 
               <div className="grid grid-cols-2 gap-4">
-                <div className="rounded-xl border border-edge bg-surface/50 p-3.5">
+                <div className="rounded-[6px] border border-edge bg-surface/50 p-3.5">
                   <span className="block font-mono text-[10px] uppercase tracking-wider text-mid">Attend Next</span>
                   <div className="mt-2 flex items-center justify-between gap-2">
                     <button
                       type="button"
                       aria-label="Decrease upcoming attended classes"
                       onClick={() => setAttendUpcoming((v) => Math.max(0, v - 1))}
-                      className="grid h-8 w-8 place-items-center rounded-lg border border-edge bg-base text-hi hover:border-edge-strong"
+                      className="grid h-8 w-8 place-items-center rounded-[6px] border border-edge bg-base text-hi hover:border-edge-strong"
                     >
                       <Minus className="h-3.5 w-3.5" />
                     </button>
@@ -231,21 +231,21 @@ export function StudentCalculatorView() {
                       type="button"
                       aria-label="Increase upcoming attended classes"
                       onClick={() => setAttendUpcoming((v) => Math.min(200, v + 1))}
-                      className="grid h-8 w-8 place-items-center rounded-lg border border-edge bg-base text-hi hover:border-edge-strong"
+                      className="grid h-8 w-8 place-items-center rounded-[6px] border border-edge bg-base text-hi hover:border-edge-strong"
                     >
                       <Plus className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-edge bg-surface/50 p-3.5">
+                <div className="rounded-[6px] border border-edge bg-surface/50 p-3.5">
                   <span className="block font-mono text-[10px] uppercase tracking-wider text-mid">Miss Next</span>
                   <div className="mt-2 flex items-center justify-between gap-2">
                     <button
                       type="button"
                       aria-label="Decrease upcoming missed classes"
                       onClick={() => setMissUpcoming((v) => Math.max(0, v - 1))}
-                      className="grid h-8 w-8 place-items-center rounded-lg border border-edge bg-base text-hi hover:border-edge-strong"
+                      className="grid h-8 w-8 place-items-center rounded-[6px] border border-edge bg-base text-hi hover:border-edge-strong"
                     >
                       <Minus className="h-3.5 w-3.5" />
                     </button>
@@ -254,7 +254,7 @@ export function StudentCalculatorView() {
                       type="button"
                       aria-label="Increase upcoming missed classes"
                       onClick={() => setMissUpcoming((v) => Math.min(200, v + 1))}
-                      className="grid h-8 w-8 place-items-center rounded-lg border border-edge bg-base text-hi hover:border-edge-strong"
+                      className="grid h-8 w-8 place-items-center rounded-[6px] border border-edge bg-base text-hi hover:border-edge-strong"
                     >
                       <Plus className="h-3.5 w-3.5" />
                     </button>
@@ -263,9 +263,9 @@ export function StudentCalculatorView() {
               </div>
 
               {data?.policy && (
-                <div className="rounded-xl border border-edge bg-white/[0.02] p-3.5 text-xs text-mid space-y-1">
+                <div className="rounded-[6px] border border-edge bg-white/[0.02] p-3.5 text-xs text-mid space-y-1">
                   <p className="font-semibold text-hi">Institutional Policy Applied</p>
-                  <p>Minimum eligibility: {data.policy.min_percentage}% · Approved leave treatment: {data.policy.approved_leave_policy || 'Tracked per institution policy'}.</p>
+                  <p>Minimum eligibility: {data.policy.min_percentage}% Â· Approved leave treatment: {data.policy.approved_leave_policy || 'Tracked per institution policy'}.</p>
                 </div>
               )}
             </Card>
@@ -306,7 +306,7 @@ export function StudentCalculatorView() {
                   <p className="mt-3 font-display text-base font-semibold text-hi">
                     {sim
                       ? `${simPct ?? 0}% (${sim.attended}/${sim.conducted})`
-                      : 'Calculating…'}
+                      : 'Calculatingâ€¦'}
                   </p>
                   <p className="mt-1 text-xs text-mid">
                     {sim?.statusNote || 'Adjust controls to run server forecast.'}
@@ -331,24 +331,24 @@ export function StudentCalculatorView() {
                   }
                 />
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  <div className="rounded-xl border border-edge bg-surface/50 p-4">
+                  <div className="rounded-[6px] border border-edge bg-surface/50 p-4">
                     <p className="font-mono text-[10px] uppercase tracking-wider text-faint">Consecutive Needed</p>
                     <p className="mt-1.5 font-display text-2xl font-bold text-hi">
                       {activeScopeMetrics?.classesNeeded ?? 0}
                     </p>
                     <p className="text-[11px] text-mid mt-0.5">To reach {target}% right now</p>
                   </div>
-                  <div className="rounded-xl border border-edge bg-surface/50 p-4">
+                  <div className="rounded-[6px] border border-edge bg-surface/50 p-4">
                     <p className="font-mono text-[10px] uppercase tracking-wider text-faint">Allowable Absences</p>
                     <p className="mt-1.5 font-display text-2xl font-bold text-emerald-400">
                       {activeScopeMetrics?.allowableAbsences ?? 0}
                     </p>
                     <p className="text-[11px] text-mid mt-0.5">Current safe margin</p>
                   </div>
-                  <div className="rounded-xl border border-edge bg-surface/50 p-4">
+                  <div className="rounded-[6px] border border-edge bg-surface/50 p-4">
                     <p className="font-mono text-[10px] uppercase tracking-wider text-faint">Remaining Term Classes</p>
                     <p className="mt-1.5 font-display text-2xl font-bold text-hi">
-                      {activeScopeMetrics?.remainingClasses ?? '—'}
+                      {activeScopeMetrics?.remainingClasses ?? 'â€”'}
                     </p>
                     <p className="text-[11px] text-mid mt-0.5">
                       {activeScopeMetrics?.maxPossible !== null && activeScopeMetrics?.maxPossible !== undefined

@@ -125,7 +125,7 @@ export function AcademicResourcePanel({ spec, hierarchyOpts, onNotice, onError, 
       header: 'Name / Title',
       render: (r) => (
         <div>
-          <p className="font-semibold text-white">{r.name || r.title || r.subject_id?.name || '—'}</p>
+          <p className="font-semibold text-white">{r.name || r.title || r.subject_id?.name || 'â€”'}</p>
           <p className="font-mono text-[11px] text-faint">
             {r.code || r.room_number || r.version_label || r.subject_id?.code || r.academic_year || ''}
           </p>
@@ -137,9 +137,9 @@ export function AcademicResourcePanel({ spec, hierarchyOpts, onNotice, onError, 
       header: 'Relationship / Scope',
       render: (r) => (
         <span className="text-xs text-mid">
-          {r.department_id?.code || r.programme_id?.code || r.course_id?.code || r.campus_id?.name || r.teacher_email || r.category || '—'}
-          {r.semester ? ` • Sem ${r.semester}` : ''}
-          {r.capacity ? ` • Cap ${r.capacity}` : ''}
+          {r.department_id?.code || r.programme_id?.code || r.course_id?.code || r.campus_id?.name || r.teacher_email || r.category || 'â€”'}
+          {r.semester ? ` â€¢ Sem ${r.semester}` : ''}
+          {r.capacity ? ` â€¢ Cap ${r.capacity}` : ''}
         </span>
       ),
     },
@@ -268,12 +268,12 @@ export function AcademicResourcePanel({ spec, hierarchyOpts, onNotice, onError, 
                       required={f.required}
                       value={formData[f.key] ?? ''}
                       onChange={(e) => setFormData({ ...formData, [f.key]: e.target.value })}
-                      className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white"
+                      className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white"
                     >
                       <option value="">Select {f.label}...</option>
                       {f.options?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                       {dynamicOpts.map((d: any) => (
-                        <option key={d.id} value={d.id}>{d.code ? `${d.code} — ` : ''}{d.name || d.room_number}</option>
+                        <option key={d.id} value={d.id}>{d.code ? `${d.code} â€” ` : ''}{d.name || d.room_number}</option>
                       ))}
                     </select>
                   ) : (
@@ -283,7 +283,7 @@ export function AcademicResourcePanel({ spec, hierarchyOpts, onNotice, onError, 
                       placeholder={f.placeholder || ''}
                       value={formData[f.key] ?? ''}
                       onChange={(e) => setFormData({ ...formData, [f.key]: e.target.value })}
-                      className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white"
+                      className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white"
                     />
                   )}
                 </div>
@@ -303,10 +303,10 @@ export function AcademicResourcePanel({ spec, hierarchyOpts, onNotice, onError, 
             <span className="text-faint">Download template, paste CSV/TSV rows, preview relationships, then confirm.</span>
             <Button type="button" variant="ghost" onClick={() => academicsV1Api.importTemplate(spec.resource)}>Template CSV</Button>
           </div>
-          <textarea rows={6} value={csvText} onChange={(e) => { setCsvText(e.target.value); setImportPreview(null); }} className="w-full rounded-xl border border-white/10 bg-[#08080c] p-3 font-mono text-white" />
+          <textarea rows={6} value={csvText} onChange={(e) => { setCsvText(e.target.value); setImportPreview(null); }} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] p-3 font-mono text-white" />
           {importPreview && (
-            <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
-              <p className="font-semibold text-white">Preview: {importPreview.valid_count} valid • {importPreview.error_count} errors</p>
+            <div className="rounded-[6px] border border-white/10 bg-white/[0.03] p-3">
+              <p className="font-semibold text-white">Preview: {importPreview.valid_count} valid â€¢ {importPreview.error_count} errors</p>
               {(importPreview.errors || []).slice(0, 5).map((e: any, i: number) => (
                 <p key={i} className="text-red-300">Row {e.row}: {e.reason}</p>
               ))}

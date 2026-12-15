@@ -77,10 +77,10 @@ export function OtpInput({ value, onChange, onComplete, disabled = false }: OtpI
               inputRefs.current[i + 1]?.focus();
             }
           }}
-          className={`h-11 w-full max-w-[44px] sm:h-12 sm:max-w-[48px] rounded-[14px] border text-center font-mono text-base font-bold text-hi transition-all duration-200 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30 disabled:opacity-50 ${
+          className={`h-11 w-full max-w-[44px] sm:h-12 sm:max-w-[48px] rounded-[6px] border text-center font-mono text-base font-bold text-hi shadow-[0_1px_2px_rgba(0,0,0,0.18)] transition-colors focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/40 disabled:opacity-50 ${
             digit
-              ? 'border-accent/50 bg-accent/[0.07] shadow-[0_0_12px_rgba(143,139,255,0.12)]'
-              : 'border-[var(--hairline)] bg-surface hover:border-white/20'
+              ? 'border-accent/60 bg-accent/[0.08]'
+              : 'border-[var(--hairline)] bg-bg1 hover:border-white/20'
           }`}
         />
       ))}

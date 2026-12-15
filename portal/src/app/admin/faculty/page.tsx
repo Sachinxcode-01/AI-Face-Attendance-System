@@ -243,14 +243,14 @@ export default function AdminFacultyParentsPage() {
       header: 'Department',
       sortable: true,
       sortValue: (f) => f.department || '',
-      render: (f) => <span>{f.department || '—'}</span>,
+      render: (f) => <span>{f.department || 'â€”'}</span>,
     },
     {
       key: 'assignments',
       header: 'Subjects / Sections',
       render: (f) => (
         <span className="text-[11px] text-mid">
-          {(f.assigned_subjects || []).length} subj • {(f.assigned_sections || []).length} sec
+          {(f.assigned_subjects || []).length} subj â€¢ {(f.assigned_sections || []).length} sec
         </span>
       ),
     },
@@ -361,10 +361,10 @@ export default function AdminFacultyParentsPage() {
         }
       />
 
-      {error && <div className="mb-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-300">{error}</div>}
-      {notice && <div className="mb-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-300">{notice}</div>}
+      {error && <div className="mb-4 rounded-[6px] border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-300">{error}</div>}
+      {notice && <div className="mb-4 rounded-[6px] border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-300">{notice}</div>}
       {generatedCode && (
-        <div className="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 font-mono text-xs text-amber-200">
+        <div className="mb-4 rounded-[6px] border border-amber-500/30 bg-amber-500/10 px-4 py-3 font-mono text-xs text-amber-200">
           One-time Guardian Invitation Code: <strong>{generatedCode}</strong>
         </div>
       )}
@@ -413,9 +413,9 @@ export default function AdminFacultyParentsPage() {
               <Card>
                 <h3 className="font-display text-sm font-bold text-white mb-3">Link Verified Guardian to Student</h3>
                 <form onSubmit={handleLinkParent} className="space-y-2.5 text-xs">
-                  <input required type="email" placeholder="Parent Email" value={linkParentEmail} onChange={(e) => setLinkParentEmail(e.target.value)} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-                  <input required type="email" placeholder="Student Email" value={linkStudentEmail} onChange={(e) => setLinkStudentEmail(e.target.value)} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-                  <select value={linkRelType} onChange={(e) => setLinkRelType(e.target.value)} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white">
+                  <input required type="email" placeholder="Parent Email" value={linkParentEmail} onChange={(e) => setLinkParentEmail(e.target.value)} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+                  <input required type="email" placeholder="Student Email" value={linkStudentEmail} onChange={(e) => setLinkStudentEmail(e.target.value)} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+                  <select value={linkRelType} onChange={(e) => setLinkRelType(e.target.value)} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white">
                     <option value="legal_guardian">Legal Guardian</option>
                     <option value="father">Father</option>
                     <option value="mother">Mother</option>
@@ -428,8 +428,8 @@ export default function AdminFacultyParentsPage() {
               <Card>
                 <h3 className="font-display text-sm font-bold text-white mb-3">Issue Single-Use Guardian Invitation</h3>
                 <form onSubmit={handleInviteParent} className="space-y-2.5 text-xs">
-                  <input required type="email" placeholder="Student Email" value={inviteStudentEmail} onChange={(e) => setInviteStudentEmail(e.target.value)} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-                  <input type="email" placeholder="Intended Parent Email (optional)" value={inviteParentEmail} onChange={(e) => setInviteParentEmail(e.target.value)} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+                  <input required type="email" placeholder="Student Email" value={inviteStudentEmail} onChange={(e) => setInviteStudentEmail(e.target.value)} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+                  <input type="email" placeholder="Intended Parent Email (optional)" value={inviteParentEmail} onChange={(e) => setInviteParentEmail(e.target.value)} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
                   <Button type="submit" variant="secondary"><Mail className="h-4 w-4" /> Generate Invitation Code</Button>
                 </form>
               </Card>
@@ -441,10 +441,10 @@ export default function AdminFacultyParentsPage() {
                 {relationships.length === 0 ? (
                   <p className="text-faint">No explicit guardian relationship records yet.</p>
                 ) : relationships.map((r) => (
-                  <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/5 bg-white/[0.02] p-3">
+                  <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-white/5 bg-white/[0.02] p-3">
                     <div>
-                      <p className="font-semibold text-white">{r.parent_email} → {r.student_email}</p>
-                      <p className="text-[11px] text-faint uppercase font-mono">{r.relationship_type} • {r.verification_method}</p>
+                      <p className="font-semibold text-white">{r.parent_email} â†’ {r.student_email}</p>
+                      <p className="text-[11px] text-faint uppercase font-mono">{r.relationship_type} â€¢ {r.verification_method}</p>
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
                       <Badge tone={r.status === 'active' ? 'success' : r.status === 'pending_approval' ? 'warning' : 'danger'}>{r.status}</Badge>
@@ -474,12 +474,12 @@ export default function AdminFacultyParentsPage() {
               <h3 className="font-display text-sm font-bold text-white mb-3">Registered Guardian Accounts ({parents.length})</h3>
               <div className="space-y-3 text-xs">
                 {parents.map((p) => (
-                  <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/5 bg-white/[0.02] p-3">
+                  <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-white/5 bg-white/[0.02] p-3">
                     <div>
                       <p className="font-semibold text-white">{p.full_name} <span className="text-faint font-normal">({p.email})</span></p>
                       <div className="mt-1 flex flex-wrap gap-2">
                         {(p.children || []).map((c: string) => (
-                          <span key={c} className="inline-flex items-center gap-1 rounded-full bg-white/5 px-2.5 py-0.5 text-[11px] text-accent">
+                          <span key={c} className="inline-flex items-center gap-1 rounded-[6px] bg-white/5 px-2.5 py-0.5 text-[11px] text-accent">
                             {c}
                             <button onClick={() => handleUnlink(p.email, c)} title="Revoke link" className="text-red-400 hover:text-red-300">
                               <Unlink className="h-3 w-3" />
@@ -500,11 +500,11 @@ export default function AdminFacultyParentsPage() {
       {/* Register Faculty Modal */}
       <Modal open={showAddFaculty} onClose={() => setShowAddFaculty(false)} title="Register Faculty Member">
         <form onSubmit={handleAddFaculty} className="space-y-3 text-xs">
-          <input required placeholder="Full Name" value={facForm.full_name} onChange={(e) => setFacForm({ ...facForm, full_name: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-          <input required type="email" placeholder="Institutional Email" value={facForm.email} onChange={(e) => setFacForm({ ...facForm, email: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-          <input placeholder="Department" value={facForm.department} onChange={(e) => setFacForm({ ...facForm, department: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-          <input placeholder="Designation" value={facForm.designation} onChange={(e) => setFacForm({ ...facForm, designation: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-          <input placeholder="Employee ID" value={facForm.employee_id} onChange={(e) => setFacForm({ ...facForm, employee_id: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+          <input required placeholder="Full Name" value={facForm.full_name} onChange={(e) => setFacForm({ ...facForm, full_name: e.target.value })} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+          <input required type="email" placeholder="Institutional Email" value={facForm.email} onChange={(e) => setFacForm({ ...facForm, email: e.target.value })} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+          <input placeholder="Department" value={facForm.department} onChange={(e) => setFacForm({ ...facForm, department: e.target.value })} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+          <input placeholder="Designation" value={facForm.designation} onChange={(e) => setFacForm({ ...facForm, designation: e.target.value })} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+          <input placeholder="Employee ID" value={facForm.employee_id} onChange={(e) => setFacForm({ ...facForm, employee_id: e.target.value })} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="ghost" onClick={() => setShowAddFaculty(false)}>Cancel</Button>
             <Button type="submit">Register</Button>
@@ -515,10 +515,10 @@ export default function AdminFacultyParentsPage() {
       {/* Edit Faculty Modal */}
       <Modal open={Boolean(editingFac)} onClose={() => setEditingFac(null)} title="Edit Faculty Member">
         <form onSubmit={handleSaveFacEdit} className="space-y-3 text-xs">
-          <input required placeholder="Full Name" value={editFacForm.full_name} onChange={(e) => setEditFacForm({ ...editFacForm, full_name: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-          <input placeholder="Department" value={editFacForm.department} onChange={(e) => setEditFacForm({ ...editFacForm, department: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-          <input placeholder="Designation" value={editFacForm.designation} onChange={(e) => setEditFacForm({ ...editFacForm, designation: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-          <input placeholder="Employee ID" value={editFacForm.employee_id} onChange={(e) => setEditFacForm({ ...editFacForm, employee_id: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+          <input required placeholder="Full Name" value={editFacForm.full_name} onChange={(e) => setEditFacForm({ ...editFacForm, full_name: e.target.value })} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+          <input placeholder="Department" value={editFacForm.department} onChange={(e) => setEditFacForm({ ...editFacForm, department: e.target.value })} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+          <input placeholder="Designation" value={editFacForm.designation} onChange={(e) => setEditFacForm({ ...editFacForm, designation: e.target.value })} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+          <input placeholder="Employee ID" value={editFacForm.employee_id} onChange={(e) => setEditFacForm({ ...editFacForm, employee_id: e.target.value })} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="ghost" onClick={() => setEditingFac(null)}>Cancel</Button>
             <Button type="submit">Save Changes</Button>
@@ -531,26 +531,26 @@ export default function AdminFacultyParentsPage() {
         {assignTarget && (
           <form onSubmit={handleSaveAssignments} className="space-y-4 text-xs">
             {workload && (
-              <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3 flex flex-wrap gap-4">
+              <div className="rounded-[6px] border border-white/10 bg-white/[0.02] p-3 flex flex-wrap gap-4">
                 <span>Weekly Slots: <strong className="text-white">{workload.weekly_slots}</strong></span>
                 <span>Sessions Conducted: <strong className="text-accent">{workload.total_sessions_conducted}</strong></span>
                 <span>Live Sessions: <strong className="text-emerald-300">{workload.active_sessions}</strong></span>
               </div>
             )}
-            <input placeholder="Department" value={assignDept} onChange={(e) => setAssignDept(e.target.value)} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input placeholder="Department" value={assignDept} onChange={(e) => setAssignDept(e.target.value)} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
             <div>
               <p className="font-semibold text-gray-300 mb-1.5">Assigned Subjects</p>
               <div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto">
                 {subjects.map((sub) => {
                   const checked = assignSubjects.includes(sub.name);
                   return (
-                    <label key={sub.id} className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.02] px-2.5 py-1 cursor-pointer">
+                    <label key={sub.id} className="inline-flex items-center gap-1.5 rounded-[6px] border border-white/10 bg-white/[0.02] px-2.5 py-1 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={checked}
                         onChange={(e) => setAssignSubjects((prev) => e.target.checked ? [...prev, sub.name] : prev.filter((x) => x !== sub.name))}
                       />
-                      <span>{sub.code} — {sub.name}</span>
+                      <span>{sub.code} â€” {sub.name}</span>
                     </label>
                   );
                 })}
@@ -563,7 +563,7 @@ export default function AdminFacultyParentsPage() {
                 onChange={(e) => setAssignSectionsText(e.target.value)}
                 onBlur={() => setAssignSectionsText(parseSections(assignSectionsText).join(', '))}
                 placeholder="e.g. A, B"
-                className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white"
+                className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white"
               />
               {sections.length > 0 && (
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -597,9 +597,9 @@ export default function AdminFacultyParentsPage() {
       <Modal open={Boolean(permRel)} onClose={() => setPermRel(null)} title="Guardian Relationship Permissions">
         {permRel && (
           <div className="space-y-3 text-xs">
-            <p className="text-faint">{permRel.parent_email} → <strong className="text-white">{permRel.student_email}</strong></p>
+            <p className="text-faint">{permRel.parent_email} â†’ <strong className="text-white">{permRel.student_email}</strong></p>
             {['view_attendance', 'view_timetable', 'view_leaves', 'submit_leave', 'submit_dispute', 'download_reports', 'use_nexa'].map((k) => (
-              <label key={k} className="flex items-center justify-between rounded-xl border border-white/5 bg-white/[0.02] px-3 py-2 cursor-pointer">
+              <label key={k} className="flex items-center justify-between rounded-[6px] border border-white/5 bg-white/[0.02] px-3 py-2 cursor-pointer">
                 <span className="capitalize text-white">{k.replace(/_/g, ' ')}</span>
                 <input
                   type="checkbox"

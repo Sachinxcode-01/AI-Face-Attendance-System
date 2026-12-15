@@ -170,7 +170,7 @@ export function EnterpriseOpsTab({ colleges }: { colleges: CollegeOption[] }) {
       {msg && (
         <div
           role={msg.ok ? 'status' : 'alert'}
-          className={`rounded-xl border px-4 py-3 text-xs font-mono ${msg.ok
+          className={`rounded-[6px] border px-4 py-3 text-xs font-mono ${msg.ok
               ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
               : 'border-red-500/30 bg-red-500/10 text-red-300'
             }`}
@@ -188,25 +188,25 @@ export function EnterpriseOpsTab({ colleges }: { colleges: CollegeOption[] }) {
             subtitle={commercial?.financials?.note || 'Live tenant tier distribution and SaaS scale metrics'}
           />
           <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-            <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
+            <div className="rounded-[6px] border border-white/10 bg-white/[0.02] p-3">
               <p className="font-mono text-[10px] text-faint uppercase">30d Scans</p>
               <p className="mt-1 font-display text-lg font-bold text-hi">
                 {(commercial?.scale?.monthlyAttendanceTransactions ?? 0).toLocaleString()}
               </p>
             </div>
-            <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
+            <div className="rounded-[6px] border border-white/10 bg-white/[0.02] p-3">
               <p className="font-mono text-[10px] text-faint uppercase">Pilot Tier</p>
               <p className="mt-1 font-display text-lg font-bold text-accent">
                 {commercial?.tierDistribution?.pilot?.count ?? 0}
               </p>
             </div>
-            <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
+            <div className="rounded-[6px] border border-white/10 bg-white/[0.02] p-3">
               <p className="font-mono text-[10px] text-faint uppercase">Standard Tier</p>
               <p className="mt-1 font-display text-lg font-bold text-hi">
                 {commercial?.tierDistribution?.standard?.count ?? 0}
               </p>
             </div>
-            <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
+            <div className="rounded-[6px] border border-white/10 bg-white/[0.02] p-3">
               <p className="font-mono text-[10px] text-faint uppercase">Enterprise Tier</p>
               <p className="mt-1 font-display text-lg font-bold text-emerald-400">
                 {commercial?.tierDistribution?.enterprise?.count ?? 0}
@@ -217,7 +217,7 @@ export function EnterpriseOpsTab({ colleges }: { colleges: CollegeOption[] }) {
           {plans.length > 0 && (
             <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
               {plans.map((p: any) => (
-                <div key={p.id} className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
+                <div key={p.id} className="rounded-[6px] border border-white/10 bg-white/[0.02] p-3">
                   <p className="font-semibold text-hi">{p.name}</p>
                   <p className="font-mono text-[11px] text-accent mt-0.5">
                     {p.pricePerStudentYearUSD ? `$${p.pricePerStudentYearUSD}/student/yr` : `$${p.fixedPriceUSD ?? 0} fixed`}
@@ -235,13 +235,13 @@ export function EnterpriseOpsTab({ colleges }: { colleges: CollegeOption[] }) {
             subtitle={`Status: ${csOverview?.portfolioStatus || (loading ? 'Loading' : 'Active')}`}
           />
           <div className="mt-4 grid grid-cols-2 gap-3 text-xs">
-            <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
+            <div className="rounded-[6px] border border-white/10 bg-white/[0.02] p-3">
               <span className="font-mono text-[10px] text-faint uppercase">Avg Health</span>
               <p className="mt-1 font-display text-lg font-bold text-hi">
-                {csOverview?.averageHealthScore != null ? `${csOverview.averageHealthScore}/100` : '—'}
+                {csOverview?.averageHealthScore != null ? `${csOverview.averageHealthScore}/100` : 'â€”'}
               </p>
             </div>
-            <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
+            <div className="rounded-[6px] border border-white/10 bg-white/[0.02] p-3">
               <span className="font-mono text-[10px] text-faint uppercase">At-Risk Tenants</span>
               <p className="mt-1 font-display text-lg font-bold text-amber-400">
                 {csOverview?.atRiskCount ?? 0}
@@ -255,7 +255,7 @@ export function EnterpriseOpsTab({ colleges }: { colleges: CollegeOption[] }) {
                 <select
                   value={selectedCode}
                   onChange={(e) => setSelectedCode(e.target.value)}
-                  className="w-full sm:w-auto rounded-lg border border-white/10 bg-surface px-2.5 py-1.5 text-base sm:text-xs text-hi"
+                  className="w-full sm:w-auto rounded-[6px] border border-white/10 bg-surface px-2.5 py-1.5 text-base sm:text-xs text-hi"
                 >
                   {colleges.length === 0 ? (
                     <option value="">No tenants</option>
@@ -273,7 +273,7 @@ export function EnterpriseOpsTab({ colleges }: { colleges: CollegeOption[] }) {
                 value={interventionType}
                 onChange={(e) => setInterventionType(e.target.value)}
                 placeholder="Intervention type"
-                className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-base sm:text-xs text-hi"
+                className="w-full rounded-[6px] border border-white/10 bg-white/[0.04] px-3 py-2 text-base sm:text-xs text-hi"
               />
                 <div className="flex flex-col sm:flex-row gap-2">
                   <input
@@ -281,7 +281,7 @@ export function EnterpriseOpsTab({ colleges }: { colleges: CollegeOption[] }) {
                     value={interventionNotes}
                     onChange={(e) => setInterventionNotes(e.target.value)}
                     placeholder="CSM notes..."
-                    className="min-w-0 flex-1 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-base sm:text-xs text-hi"
+                    className="min-w-0 flex-1 rounded-[6px] border border-white/10 bg-white/[0.04] px-3 py-2 text-base sm:text-xs text-hi"
                   />
                     <Button type="submit" variant="secondary" disabled={!selectedCode || Boolean(busyAction)} loading={busyAction === 'cs-log'} className="text-xs shrink-0">
                       Log Check-in
@@ -299,7 +299,7 @@ export function EnterpriseOpsTab({ colleges }: { colleges: CollegeOption[] }) {
                 title={`SIS Roster Sync${selectedCode ? ` (${selectedCode})` : ''}`}
                 subtitle={
                   subscription?.subscription
-                    ? `Plan: ${subscription.subscription.plan} · Status: ${subscription.subscription.status} · Quota: ${subscription.subscription.studentQuota}`
+                    ? `Plan: ${subscription.subscription.plan} Â· Status: ${subscription.subscription.status} Â· Quota: ${subscription.subscription.studentQuota}`
                     : 'Configure and sync automated 1EdTech / SIS campus rosters'
                 }
               />
@@ -309,7 +309,7 @@ export function EnterpriseOpsTab({ colleges }: { colleges: CollegeOption[] }) {
                   <select
                     value={sisProvider}
                     onChange={(e) => setSisProvider(e.target.value)}
-                    className="w-full rounded-xl border border-white/10 bg-surface px-3 py-2 text-base sm:text-xs text-hi"
+                    className="w-full rounded-[6px] border border-white/10 bg-surface px-3 py-2 text-base sm:text-xs text-hi"
                   >
                     {connectors.length > 0 ? (
                       connectors.map((conn: any) => (
@@ -329,7 +329,7 @@ export function EnterpriseOpsTab({ colleges }: { colleges: CollegeOption[] }) {
                     value={sisApiUrl}
                     onChange={(e) => setSisApiUrl(e.target.value)}
                     placeholder="https://sis.university.edu/ims/oneroster/v1p1"
-                    className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-base sm:text-xs text-hi"
+                    className="w-full rounded-[6px] border border-white/10 bg-white/[0.04] px-3 py-2 text-base sm:text-xs text-hi"
                   />
                 </div>
                 <div className="flex flex-wrap gap-2 pt-1">
@@ -358,7 +358,7 @@ export function EnterpriseOpsTab({ colleges }: { colleges: CollegeOption[] }) {
                       value={portalTitle}
                       onChange={(e) => setPortalTitle(e.target.value)}
                       placeholder="Campus Attendance Portal"
-                      className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-base sm:text-xs text-hi"
+                      className="w-full rounded-[6px] border border-white/10 bg-white/[0.04] px-3 py-2 text-base sm:text-xs text-hi"
                     />
                   </div>
                   <div>
@@ -368,7 +368,7 @@ export function EnterpriseOpsTab({ colleges }: { colleges: CollegeOption[] }) {
                       value={supportEmail}
                       onChange={(e) => setSupportEmail(e.target.value)}
                       placeholder="support@university.edu"
-                      className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-base sm:text-xs text-hi"
+                      className="w-full rounded-[6px] border border-white/10 bg-white/[0.04] px-3 py-2 text-base sm:text-xs text-hi"
                     />
                   </div>
                 </div>
@@ -379,7 +379,7 @@ export function EnterpriseOpsTab({ colleges }: { colleges: CollegeOption[] }) {
                         type="text"
                         value={primaryColor}
                         onChange={(e) => setPrimaryColor(e.target.value)}
-                        className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 font-mono text-base sm:text-xs text-hi"
+                        className="w-full rounded-[6px] border border-white/10 bg-white/[0.04] px-3 py-2 font-mono text-base sm:text-xs text-hi"
                       />
                     </div>
                     <div>
@@ -388,7 +388,7 @@ export function EnterpriseOpsTab({ colleges }: { colleges: CollegeOption[] }) {
                         type="text"
                         value={accentColor}
                         onChange={(e) => setAccentColor(e.target.value)}
-                        className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 font-mono text-base sm:text-xs text-hi"
+                        className="w-full rounded-[6px] border border-white/10 bg-white/[0.04] px-3 py-2 font-mono text-base sm:text-xs text-hi"
                       />
                     </div>
                   </div>
@@ -404,12 +404,12 @@ export function EnterpriseOpsTab({ colleges }: { colleges: CollegeOption[] }) {
             <CardHeader
               icon={<FileCheck2 className="h-5 w-5 text-emerald-400" />}
               title="Tender & Regulatory Compliance Audit Pack"
-              subtitle={auditPack ? `${auditPack.product} · ${auditPack.version}` : 'Compliance posture summary'}
+              subtitle={auditPack ? `${auditPack.product} Â· ${auditPack.version}` : 'Compliance posture summary'}
             />
             {Array.isArray(auditPack?.standards) ? (
               <div className="mt-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
                 {auditPack.standards.map((std: any) => (
-                  <div key={std.framework} className="rounded-xl border border-white/10 bg-white/[0.02] p-3.5 space-y-1.5">
+                  <div key={std.framework} className="rounded-[6px] border border-white/10 bg-white/[0.02] p-3.5 space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-semibold text-hi flex items-center gap-1.5">
                         <ShieldCheck className="h-3.5 w-3.5 text-emerald-400 shrink-0" />

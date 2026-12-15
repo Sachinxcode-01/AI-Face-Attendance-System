@@ -42,7 +42,7 @@ export function ParentTimetableTab({ wardEmail, announcements }: Props) {
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-      <div className="lg:col-span-7 rounded-[22px] card-surface p-6">
+      <div className="lg:col-span-7 rounded-[8px] card-surface p-6">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
             <h3 className="font-display text-base font-bold text-hi flex items-center gap-2">
               <Clock className="h-5 w-5 text-accent" />
@@ -64,7 +64,7 @@ export function ParentTimetableTab({ wardEmail, announcements }: Props) {
                 <div key={day} className="space-y-2">
                   <p className="text-xs font-bold text-amber uppercase tracking-wider">{day}</p>
                   {daySlots.map((slot) => (
-                    <div key={slot.id} className="flex flex-wrap items-start justify-between gap-2 rounded-[16px] bg-white/[0.02] border border-white/5 p-3">
+                    <div key={slot.id} className="flex flex-wrap items-start justify-between gap-2 rounded-[8px] bg-white/[0.02] border border-white/5 p-3">
                       <div className="min-w-0 flex-1">
                         <p className="text-xs font-bold text-hi">
                           {slot.subject} {slot.subject_code ? `(${slot.subject_code})` : ''}
@@ -79,7 +79,7 @@ export function ParentTimetableTab({ wardEmail, announcements }: Props) {
                           </p>
                         )}
                       </div>
-                      <span className={`shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                      <span className={`shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-[6px] ${
                         slot.is_cancelled ? 'bg-red-500/15 text-red-300' : 'bg-white/5 text-mid'
                       }`}>
                         {slot.is_cancelled ? 'Cancelled' : 'Scheduled'}
@@ -94,7 +94,7 @@ export function ParentTimetableTab({ wardEmail, announcements }: Props) {
       </div>
 
       <div className="lg:col-span-5 space-y-6">
-        <div className="rounded-[22px] card-surface p-6">
+        <div className="rounded-[8px] card-surface p-6">
           <h3 className="font-display text-base font-bold text-hi mb-4 flex items-center gap-2">
             <Bell className="h-5 w-5 text-amber" />
             <span>Institutional Announcements</span>
@@ -104,7 +104,7 @@ export function ParentTimetableTab({ wardEmail, announcements }: Props) {
           ) : (
             <div className="space-y-3">
               {announcements.map((a: any) => (
-                <div key={a.id} className="rounded-[16px] bg-white/[0.02] border border-white/5 p-3.5">
+                <div key={a.id} className="rounded-[8px] bg-white/[0.02] border border-white/5 p-3.5">
                   <div className="flex items-center justify-between gap-2">
                     <h4 className="text-xs font-bold text-hi">{a.title}</h4>
                     <span className="text-[10px] font-mono text-amber uppercase">{a.priority}</span>
@@ -119,7 +119,7 @@ export function ParentTimetableTab({ wardEmail, announcements }: Props) {
           )}
         </div>
 
-        <div className="rounded-[22px] card-surface p-6">
+        <div className="rounded-[8px] card-surface p-6">
           <h3 className="font-display text-base font-bold text-hi mb-3 flex items-center gap-2">
             <Calendar className="h-5 w-5 text-spotify" />
             <span>Upcoming Institutional Holidays</span>
@@ -129,7 +129,7 @@ export function ParentTimetableTab({ wardEmail, announcements }: Props) {
           ) : (
             <div className="space-y-2">
               {timetable.holidays.slice(0, 6).map((h: any) => (
-                <div key={h.id} className="flex items-center justify-between rounded-[14px] bg-white/[0.02] border border-white/5 px-3 py-2 text-xs">
+                <div key={h.id} className="flex items-center justify-between rounded-[6px] bg-white/[0.02] border border-white/5 px-3 py-2 text-xs">
                   <span className="text-hi font-semibold">{h.name}</span>
                   <span className="text-mid font-mono">{h.date}</span>
                 </div>

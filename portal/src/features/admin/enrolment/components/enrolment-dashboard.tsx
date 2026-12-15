@@ -46,10 +46,10 @@ export function EnrolmentDashboardPanel({ metrics, issues, loading, onRefresh, o
             key={c.label}
             type="button"
             onClick={() => onNavigateTab(c.tab)}
-            className="rounded-2xl border border-white/10 bg-[#101016] p-3.5 text-left transition hover:border-white/25 hover:bg-white/[0.04]"
+            className="rounded-[8px] border border-white/10 bg-[#101016] p-3.5 text-left transition hover:border-white/25 hover:bg-white/[0.04]"
           >
             <p className="text-[11px] uppercase tracking-wide text-faint">{c.label}</p>
-            <p className={`mt-1 text-xl font-bold ${c.tone || 'text-white'}`}>{loading ? '…' : c.value}</p>
+            <p className={`mt-1 text-xl font-bold ${c.tone || 'text-white'}`}>{loading ? 'â€¦' : c.value}</p>
           </button>
         ))}
       </div>
@@ -67,7 +67,7 @@ export function EnrolmentDashboardPanel({ metrics, issues, loading, onRefresh, o
         ) : (
           <div className="max-h-60 space-y-2 overflow-y-auto text-xs">
             {issues.slice(0, 20).map((iss, idx) => (
-              <div key={idx} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#08080c] px-3 py-2">
+              <div key={idx} className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2">
                 <div>
                   <Badge tone={iss.severity === 'high' ? 'danger' : 'warning'}>{iss.category}</Badge>
                   <span className="ml-2 text-white">{iss.student_email}</span>

@@ -65,12 +65,12 @@ export function LeaveGovernancePanel({ initialStatus = 'all', onRefreshAll, onNo
       <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
         <h3 className="font-display text-sm font-bold text-white">Leave Applications &amp; Attendance Sync ({leaves.length})</h3>
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search student or reason..." className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-1.5 text-white" />
-          <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-1.5 text-white">
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search student or reason..." className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-1.5 text-white" />
+          <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-1.5 text-white">
             <option value="all">All Categories</option>
             {['Medical', 'Personal', 'Emergency', 'Academic', 'Sports', 'Institutional Activity', 'Other'].map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
-          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-1.5 text-white">
+          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-1.5 text-white">
             <option value="all">All Statuses</option>
             <option value="Pending">Pending</option>
             <option value="Under Review">Under Review</option>
@@ -82,7 +82,7 @@ export function LeaveGovernancePanel({ initialStatus = 'all', onRefreshAll, onNo
       </div>
 
       {selectedIds.length > 0 && (
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-accent/30 bg-accent/10 px-3 py-2 text-xs">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-accent/30 bg-accent/10 px-3 py-2 text-xs">
           <span className="text-white">{selectedIds.length} leave application(s) selected</span>
           <div className="flex gap-2">
             <Button type="button" onClick={() => handleBulk('Approved')}>Bulk Approve</Button>
@@ -95,7 +95,7 @@ export function LeaveGovernancePanel({ initialStatus = 'all', onRefreshAll, onNo
         {leaves.length === 0 ? <p className="text-faint">No leave applications found.</p> : leaves.map((l) => {
           const actionable = ['Pending', 'Under Review', 'Clarification'].includes(l.status);
           return (
-            <div key={l.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/5 bg-white/[0.02] p-3">
+            <div key={l.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-white/5 bg-white/[0.02] p-3">
               <div className="flex items-start gap-2.5 min-w-0">
                 {actionable && (
                   <input
@@ -108,7 +108,7 @@ export function LeaveGovernancePanel({ initialStatus = 'all', onRefreshAll, onNo
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <p className="font-semibold text-white">{l.student_name || l.user_id} ({l.category})</p>
-                    <span className="text-[11px] text-faint">• {l.start_date} to {l.end_date}</span>
+                    <span className="text-[11px] text-faint">â€¢ {l.start_date} to {l.end_date}</span>
                     {l.has_overlap && <Badge tone="warning">Overlap</Badge>}
                     {l.approval_stage && l.approval_stage !== 'completed' && <Badge tone="neutral">Stage: {l.approval_stage}</Badge>}
                     {l.document_url && (
@@ -177,7 +177,7 @@ export function LeaveGovernancePanel({ initialStatus = 'all', onRefreshAll, onNo
             }}
             className="space-y-3 text-xs"
           >
-            <textarea required rows={3} value={clarifyText} onChange={(e) => setClarifyText(e.target.value)} placeholder="Ask student/guardian for supporting details..." className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <textarea required rows={3} value={clarifyText} onChange={(e) => setClarifyText(e.target.value)} placeholder="Ask student/guardian for supporting details..." className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
             <div className="flex justify-end gap-2">
               <Button type="button" variant="ghost" onClick={() => setClarifyTarget(null)}>Cancel</Button>
               <Button type="submit">Send Request</Button>
@@ -192,8 +192,8 @@ export function LeaveGovernancePanel({ initialStatus = 'all', onRefreshAll, onNo
             <p className="text-mid">Found <strong className="text-white">{syncModal.total_sessions}</strong> session(s) in {syncModal.date_range} ({syncModal.syncable_count} unfinalised eligible to mark as <strong className="text-emerald-300">Approved leave</strong>).</p>
             <div className="max-h-60 overflow-y-auto space-y-1.5">
               {(syncModal.sessions || []).map((s: any) => (
-                <div key={s.session_id} className="flex items-center justify-between rounded-lg border border-white/5 bg-[#08080c] px-3 py-2">
-                  <span>{s.subject} • {s.start_time ? new Date(s.start_time).toLocaleString() : '—'}</span>
+                <div key={s.session_id} className="flex items-center justify-between rounded-[6px] border border-white/5 bg-[#08080c] px-3 py-2">
+                  <span>{s.subject} â€¢ {s.start_time ? new Date(s.start_time).toLocaleString() : 'â€”'}</span>
                   <Badge tone={s.eligible_for_sync ? 'warning' : 'neutral'}>{s.current_status} {s.is_finalised ? '(Finalised Locked)' : ''}</Badge>
                 </div>
               ))}

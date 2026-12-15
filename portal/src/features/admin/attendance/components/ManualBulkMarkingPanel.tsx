@@ -176,12 +176,12 @@ export function ManualBulkMarkingPanel({
           <select
             value={selectedSessionId}
             onChange={(e) => setSelectedSessionId(e.target.value)}
-            className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-xs text-white min-w-[260px]"
+            className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-xs text-white min-w-[260px]"
           >
             <option value="">-- Select Attendance Session --</option>
             {sessions.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.subject} {s.section ? `(Sec ${s.section})` : ''} — {s.status} ({s.teacher_name})
+                {s.subject} {s.section ? `(Sec ${s.section})` : ''} â€” {s.status} ({s.teacher_name})
               </option>
             ))}
           </select>
@@ -202,7 +202,7 @@ export function ManualBulkMarkingPanel({
                 value={batchReason}
                 onChange={(e) => setBatchReason(e.target.value)}
                 placeholder="Batch audit reason..."
-                className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white"
+                className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white"
               />
               <div className="flex flex-wrap items-center gap-4 text-gray-300">
                 <label className="flex items-center gap-2">
@@ -221,9 +221,9 @@ export function ManualBulkMarkingPanel({
             ) : (
               <div className="space-y-2 max-h-96 overflow-y-auto">
                 {roster.map((r) => (
-                  <div key={r.student_email} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/5 bg-[#08080c] p-2.5">
+                  <div key={r.student_email} className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-white/5 bg-[#08080c] p-2.5">
                     <div>
-                      <p className="font-semibold text-white">{r.full_name} <span className="text-faint font-normal">• {r.student_id || r.student_email}</span></p>
+                      <p className="font-semibold text-white">{r.full_name} <span className="text-faint font-normal">â€¢ {r.student_id || r.student_email}</span></p>
                       <div className="flex items-center gap-1.5 mt-0.5">
                         <Badge tone={r.eligible ? 'success' : 'warning'}>{r.eligible ? 'Eligible' : r.eligibility_reason}</Badge>
                         <span className="text-[11px] text-faint">Current: {r.status}</span>
@@ -234,7 +234,7 @@ export function ManualBulkMarkingPanel({
                       <select
                         value={statusMap[r.student_email] || ''}
                         onChange={(e) => setStatusMap({ ...statusMap, [r.student_email]: e.target.value })}
-                        className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-white"
+                        className="rounded-[6px] border border-white/10 bg-white/5 px-2.5 py-1.5 text-white"
                       >
                         <option value="">Skip / Unchanged</option>
                         {MARK_STATUSES.map((st) => <option key={st} value={st}>{st}</option>)}
@@ -243,7 +243,7 @@ export function ManualBulkMarkingPanel({
                         value={reasonMap[r.student_email] || ''}
                         onChange={(e) => setReasonMap({ ...reasonMap, [r.student_email]: e.target.value })}
                         placeholder="Optional row note..."
-                        className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-white w-40"
+                        className="rounded-[6px] border border-white/10 bg-white/5 px-2.5 py-1.5 text-white w-40"
                       />
                     </div>
                   </div>
@@ -261,7 +261,7 @@ export function ManualBulkMarkingPanel({
           rows={4}
           value={csvText}
           onChange={(e) => setCsvText(e.target.value)}
-          className="w-full rounded-xl border border-white/10 bg-[#08080c] p-3 font-mono text-xs text-white mb-3"
+          className="w-full rounded-[6px] border border-white/10 bg-[#08080c] p-3 font-mono text-xs text-white mb-3"
         />
         <div className="flex flex-wrap gap-2">
           <Button
@@ -293,7 +293,7 @@ export function ManualBulkMarkingPanel({
           </Button>
         </div>
         {csvPreview && (
-          <div className="mt-3 rounded-xl border border-indigo-500/30 bg-indigo-500/10 p-3 text-xs text-indigo-200">
+          <div className="mt-3 rounded-[6px] border border-indigo-500/30 bg-indigo-500/10 p-3 text-xs text-indigo-200">
             Dry-Run Summary: {csvPreview.valid_count} valid / {csvPreview.error_count} errors out of {csvPreview.total_rows} row(s).
           </div>
         )}
@@ -302,18 +302,18 @@ export function ManualBulkMarkingPanel({
       <Modal open={Boolean(previewData)} onClose={() => setPreviewData(null)} title="Attendance Change Impact Preview" wide>
         {previewData && (
           <div className="space-y-3 text-xs">
-            <div className="flex flex-wrap gap-3 rounded-xl border border-white/10 bg-white/[0.02] p-3">
+            <div className="flex flex-wrap gap-3 rounded-[6px] border border-white/10 bg-white/[0.02] p-3">
               <span>Creates: <strong className="text-emerald-300">{previewData.summary?.creates ?? 0}</strong></span>
               <span>Updates: <strong className="text-amber-300">{previewData.summary?.updates ?? 0}</strong></span>
               <span>Blocked: <strong className="text-red-300">{previewData.summary?.blocked_count ?? 0}</strong></span>
             </div>
             <div className="max-h-72 overflow-y-auto space-y-1.5">
               {(previewData.rows || []).map((row: any, idx: number) => (
-                <div key={idx} className="flex items-center justify-between rounded-lg border border-white/5 bg-[#08080c] px-3 py-2">
+                <div key={idx} className="flex items-center justify-between rounded-[6px] border border-white/5 bg-[#08080c] px-3 py-2">
                   <span>{row.student_name || row.student_email}</span>
                   {row.valid ? (
                     <span className="text-gray-300">
-                      {row.previous_status} → <strong className="text-white">{row.next_status}</strong> ({row.before_percentage ?? '—'}% → {row.after_percentage ?? '—'}%)
+                      {row.previous_status} â†’ <strong className="text-white">{row.next_status}</strong> ({row.before_percentage ?? 'â€”'}% â†’ {row.after_percentage ?? 'â€”'}%)
                     </span>
                   ) : (
                     <span className="text-red-300">{row.reason}</span>

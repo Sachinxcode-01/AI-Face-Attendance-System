@@ -109,13 +109,13 @@ export function SchedulerBoard({ hierarchy, opts, onNotice, onError, onRefreshDa
   return (
     <div className="space-y-4 text-xs">
       {/* Top Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/10 bg-[#101016] p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-white/10 bg-[#101016] p-3">
         <div className="flex flex-wrap items-center gap-2">
-          <select value={selectedVersionId} onChange={(e) => setSelectedVersionId(e.target.value)} className="rounded-xl border border-white/10 bg-[#08080c] px-2.5 py-1.5 text-white">
+          <select value={selectedVersionId} onChange={(e) => setSelectedVersionId(e.target.value)} className="rounded-[6px] border border-white/10 bg-[#08080c] px-2.5 py-1.5 text-white">
             <option value="">All Active Versions</option>
-            {versions.map((v) => <option key={v.id} value={v.id}>v{v.version_number} — {v.name} ({v.status})</option>)}
+            {versions.map((v) => <option key={v.id} value={v.id}>v{v.version_number} â€” {v.name} ({v.status})</option>)}
           </select>
-          <select value={viewMode} onChange={(e) => setViewMode(e.target.value as any)} className="rounded-xl border border-white/10 bg-[#08080c] px-2.5 py-1.5 text-white">
+          <select value={viewMode} onChange={(e) => setViewMode(e.target.value as any)} className="rounded-[6px] border border-white/10 bg-[#08080c] px-2.5 py-1.5 text-white">
             <option value="weekly">Weekly Grid</option>
             <option value="daily">Daily Schedule</option>
             <option value="monthly">Monthly Occurrences</option>
@@ -125,13 +125,13 @@ export function SchedulerBoard({ hierarchy, opts, onNotice, onError, onRefreshDa
             <option value="laboratory">Laboratory &amp; Practicals</option>
             <option value="institution">Institution-Wide</option>
           </select>
-          <div className="flex items-center gap-1 rounded-xl border border-white/10 bg-[#08080c] px-1.5 py-1">
+          <div className="flex items-center gap-1 rounded-[6px] border border-white/10 bg-[#08080c] px-1.5 py-1">
             <button type="button" onClick={() => shiftDate(-7)} className="p-1 text-faint hover:text-white" title="Previous"><ChevronLeft className="h-3.5 w-3.5" /></button>
             <button type="button" onClick={() => setDateRef(new Date().toISOString().slice(0, 10))} className="px-1.5 text-white">Today</button>
             <input type="date" value={dateRef} onChange={(e) => setDateRef(e.target.value)} className="bg-transparent text-white outline-none" />
             <button type="button" onClick={() => shiftDate(7)} className="p-1 text-faint hover:text-white" title="Next"><ChevronRight className="h-3.5 w-3.5" /></button>
           </div>
-          <input placeholder="Filter subject, group, room..." value={searchQ} onChange={(e) => setSearchQ(e.target.value)} className="rounded-xl border border-white/10 bg-[#08080c] px-2.5 py-1.5 text-white" />
+          <input placeholder="Filter subject, group, room..." value={searchQ} onChange={(e) => setSearchQ(e.target.value)} className="rounded-[6px] border border-white/10 bg-[#08080c] px-2.5 py-1.5 text-white" />
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
@@ -144,7 +144,7 @@ export function SchedulerBoard({ hierarchy, opts, onNotice, onError, onRefreshDa
 
       {/* Publication Banner */}
       {activeVersion && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-white/10 bg-white/[0.02] px-3 py-2">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-semibold text-white">{activeVersion.name} (v{activeVersion.version_number})</span>
             <Badge tone={activeVersion.status === 'published' ? 'success' : activeVersion.status === 'validated' ? 'neutral' : 'warning'}>{activeVersion.status}</Badge>
@@ -184,7 +184,7 @@ export function SchedulerBoard({ hierarchy, opts, onNotice, onError, onRefreshDa
               key={day}
               onDragOver={(e) => e.preventDefault()}
               onDrop={() => handleDropToDay(day)}
-              className="min-h-[220px] rounded-2xl border border-white/10 bg-[#101016] p-2.5 space-y-2"
+              className="min-h-[220px] rounded-[8px] border border-white/10 bg-[#101016] p-2.5 space-y-2"
             >
               <div className="flex items-center justify-between border-b border-white/10 pb-1.5">
                 <span className="font-semibold text-white">{day}</span>
@@ -196,14 +196,14 @@ export function SchedulerBoard({ hierarchy, opts, onNotice, onError, onRefreshDa
                   key={r.id}
                   draggable={!r.locked}
                   onDragStart={() => setDraggedRule(r)}
-                  className={`rounded-xl border p-2 transition ${r.locked ? 'border-amber-500/40 bg-amber-500/5' : 'border-white/10 bg-[#08080c] cursor-grab hover:border-accent/40'}`}
+                  className={`rounded-[6px] border p-2 transition ${r.locked ? 'border-amber-500/40 bg-amber-500/5' : 'border-white/10 bg-[#08080c] cursor-grab hover:border-accent/40'}`}
                 >
                   <div className="flex items-center justify-between gap-1">
                     <span className="font-semibold text-white truncate">{r.subject}</span>
                     <Badge tone={r.session_type === 'lab' || r.session_type === 'practical' ? 'warning' : 'neutral'}>{r.session_type}</Badge>
                   </div>
                   <p className="mt-0.5 font-mono text-[11px] text-accent">{r.start_time}-{r.end_time}</p>
-                  <p className="text-[11px] text-faint">{r.user_id}{r.batch_group ? ` (${r.batch_group})` : ''} • {r.room || 'TBA'}</p>
+                  <p className="text-[11px] text-faint">{r.user_id}{r.batch_group ? ` (${r.batch_group})` : ''} â€¢ {r.room || 'TBA'}</p>
                   <p className="truncate text-[11px] text-mid">{r.teacher_email || 'Unassigned'}</p>
                   <div className="mt-1.5 flex items-center justify-end gap-1">
                     <button type="button" title={r.locked ? 'Unlock' : 'Lock'} onClick={async () => { await timetableApi.rules.update(r.id, { locked: !r.locked, confirm_published_amendment: true }); loadBoard(); }} className="p-1 text-amber-300 hover:bg-white/10 rounded">
@@ -233,11 +233,11 @@ export function SchedulerBoard({ hierarchy, opts, onNotice, onError, onRefreshDa
         </div>
         <div className="max-h-64 space-y-1.5 overflow-y-auto">
           {occurrences.slice(0, 35).map((o) => (
-            <div key={o.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#08080c] px-3 py-2">
+            <div key={o.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2">
               <div>
                 <span className="font-mono text-accent">{o.date} {o.time}</span>
                 <span className="ml-2 font-semibold text-white">{o.subject}</span>
-                <span className="ml-2 text-faint">• {o.user_id} • {o.room || 'TBA'} • {o.substitute_faculty ? `Sub: ${o.substitute_faculty}` : o.teacher_email}</span>
+                <span className="ml-2 text-faint">â€¢ {o.user_id} â€¢ {o.room || 'TBA'} â€¢ {o.substitute_faculty ? `Sub: ${o.substitute_faculty}` : o.teacher_email}</span>
                 <Badge tone={o.status === 'published' ? 'success' : o.status === 'cancelled' || o.status === 'holiday_skipped' ? 'danger' : 'warning'} className="ml-2">{o.status}</Badge>
               </div>
               <div className="flex flex-wrap gap-1">
@@ -257,7 +257,7 @@ export function SchedulerBoard({ hierarchy, opts, onNotice, onError, onRefreshDa
       {/* Modals */}
       <Modal open={showVersionModal} onClose={() => setShowVersionModal(false)} title="Create New Timetable Draft">
         <div className="space-y-3 text-xs">
-          <input placeholder="Timetable Draft Name (e.g. CSE Sem 3 Regular)" value={verName} onChange={(e) => setVerName(e.target.value)} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+          <input placeholder="Timetable Draft Name (e.g. CSE Sem 3 Regular)" value={verName} onChange={(e) => setVerName(e.target.value)} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setShowVersionModal(false)}>Cancel</Button>
             <Button disabled={!verName.trim()} onClick={async () => {
@@ -284,24 +284,24 @@ export function SchedulerBoard({ hierarchy, opts, onNotice, onError, onRefreshDa
           } catch (err: any) { onError(err?.message || 'Conflict detected.'); }
         }}>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            <input required placeholder="Section / Group Key (e.g. CSE_3_A)" value={ruleForm.user_id} onChange={(e) => setRuleForm({ ...ruleForm, user_id: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-            <input required placeholder="Subject Name *" value={ruleForm.subject} onChange={(e) => setRuleForm({ ...ruleForm, subject: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-            <input placeholder="Batch (e.g. Lab Batch 1)" value={ruleForm.batch_group} onChange={(e) => setRuleForm({ ...ruleForm, batch_group: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input required placeholder="Section / Group Key (e.g. CSE_3_A)" value={ruleForm.user_id} onChange={(e) => setRuleForm({ ...ruleForm, user_id: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input required placeholder="Subject Name *" value={ruleForm.subject} onChange={(e) => setRuleForm({ ...ruleForm, subject: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input placeholder="Batch (e.g. Lab Batch 1)" value={ruleForm.batch_group} onChange={(e) => setRuleForm({ ...ruleForm, batch_group: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
           </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-            <select value={ruleForm.day} onChange={(e) => setRuleForm({ ...ruleForm, day: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-2.5 py-2 text-white">
+            <select value={ruleForm.day} onChange={(e) => setRuleForm({ ...ruleForm, day: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-2.5 py-2 text-white">
               {DAYS.map((d) => <option key={d} value={d}>{d}</option>)}
             </select>
-            <input required value={ruleForm.start_time} onChange={(e) => setRuleForm({ ...ruleForm, start_time: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-            <input required value={ruleForm.end_time} onChange={(e) => setRuleForm({ ...ruleForm, end_time: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-            <select value={ruleForm.session_type} onChange={(e) => setRuleForm({ ...ruleForm, session_type: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-2.5 py-2 text-white">
+            <input required value={ruleForm.start_time} onChange={(e) => setRuleForm({ ...ruleForm, start_time: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input required value={ruleForm.end_time} onChange={(e) => setRuleForm({ ...ruleForm, end_time: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <select value={ruleForm.session_type} onChange={(e) => setRuleForm({ ...ruleForm, session_type: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-2.5 py-2 text-white">
               <option value="lecture">Lecture</option>
               <option value="lab">Laboratory</option>
               <option value="practical">Practical</option>
               <option value="tutorial">Tutorial</option>
               <option value="special">Special</option>
             </select>
-            <select value={ruleForm.pattern} onChange={(e) => setRuleForm({ ...ruleForm, pattern: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-2.5 py-2 text-white">
+            <select value={ruleForm.pattern} onChange={(e) => setRuleForm({ ...ruleForm, pattern: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-2.5 py-2 text-white">
               <option value="weekly">Weekly</option>
               <option value="daily">Daily</option>
               <option value="alternate_weeks">Alternate Weeks</option>
@@ -309,14 +309,14 @@ export function SchedulerBoard({ hierarchy, opts, onNotice, onError, onRefreshDa
             </select>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <input placeholder="Room Number (e.g. LH-201)" value={ruleForm.room} onChange={(e) => setRuleForm({ ...ruleForm, room: e.target.value })} className="flex-1 rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-            <input placeholder="Teacher Email" value={ruleForm.teacher_email} onChange={(e) => setRuleForm({ ...ruleForm, teacher_email: e.target.value })} className="flex-1 rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input placeholder="Room Number (e.g. LH-201)" value={ruleForm.room} onChange={(e) => setRuleForm({ ...ruleForm, room: e.target.value })} className="flex-1 rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input placeholder="Teacher Email" value={ruleForm.teacher_email} onChange={(e) => setRuleForm({ ...ruleForm, teacher_email: e.target.value })} className="flex-1 rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
             <Button type="button" variant="secondary" onClick={async () => {
               setAvailSuggestions(await timetableApi.availableResources({ day: ruleForm.day, start_time: ruleForm.start_time, end_time: ruleForm.end_time }));
             }}><Sparkles className="h-3.5 w-3.5" /> Free Rooms &amp; Staff</Button>
           </div>
           {availSuggestions && (
-            <div className="rounded-xl border border-indigo-500/30 bg-indigo-500/10 p-2.5 space-y-1">
+            <div className="rounded-[6px] border border-indigo-500/30 bg-indigo-500/10 p-2.5 space-y-1">
               <p className="text-indigo-200">Available Rooms: {(availSuggestions.available_classrooms || []).slice(0, 6).map((rm: any) => rm.room_number).join(', ') || 'None'}</p>
               <p className="text-indigo-200">Available Faculty: {(availSuggestions.available_faculty || []).slice(0, 6).map((f: any) => f.email).join(', ') || 'None'}</p>
             </div>
@@ -332,15 +332,15 @@ export function SchedulerBoard({ hierarchy, opts, onNotice, onError, onRefreshDa
         {occModal && (
           <div className="space-y-3 text-xs">
             <div className="grid grid-cols-2 gap-2">
-              <input type="date" value={occForm.new_date} onChange={(e) => setOccForm({ ...occForm, new_date: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-              <input placeholder="Room Number" value={occForm.room} onChange={(e) => setOccForm({ ...occForm, room: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-              <input placeholder="Start 10:00" value={occForm.start_time} onChange={(e) => setOccForm({ ...occForm, start_time: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-              <input placeholder="End 11:00" value={occForm.end_time} onChange={(e) => setOccForm({ ...occForm, end_time: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+              <input type="date" value={occForm.new_date} onChange={(e) => setOccForm({ ...occForm, new_date: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+              <input placeholder="Room Number" value={occForm.room} onChange={(e) => setOccForm({ ...occForm, room: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+              <input placeholder="Start 10:00" value={occForm.start_time} onChange={(e) => setOccForm({ ...occForm, start_time: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+              <input placeholder="End 11:00" value={occForm.end_time} onChange={(e) => setOccForm({ ...occForm, end_time: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
             </div>
             {occModal.mode === 'substitute' && (
-              <input placeholder="Substitute Faculty Email/ID *" value={occForm.substitute_faculty_id} onChange={(e) => setOccForm({ ...occForm, substitute_faculty_id: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+              <input placeholder="Substitute Faculty Email/ID *" value={occForm.substitute_faculty_id} onChange={(e) => setOccForm({ ...occForm, substitute_faculty_id: e.target.value })} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
             )}
-            <input placeholder="Reason / decision note *" value={occForm.reason} onChange={(e) => setOccForm({ ...occForm, reason: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input placeholder="Reason / decision note *" value={occForm.reason} onChange={(e) => setOccForm({ ...occForm, reason: e.target.value })} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
             <div className="flex justify-end gap-2">
               <Button variant="ghost" onClick={() => setOccModal(null)}>Cancel</Button>
               <Button onClick={async () => {

@@ -247,10 +247,10 @@ export function StudentCorrectionsView() {
                       </div>
                       <p className="text-xs text-mid">{d.reason}</p>
                       <p className="font-mono text-[11px] text-faint">
-                        Session: {d.session_id} · Submitted: {d.created_at ? new Date(d.created_at).toLocaleDateString() : 'Draft'}
+                        Session: {d.session_id} Â· Submitted: {d.created_at ? new Date(d.created_at).toLocaleDateString() : 'Draft'}
                       </p>
                       {d.remarks && (
-                        <p className="mt-2 rounded-lg border border-edge bg-surface/60 px-3 py-2 text-xs text-mid">
+                        <p className="mt-2 rounded-[6px] border border-edge bg-surface/60 px-3 py-2 text-xs text-mid">
                           <span className="font-semibold text-hi">Reviewer remarks:</span> {d.remarks}
                         </p>
                       )}
@@ -296,7 +296,7 @@ export function StudentCorrectionsView() {
                 >
                   {records.map((r) => (
                     <option key={r.id} value={r.session_id || r.id}>
-                      {r.date} · {r.subject} ({r.raw_status || r.status})
+                      {r.date} Â· {r.subject} ({r.raw_status || r.status})
                     </option>
                   ))}
                 </select>
@@ -345,7 +345,7 @@ export function StudentCorrectionsView() {
               <label className="block font-mono text-[11px] uppercase tracking-wider text-mid mb-1.5">Supporting Evidence (optional)</label>
               <div className="flex flex-wrap items-center gap-3">
                 <label className="btn-pill-glass min-h-0 h-9 px-3.5 text-xs cursor-pointer flex items-center gap-1.5">
-                  <Upload className="h-3.5 w-3.5" /> {uploading ? 'Uploading…' : 'Upload PDF / Image'}
+                  <Upload className="h-3.5 w-3.5" /> {uploading ? 'Uploadingâ€¦' : 'Upload PDF / Image'}
                   <input type="file" accept=".pdf,image/png,image/jpeg,image/webp" className="hidden" onChange={handleUploadEvidence} />
                 </label>
                 {evidenceName && (
@@ -370,7 +370,7 @@ export function StudentCorrectionsView() {
         <Modal open={Boolean(selectedDispute)} onClose={() => setSelectedDispute(null)} title="Correction Review Timeline" wide>
           {selectedDispute && (
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-edge bg-surface/50 p-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-edge bg-surface/50 p-3.5">
                 <div>
                   <p className="font-display text-sm font-semibold text-hi">{selectedDispute.subject || 'Class Session'}</p>
                   <p className="font-mono text-[11px] text-faint">Session: {selectedDispute.session_id}</p>
@@ -380,7 +380,7 @@ export function StudentCorrectionsView() {
 
               <div className="space-y-3">
                 {(selectedDispute.audit_trail || []).map((entry: any, i: number) => (
-                  <div key={i} className="flex items-start gap-3 rounded-xl border border-edge/60 bg-white/[0.02] p-3">
+                  <div key={i} className="flex items-start gap-3 rounded-[6px] border border-edge/60 bg-white/[0.02] p-3">
                     {String(entry.status).toLowerCase() === 'approved' ? (
                       <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
                     ) : String(entry.status).toLowerCase() === 'rejected' ? (

@@ -167,7 +167,7 @@ export function Sidebar({ collapsed: controlledCollapsed, onToggleCollapse }: Si
         {/* Brand */}
         <div className={`flex h-16 items-center gap-3 border-b border-white/5 ${isCollapsed ? 'justify-center px-2' : 'px-4'}`}>
           <Link href={homePath} onClick={() => setMobileOpen(false)} className="flex items-center gap-3 min-w-0">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-[#050507] shadow-lg shadow-accent/25">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-accent text-[#050507] shadow-[0_1px_2px_rgba(0,0,0,0.2)]">
               <ScanFace className="h-4 w-4" strokeWidth={2.4} />
             </div>
             {!isCollapsed && (
@@ -183,7 +183,7 @@ export function Sidebar({ collapsed: controlledCollapsed, onToggleCollapse }: Si
             <button
               type="button"
               onClick={() => setMobileOpen(false)}
-              className="ml-auto grid h-8 w-8 shrink-0 place-items-center rounded-full border border-white/10 bg-white/[0.04] text-gray-400 hover:bg-white/10 hover:text-white"
+              className="ml-auto grid h-8 w-8 shrink-0 place-items-center rounded-[6px] border border-white/10 bg-white/[0.04] text-gray-400 hover:bg-white/10 hover:text-white"
               aria-label="Close menu"
             >
               <X className="h-4 w-4" />
@@ -192,7 +192,7 @@ export function Sidebar({ collapsed: controlledCollapsed, onToggleCollapse }: Si
             <button
               type="button"
               onClick={toggleCollapse}
-              className={`${isCollapsed ? 'hidden' : 'ml-auto'} hidden rounded-full p-1 text-faint hover:bg-white/5 hover:text-white lg:block`}
+              className={`${isCollapsed ? 'hidden' : 'ml-auto'} hidden rounded-[6px] p-1 text-faint hover:bg-white/5 hover:text-white lg:block`}
               aria-label="Collapse sidebar"
             >
               <ChevronLeft className="h-4 w-4" />
@@ -205,7 +205,7 @@ export function Sidebar({ collapsed: controlledCollapsed, onToggleCollapse }: Si
             <button
               type="button"
               onClick={toggleCollapse}
-              className="rounded-full p-1.5 text-faint hover:bg-white/5 hover:text-white"
+              className="rounded-[6px] p-1.5 text-faint hover:bg-white/5 hover:text-white"
               aria-label="Expand sidebar"
             >
               <ChevronRight className="h-4 w-4" />
@@ -223,9 +223,9 @@ export function Sidebar({ collapsed: controlledCollapsed, onToggleCollapse }: Si
                 key={item.href}
                 href={item.href}
                 onClick={() => setMobileOpen(false)}
-                className={`group flex items-center gap-3 rounded-full px-3.5 py-2.5 text-xs font-semibold transition-all ${active
-                  ? 'bg-white/[0.08] text-white shadow-sm border border-white/10'
-                  : 'text-mid hover:bg-white/[0.04] hover:text-white'
+                className={`group flex items-center gap-3 rounded-[6px] px-3 py-2 text-xs font-semibold transition-all ${active
+                  ? 'bg-white/[0.08] text-white shadow-[0_1px_2px_rgba(0,0,0,0.18)] border border-white/10'
+                  : 'text-mid hover:bg-white/[0.04] hover:text-white border border-transparent'
                   } ${isCollapsed ? 'justify-center px-0' : ''}`}
                 title={item.label}
               >
@@ -238,7 +238,7 @@ export function Sidebar({ collapsed: controlledCollapsed, onToggleCollapse }: Si
 
         {/* User */}
         <div className="border-t border-white/5 p-3">
-          <div className={`flex rounded-[16px] bg-white/[0.03] border border-white/5 ${isCollapsed ? 'flex-col items-center gap-2 p-2' : 'items-center gap-3 p-3'}`}>
+          <div className={`flex rounded-[8px] bg-white/[0.03] border border-white/[0.07] ${isCollapsed ? 'flex-col items-center gap-2 p-2' : 'items-center gap-3 p-3'}`}>
             <Avatar src={user?.avatar} name={user?.name ?? 'User'} size="sm" />
             {!isCollapsed && (
               <div className="min-w-0 flex-1">
@@ -249,7 +249,7 @@ export function Sidebar({ collapsed: controlledCollapsed, onToggleCollapse }: Si
             <button
               type="button"
               onClick={logout}
-              className="rounded-full p-1.5 text-faint transition-colors hover:bg-red-500/10 hover:text-red-400 shrink-0"
+              className="rounded-[6px] p-1.5 text-faint transition-colors hover:bg-red-500/10 hover:text-red-400 shrink-0"
               title="Sign out"
               aria-label="Sign out"
             >
@@ -289,7 +289,7 @@ export function Sidebar({ collapsed: controlledCollapsed, onToggleCollapse }: Si
           <button
             type="button"
             onClick={() => setMobileOpen(true)}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-gray-200 hover:bg-white/10 transition-colors"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-[6px] border border-white/10 bg-white/5 text-gray-200 hover:bg-white/10 transition-colors"
             aria-label="Open navigation menu"
             aria-expanded={mobileOpen}
           >

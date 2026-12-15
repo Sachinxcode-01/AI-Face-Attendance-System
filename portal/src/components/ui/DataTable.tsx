@@ -82,7 +82,7 @@ export function DataTable<T>({
               setPage(1);
             }}
             placeholder={searchPlaceholder}
-            className="w-full rounded-xl border border-[var(--hairline)] bg-surface px-3.5 py-2 text-base sm:text-xs text-hi placeholder:text-faint transition-colors focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/30"
+            className="w-full rounded-[6px] border border-[var(--hairline)] bg-surface px-3.5 py-2 text-base sm:text-xs text-hi placeholder:text-faint shadow-[0_1px_2px_rgba(0,0,0,0.18)] transition-colors focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/30"
           />
         </div>
       )}

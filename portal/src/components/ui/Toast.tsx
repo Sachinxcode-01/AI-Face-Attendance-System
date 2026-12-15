@@ -22,7 +22,7 @@ export function ToastContainer({ toasts, dismiss }: { toasts: ToastItem[]; dismi
       {toasts.map((t) => (
         <div
           key={t.id}
-          className={`pointer-events-auto flex items-start gap-3 rounded-[18px] border bg-[#101016]/95 p-4 shadow-2xl shadow-black/70 backdrop-blur-xl ${borders[t.variant]}`}
+          className={`pointer-events-auto flex items-start gap-3 rounded-[8px] border bg-[#101016]/95 p-4 shadow-2xl shadow-black/70 backdrop-blur-xl ${borders[t.variant]}`}
         >
           <div className="mt-0.5 shrink-0">{icons[t.variant]}</div>
           <div className="min-w-0 flex-1">

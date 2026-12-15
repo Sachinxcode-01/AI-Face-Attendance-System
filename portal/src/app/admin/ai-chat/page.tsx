@@ -74,7 +74,7 @@ export default function AdminNexaAiPage() {
     <DashboardLayout>
       <PageHeader
         kicker="Institutional Copilot"
-        title="Nexa AI — Admin Operations Assistant"
+        title="Nexa AI â€” Admin Operations Assistant"
         subtitle="Institution-scoped operational intelligence. Nexa never executes arbitrary SQL/NoSQL, accesses embeddings, or mutates records without Admin confirmation."
       />
 
@@ -82,7 +82,7 @@ export default function AdminNexaAiPage() {
                 <Card className="lg:col-span-8">
                   <div className="space-y-3 max-h-[420px] overflow-y-auto mb-4 pr-1 text-xs">
                     {messages.map((m, i) => (
-                      <div key={i} className={`rounded-2xl p-3.5 break-words ${m.role === 'user' ? 'bg-indigo-600/20 border border-indigo-500/30 ml-4 sm:ml-12 text-white' : 'bg-white/[0.03] border border-white/10 mr-4 sm:mr-12 text-gray-200'}`}>
+                      <div key={i} className={`rounded-[8px] p-3.5 break-words ${m.role === 'user' ? 'bg-indigo-600/20 border border-indigo-500/30 ml-4 sm:ml-12 text-white' : 'bg-white/[0.03] border border-white/10 mr-4 sm:mr-12 text-gray-200'}`}>
                         <p className="font-mono text-[10px] uppercase text-faint mb-1 flex items-center gap-1">
                           {m.role === 'assistant' && <Bot className="h-3 w-3 text-accent" />} {m.role}
                         </p>
@@ -96,7 +96,7 @@ export default function AdminNexaAiPage() {
                       onChange={(e) => setInput(e.target.value)}
                       disabled={!nexaCfg.enabled}
                       placeholder={nexaCfg.enabled ? 'Ask Nexa about institutional attendance, pending disputes, or alerts...' : 'Nexa AI is currently disabled by institution policy.'}
-                      className="w-full min-w-0 flex-1 rounded-full border border-white/10 bg-[#08080c] px-4 py-2.5 text-base sm:text-xs text-white disabled:opacity-50"
+                      className="w-full min-w-0 flex-1 rounded-[6px] border border-white/10 bg-[#08080c] px-4 py-2.5 text-base sm:text-xs text-white disabled:opacity-50"
                     />
                     <Button type="submit" loading={sending} disabled={!nexaCfg.enabled} className="shrink-0"><Send className="h-4 w-4" /> Send</Button>
                   </form>
@@ -106,7 +106,7 @@ export default function AdminNexaAiPage() {
                   <h3 className="font-display text-sm font-bold text-white flex items-center gap-2">
                     <Sliders className="h-4 w-4 text-accent" /> Nexa Governance Controls
                   </h3>
-                  <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3 text-xs flex justify-between">
+                  <div className="rounded-[6px] border border-white/10 bg-white/[0.02] p-3 text-xs flex justify-between">
                     <span className="text-faint">Institutional Queries</span>
                     <span className="font-mono font-bold text-white">{usageQueries}</span>
                   </div>
@@ -122,7 +122,7 @@ export default function AdminNexaAiPage() {
                     </label>
                     <div>
                       <label className="block text-faint mb-1">Daily Query Budget / User</label>
-                      <input type="number" min={1} max={1000} value={nexaCfg.max_daily_queries_per_user ?? 50} onChange={(e) => { nexaDirtyRef.current = true; setNexaCfg({ ...nexaCfg, max_daily_queries_per_user: Number(e.target.value) }); }} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+                      <input type="number" min={1} max={1000} value={nexaCfg.max_daily_queries_per_user ?? 50} onChange={(e) => { nexaDirtyRef.current = true; setNexaCfg({ ...nexaCfg, max_daily_queries_per_user: Number(e.target.value) }); }} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
                     </div>
                 <Button type="submit" className="w-full">Save Nexa Policy</Button>
               </form>
@@ -131,7 +131,7 @@ export default function AdminNexaAiPage() {
                 <div className="pt-3 border-t border-white/10 space-y-2 text-xs">
                   <p className="font-semibold text-white">Pending Draft Confirmations</p>
                   {pendingConfirmations.map((c) => (
-                    <div key={c.id} className="flex items-center justify-between rounded-lg border border-white/5 bg-white/[0.02] p-2">
+                    <div key={c.id} className="flex items-center justify-between rounded-[6px] border border-white/5 bg-white/[0.02] p-2">
                       <span className="truncate">{c.action_type || 'Draft Action'}</span>
                       <Badge tone="warning">Pending</Badge>
                     </div>

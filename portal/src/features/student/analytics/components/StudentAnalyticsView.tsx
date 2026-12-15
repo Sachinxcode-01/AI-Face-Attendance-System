@@ -107,7 +107,7 @@ export function StudentAnalyticsView() {
                   onClick={() => openNexaWithPrompt(`Analyze my overall attendance (${overallPct}%) and explain how to stay above ${target}%.`)}
                   className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-accent hover:text-accent2"
                 >
-                  <Bot className="h-3.5 w-3.5" /> Ask Nexa to explain →
+                  <Bot className="h-3.5 w-3.5" /> Ask Nexa to explain â†’
                 </button>
               </Card>
 
@@ -127,7 +127,7 @@ export function StudentAnalyticsView() {
                             <span className="font-mono text-[10.5px] font-semibold text-mid whitespace-nowrap">{att}/{tot}</span>
                             <div className="flex w-full flex-1 items-end">
                               <div
-                                className="w-full rounded-t-lg bg-gradient-to-t from-accent to-accent2 transition-all duration-500"
+                                className="w-full rounded-t-[4px] bg-gradient-to-t from-accent to-accent2 transition-all duration-500"
                                 style={{ height: `${barPct}%`, opacity: tot > 0 ? 1 : 0.25 }}
                               />
                             </div>
@@ -151,19 +151,19 @@ export function StudentAnalyticsView() {
                   <div style={{ width: `${(missedCnt / distTotal) * 100}%` }} className="bg-red-500 transition-all duration-500" title="Absent" />
                 </div>
                 <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 text-xs">
-                  <div className="rounded-xl border border-white/5 bg-white/[0.02] p-3">
+                  <div className="rounded-[6px] border border-white/5 bg-white/[0.02] p-3">
                     <p className="font-mono text-[10px] text-faint">Present</p>
                     <p className="mt-1 font-display text-lg font-bold text-emerald-400">{presentCnt}</p>
                   </div>
-                  <div className="rounded-xl border border-white/5 bg-white/[0.02] p-3">
+                  <div className="rounded-[6px] border border-white/5 bg-white/[0.02] p-3">
                     <p className="font-mono text-[10px] text-faint">Late</p>
                     <p className="mt-1 font-display text-lg font-bold text-amber-400">{lateCnt}</p>
                   </div>
-                  <div className="rounded-xl border border-white/5 bg-white/[0.02] p-3">
+                  <div className="rounded-[6px] border border-white/5 bg-white/[0.02] p-3">
                     <p className="font-mono text-[10px] text-faint">Excused</p>
                     <p className="mt-1 font-display text-lg font-bold text-accent2">{excusedCnt}</p>
                   </div>
-                  <div className="rounded-xl border border-white/5 bg-white/[0.02] p-3">
+                  <div className="rounded-[6px] border border-white/5 bg-white/[0.02] p-3">
                     <p className="font-mono text-[10px] text-faint">Missed</p>
                     <p className="mt-1 font-display text-lg font-bold text-red-400">{missedCnt}</p>
                   </div>
@@ -180,16 +180,16 @@ export function StudentAnalyticsView() {
                   subtitle="Rule-based early warning & recovery plan"
                 />
                 <div className="space-y-3 text-xs">
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/5 bg-white/[0.02] p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-white/5 bg-white/[0.02] p-3">
                     <span className="text-mid">Risk Classification</span>
                     <Badge tone={riskTone}>{risk?.riskLevel || 'Safe'}</Badge>
                   </div>
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/5 bg-white/[0.02] p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-white/5 bg-white/[0.02] p-3">
                     <span className="text-mid">Trend &amp; Consecutive Absences</span>
-                    <span className="font-mono text-hi">{risk?.trendDirection || 'stable'} · {risk?.consecutiveAbsences ?? 0} consecutive</span>
+                    <span className="font-mono text-hi">{risk?.trendDirection || 'stable'} Â· {risk?.consecutiveAbsences ?? 0} consecutive</span>
                   </div>
                   {risk?.reasons?.map((r: string, i: number) => (
-                    <p key={i} className="text-mid">• {r}</p>
+                    <p key={i} className="text-mid">â€¢ {r}</p>
                   ))}
                   {risk?.recommendations?.map((rec: string, i: number) => (
                     <p key={i} className="font-mono text-[11px] text-accent flex items-center gap-1.5">
@@ -209,7 +209,7 @@ export function StudentAnalyticsView() {
                     <select
                       value={subjectFilter}
                       onChange={(e) => setSubjectFilter(e.target.value)}
-                      className="rounded-lg border border-white/10 bg-surface px-2.5 py-1 text-[11px] text-hi"
+                      className="rounded-[6px] border border-white/10 bg-surface px-2.5 py-1 text-[11px] text-hi"
                       aria-label="Filter subject analytics"
                     >
                       <option value="all">All Subjects</option>
@@ -255,10 +255,10 @@ export function StudentAnalyticsView() {
                         const tot = m.total ?? 0;
                         return (
                           <div key={m.month || m.label || i} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5 min-w-[34px]">
-                            <span className="font-mono text-[10px] text-mid">{tot > 0 ? `${pct}%` : '—'}</span>
+                            <span className="font-mono text-[10px] text-mid">{tot > 0 ? `${pct}%` : 'â€”'}</span>
                             <div className="flex w-full flex-1 items-end">
                               <div
-                                className="w-full rounded-t-lg bg-gradient-to-t from-accent/70 to-accent transition-all duration-500"
+                                className="w-full rounded-t-[4px] bg-gradient-to-t from-accent/70 to-accent transition-all duration-500"
                                 style={{ height: `${tot > 0 ? Math.max(8, pct) : 4}%`, opacity: tot > 0 ? 1 : 0.2 }}
                               />
                             </div>

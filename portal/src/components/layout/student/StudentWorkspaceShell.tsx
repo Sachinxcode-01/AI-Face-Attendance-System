@@ -63,7 +63,7 @@ export function StudentWorkspaceShell({ children }: { children: React.ReactNode 
   const showOnboardingBanner = Boolean(user && !user.email_verified && pathname !== '/student/onboarding');
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[#050507] text-[#B6B6C2]">
+    <div className="theme-vercel min-h-screen overflow-x-hidden bg-[#050507] text-[#B6B6C2]">
       <StudentSidebar
         collapsed={collapsed}
         onToggleCollapse={toggleCollapse}

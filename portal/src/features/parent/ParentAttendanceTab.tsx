@@ -105,47 +105,47 @@ export function ParentAttendanceTab({ wardEmail, wardName, summary, onRefresh }:
   return (
     <div className="space-y-6">
       {/* Deterministic Forecasting & Risk Intelligence */}
-      <div className="rounded-[22px] card-surface p-6">
+      <div className="rounded-[8px] card-surface p-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
           <h3 className="font-display text-base font-bold text-hi flex items-center gap-2">
             <AlertTriangle className="h-5 w-5 text-amber" />
             <span>Attendance Forecasting & Risk Intelligence — {wardName}</span>
           </h3>
-          <span className="text-xs font-semibold px-3 py-1 rounded-full bg-white/5 border border-white/10 text-hi">
+          <span className="text-xs font-semibold px-3 py-1 rounded-[6px] bg-white/5 border border-white/10 text-hi">
             Risk Level: {risk.level || summary?.standing || 'Unknown'}
           </span>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-4">
-          <div className="rounded-[16px] bg-white/[0.02] border border-white/5 p-3">
+          <div className="rounded-[8px] bg-white/[0.02] border border-white/5 p-3">
             <p className="text-[11px] text-mid">Overall Rate</p>
             <p className="text-lg font-bold text-hi">
               {summary?.overall_attendance !== null && summary?.overall_attendance !== undefined ? `${summary.overall_attendance}%` : '—'}
             </p>
           </div>
-          <div className="rounded-[16px] bg-white/[0.02] border border-white/5 p-3">
+          <div className="rounded-[8px] bg-white/[0.02] border border-white/5 p-3">
             <p className="text-[11px] text-mid">Attended / Conducted</p>
             <p className="text-lg font-bold text-hi">{summary?.total_present ?? 0} / {summary?.total_conducted ?? 0}</p>
           </div>
-          <div className="rounded-[16px] bg-white/[0.02] border border-white/5 p-3">
+          <div className="rounded-[8px] bg-white/[0.02] border border-white/5 p-3">
             <p className="text-[11px] text-mid">Classes Needed for Target</p>
             <p className="text-lg font-bold text-amber">{forecast.classes_needed ?? 0}</p>
           </div>
-          <div className="rounded-[16px] bg-white/[0.02] border border-white/5 p-3">
+          <div className="rounded-[8px] bg-white/[0.02] border border-white/5 p-3">
             <p className="text-[11px] text-mid">Permissible Absences</p>
             <p className="text-lg font-bold text-spotify">{forecast.allowable_absences ?? 0}</p>
           </div>
         </div>
 
         {forecast.status_note && (
-          <p className="text-xs text-mid bg-white/[0.02] border border-white/5 rounded-xl px-4 py-2.5">
+          <p className="text-xs text-mid bg-white/[0.02] border border-white/5 rounded-[6px] px-4 py-2.5">
             {forecast.status_note} (Forecasts are mathematical projections based on current policy, not guaranteed outcomes.)
           </p>
         )}
       </div>
 
       {/* Filtered Attendance History */}
-      <div className="rounded-[22px] card-surface p-6">
+      <div className="rounded-[8px] card-surface p-6">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-4">
           <h3 className="font-display text-base font-bold text-hi flex items-center gap-2">
             <Calendar className="h-5 w-5 text-accent" />
@@ -160,13 +160,13 @@ export function ParentAttendanceTab({ wardEmail, wardName, summary, onRefresh }:
                 value={search}
                 onChange={(e) => { setSearch(e.target.value); setPage(1); }}
                 placeholder="Search subject or code"
-                className="w-full sm:w-auto rounded-xl bg-white/[0.04] border border-white/10 pl-8 pr-3 py-1.5 text-base sm:text-xs text-hi placeholder-faint focus:outline-none focus:border-accent"
+                className="w-full sm:w-auto rounded-[6px] bg-bg1 border border-[var(--hairline)] pl-8 pr-3 py-1.5 text-base sm:text-xs text-hi placeholder-faint focus:outline-none focus:border-accent"
               />
             </div>
             <select
               value={subjectFilter}
               onChange={(e) => { setSubjectFilter(e.target.value); setPage(1); }}
-              className="rounded-xl bg-[#0B0B10] border border-white/10 px-3 py-1.5 text-base sm:text-xs text-hi focus:outline-none focus:border-accent"
+              className="rounded-[6px] bg-bg1 border border-[var(--hairline)] px-3 py-1.5 text-base sm:text-xs text-hi focus:outline-none focus:border-accent"
             >
               <option value="">All Subjects</option>
               {subjects.map((s: any) => (
@@ -176,7 +176,7 @@ export function ParentAttendanceTab({ wardEmail, wardName, summary, onRefresh }:
             <select
               value={statusFilter}
               onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
-              className="rounded-xl bg-[#0B0B10] border border-white/10 px-3 py-1.5 text-base sm:text-xs text-hi focus:outline-none focus:border-accent"
+              className="rounded-[6px] bg-bg1 border border-[var(--hairline)] px-3 py-1.5 text-base sm:text-xs text-hi focus:outline-none focus:border-accent"
             >
               <option value="">All Statuses</option>
               <option value="Present">Present</option>
@@ -190,32 +190,32 @@ export function ParentAttendanceTab({ wardEmail, wardName, summary, onRefresh }:
               type="date"
               value={fromDate}
               onChange={(e) => { setFromDate(e.target.value); setPage(1); }}
-              className="rounded-xl bg-white/[0.04] border border-white/10 px-2.5 py-1.5 text-xs text-hi"
+              className="rounded-[6px] bg-bg1 border border-[var(--hairline)] px-2.5 py-1.5 text-xs text-hi"
               aria-label="From date"
             />
             <input
               type="date"
               value={toDate}
               onChange={(e) => { setToDate(e.target.value); setPage(1); }}
-              className="rounded-xl bg-white/[0.04] border border-white/10 px-2.5 py-1.5 text-xs text-hi"
+              className="rounded-[6px] bg-bg1 border border-[var(--hairline)] px-2.5 py-1.5 text-xs text-hi"
               aria-label="To date"
             />
           </div>
         </div>
 
         {disputeMsg && (
-          <div className="mb-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
+          <div className="mb-4 rounded-[6px] border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
             {disputeMsg}
           </div>
         )}
         {disputeErr && (
-          <div className="mb-4 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">
+          <div className="mb-4 rounded-[6px] border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">
             {disputeErr}
           </div>
         )}
 
         {disputeSession && (
-          <form onSubmit={handleDisputeSubmit} className="mb-5 rounded-[16px] border border-amber/30 bg-amber/5 p-4 space-y-3">
+          <form onSubmit={handleDisputeSubmit} className="mb-5 rounded-[8px] border border-amber/30 bg-amber/5 p-4 space-y-3">
             <div className="flex items-center justify-between">
               <p className="text-xs font-bold text-hi">
                 Request Correction: {disputeSession.subject} ({disputeSession.date})
@@ -228,7 +228,7 @@ export function ParentAttendanceTab({ wardEmail, wardName, summary, onRefresh }:
               <select
                 value={disputeCategory}
                 onChange={(e) => setDisputeCategory(e.target.value)}
-                className="rounded-xl bg-[#0B0B10] border border-white/10 px-3 py-2 text-xs text-hi"
+                className="rounded-[6px] bg-bg1 border border-[var(--hairline)] px-3 py-2 text-xs text-hi"
               >
                 <option value="incorrect_absence">Incorrect Absence</option>
                 <option value="incorrect_late_marking">Incorrect Late Marking</option>
@@ -244,7 +244,7 @@ export function ParentAttendanceTab({ wardEmail, wardName, summary, onRefresh }:
                 value={disputeReason}
                 onChange={(e) => setDisputeReason(e.target.value)}
                 placeholder="Explain why this attendance record should be reviewed..."
-                className="rounded-xl bg-white/[0.04] border border-white/10 px-3 py-2 text-xs text-hi placeholder-faint"
+                className="rounded-[6px] bg-bg1 border border-[var(--hairline)] px-3 py-2 text-xs text-hi placeholder-faint"
               />
             </div>
             <button type="submit" className="btn-pill-accent px-4 py-1.5 text-xs font-semibold">
@@ -260,7 +260,7 @@ export function ParentAttendanceTab({ wardEmail, wardName, summary, onRefresh }:
             <p className="text-xs text-faint py-4">No attendance records match your filters.</p>
           ) : (
             records.map((rec: any) => (
-              <div key={rec.id || `${rec.session_id}-${rec.date}`} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-[16px] bg-white/[0.02] border border-white/5 p-3.5">
+              <div key={rec.id || `${rec.session_id}-${rec.date}`} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-[8px] bg-white/[0.02] border border-white/5 p-3.5">
                 <div>
                   <p className="text-xs font-bold text-hi">
                     {rec.subject || 'Class Session'} {rec.subject_code ? `(${rec.subject_code})` : ''}
@@ -271,7 +271,7 @@ export function ParentAttendanceTab({ wardEmail, wardName, summary, onRefresh }:
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${rec.status === 'Present' ? 'bg-spotify/15 text-spotify' :
+                  <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-[6px] ${rec.status === 'Present' ? 'bg-spotify/15 text-spotify' :
                       rec.status === 'Absent' ? 'bg-red-500/15 text-red-300' :
                         'bg-amber/15 text-amber'
                     }`}>
@@ -299,7 +299,7 @@ export function ParentAttendanceTab({ wardEmail, wardName, summary, onRefresh }:
               type="button"
               disabled={page <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="rounded-lg border border-white/10 p-1.5 disabled:opacity-40"
+              className="rounded-[6px] border border-white/10 p-1.5 disabled:opacity-40"
               aria-label="Previous page"
             >
               <ChevronLeft className="h-3.5 w-3.5" />
@@ -308,7 +308,7 @@ export function ParentAttendanceTab({ wardEmail, wardName, summary, onRefresh }:
               type="button"
               disabled={page >= totalPages}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="rounded-lg border border-white/10 p-1.5 disabled:opacity-40"
+              className="rounded-[6px] border border-white/10 p-1.5 disabled:opacity-40"
               aria-label="Next page"
             >
               <ChevronRight className="h-3.5 w-3.5" />
@@ -319,20 +319,20 @@ export function ParentAttendanceTab({ wardEmail, wardName, summary, onRefresh }:
 
       {/* Correction Request History */}
       {disputes.length > 0 && (
-        <div className="rounded-[22px] card-surface p-6">
+        <div className="rounded-[8px] card-surface p-6">
           <h3 className="font-display text-base font-bold text-hi mb-3 flex items-center gap-2">
             <ShieldAlert className="h-5 w-5 text-amber" />
             <span>Attendance Correction Requests</span>
           </h3>
           <div className="space-y-2.5">
             {disputes.map((d: any) => (
-              <div key={d.id} className="flex items-center justify-between rounded-[16px] bg-white/[0.02] border border-white/5 p-3">
+              <div key={d.id} className="flex items-center justify-between rounded-[8px] bg-white/[0.02] border border-white/5 p-3">
                 <div>
                   <p className="text-xs font-bold text-hi">{d.subject || d.session_id}</p>
                   <p className="text-[11px] text-mid">{d.reason}</p>
                   {d.remarks && <p className="text-[11px] text-faint mt-0.5">Reviewer: {d.remarks}</p>}
                 </div>
-                <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-hi">
+                <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-[6px] bg-white/5 border border-white/10 text-hi">
                   {d.status}
                 </span>
               </div>

@@ -257,20 +257,20 @@ export default function TeacherProfilePage() {
               subtitle="Managed by institution administrators (read-only)"
             />
             <div className="space-y-2.5 text-xs">
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/5 bg-white/[0.02] px-3 py-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-white/5 bg-white/[0.02] px-3 py-2">
                   <span className="text-faint shrink-0">Institution</span>
                   <span className="font-medium text-hi text-right break-words">{readOnlyMeta.college || dash?.academic_info?.college_name || 'Assigned Institution'}</span>
                 </div>
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/5 bg-white/[0.02] px-3 py-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-white/5 bg-white/[0.02] px-3 py-2">
                     <span className="text-faint shrink-0">Department</span>
-                    <span className="font-medium text-hi text-right">{readOnlyMeta.department || '—'}</span>
+                    <span className="font-medium text-hi text-right">{readOnlyMeta.department || 'â€”'}</span>
                   </div>
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/5 bg-white/[0.02] px-3 py-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-white/5 bg-white/[0.02] px-3 py-2">
                       <span className="text-faint shrink-0">Employee ID</span>
-                      <span className="font-mono text-hi text-right">{readOnlyMeta.employee_id || '—'}</span>
+                      <span className="font-mono text-hi text-right">{readOnlyMeta.employee_id || 'â€”'}</span>
                     </div>
                     {dash?.assigned_subjects && dash.assigned_subjects.length > 0 && (
-                      <div className="rounded-xl border border-white/5 bg-white/[0.02] p-3">
+                      <div className="rounded-[6px] border border-white/5 bg-white/[0.02] p-3">
                         <p className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-faint">
                           <BookOpen className="h-3.5 w-3.5 text-accent" /> Assigned Subjects
                         </p>
@@ -296,7 +296,7 @@ export default function TeacherProfilePage() {
                         required
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
-                        className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2.5 text-base sm:text-xs text-hi"
+                        className="w-full rounded-[6px] border border-white/15 bg-black/40 px-3 py-2.5 text-base sm:text-xs text-hi"
                       />
                     </div>
                     <div>
@@ -304,7 +304,7 @@ export default function TeacherProfilePage() {
                       <input
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
-                        className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2.5 text-base sm:text-xs text-hi"
+                        className="w-full rounded-[6px] border border-white/15 bg-black/40 px-3 py-2.5 text-base sm:text-xs text-hi"
                       />
                     </div>
                     <div>
@@ -313,7 +313,7 @@ export default function TeacherProfilePage() {
                         value={designation}
                         onChange={(e) => setDesignation(e.target.value)}
                         placeholder="Associate Professor"
-                        className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2.5 text-base sm:text-xs text-hi"
+                        className="w-full rounded-[6px] border border-white/15 bg-black/40 px-3 py-2.5 text-base sm:text-xs text-hi"
                       />
                     </div>
                     <div>
@@ -322,7 +322,7 @@ export default function TeacherProfilePage() {
                         value={specialization}
                         onChange={(e) => setSpecialization(e.target.value)}
                         placeholder="Distributed Systems"
-                        className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2.5 text-base sm:text-xs text-hi"
+                        className="w-full rounded-[6px] border border-white/15 bg-black/40 px-3 py-2.5 text-base sm:text-xs text-hi"
                       />
                     </div>
                     <div>
@@ -331,7 +331,7 @@ export default function TeacherProfilePage() {
                         value={qualification}
                         onChange={(e) => setQualification(e.target.value)}
                         placeholder="Ph.D., M.Tech"
-                        className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2.5 text-base sm:text-xs text-hi"
+                        className="w-full rounded-[6px] border border-white/15 bg-black/40 px-3 py-2.5 text-base sm:text-xs text-hi"
                       />
                     </div>
                     <div>
@@ -339,7 +339,7 @@ export default function TeacherProfilePage() {
                       <input
                         value={experience}
                         onChange={(e) => setExperience(e.target.value)}
-                        className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2.5 text-base sm:text-xs text-hi"
+                        className="w-full rounded-[6px] border border-white/15 bg-black/40 px-3 py-2.5 text-base sm:text-xs text-hi"
                       />
                     </div>
                     <div className="sm:col-span-2">
@@ -347,7 +347,7 @@ export default function TeacherProfilePage() {
                       <input
                         value={address}
                         onChange={(e) => setAddress(e.target.value)}
-                        className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2.5 text-base sm:text-xs text-hi"
+                        className="w-full rounded-[6px] border border-white/15 bg-black/40 px-3 py-2.5 text-base sm:text-xs text-hi"
                       />
                     </div>
                     <div className="flex justify-end sm:col-span-2">
@@ -367,7 +367,7 @@ export default function TeacherProfilePage() {
                           required
                           value={currentPassword}
                           onChange={(e) => setCurrentPassword(e.target.value)}
-                          className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-base sm:text-xs text-hi"
+                          className="w-full rounded-[6px] border border-white/15 bg-black/40 px-3 py-2 text-base sm:text-xs text-hi"
                         />
                       </div>
                       <div>
@@ -378,7 +378,7 @@ export default function TeacherProfilePage() {
                           minLength={8}
                           value={newPassword}
                           onChange={(e) => setNewPassword(e.target.value)}
-                          className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-base sm:text-xs text-hi"
+                          className="w-full rounded-[6px] border border-white/15 bg-black/40 px-3 py-2 text-base sm:text-xs text-hi"
                         />
                       </div>
                       <div className="flex justify-end pt-1">
@@ -396,7 +396,7 @@ export default function TeacherProfilePage() {
                         { key: 'push', label: 'Mobile push alerts' },
                         { key: 'shortage_alerts', label: 'Weekly shortage radar alerts' },
                       ].map((item) => (
-                        <label key={item.key} className="flex items-center justify-between rounded-xl border border-white/5 bg-white/[0.02] px-3 py-2 text-mid">
+                        <label key={item.key} className="flex items-center justify-between rounded-[6px] border border-white/5 bg-white/[0.02] px-3 py-2 text-mid">
                           <span>{item.label}</span>
                           <input
                             type="checkbox"
@@ -432,17 +432,17 @@ export default function TeacherProfilePage() {
                   ) : (
                     <div className="space-y-2">
                       {devices.map((d) => (
-                            <div key={d.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2.5 text-xs">
+                            <div key={d.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-white/10 bg-white/[0.02] px-3 py-2.5 text-xs">
                               <div className="min-w-0">
                                 <p className="font-medium text-hi">{d.device_name || 'Web / Mobile Client'}</p>
                                 <p className="text-[11px] text-faint">
-                                  IP: {d.ip_address || 'Unknown'} {d.last_active ? `• Active ${new Date(d.last_active).toLocaleString()}` : ''}
+                                  IP: {d.ip_address || 'Unknown'} {d.last_active ? `â€¢ Active ${new Date(d.last_active).toLocaleString()}` : ''}
                                 </p>
                               </div>
                               {!d.current ? (
                                 <button
                                   onClick={() => handleRevokeDevice(d.id)}
-                                  className="rounded-full p-1.5 text-faint hover:bg-red-500/10 hover:text-red-400"
+                                  className="rounded-[6px] p-1.5 text-faint hover:bg-red-500/10 hover:text-red-400"
                                   title="Disconnect session"
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />

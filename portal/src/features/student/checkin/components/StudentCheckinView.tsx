@@ -384,28 +384,28 @@ export function StudentCheckinView() {
                   <select
                     value={currentSession?.session_id || ''}
                     onChange={(e) => setSelectedSessionId(e.target.value)}
-                    className="mt-1.5 w-full rounded-xl border border-white/10 bg-surface px-3 py-2 text-xs font-semibold text-hi focus:border-accent focus:outline-none"
+                    className="mt-1.5 w-full rounded-[6px] border border-white/10 bg-surface px-3 py-2 text-xs font-semibold text-hi focus:border-accent focus:outline-none"
                     aria-label="Select active attendance session"
                   >
                     {sessionsList.map((s) => (
                       <option key={s.session_id} value={s.session_id}>
-                        {s.subject} {s.room ? `· ${s.room}` : ''} {s.section ? `(Sec ${s.section})` : ''}
+                        {s.subject} {s.room ? `Â· ${s.room}` : ''} {s.section ? `(Sec ${s.section})` : ''}
                       </option>
                     ))}
                   </select>
                 ) : (
                   <p className="mt-1 text-sm font-semibold text-hi truncate">
                     {sessionLoading && !currentSession
-                      ? 'Checking active classroom sessions…'
+                      ? 'Checking active classroom sessionsâ€¦'
                       : currentSession
-                        ? `${currentSession.subject}${currentSession.room ? ` · ${currentSession.room}` : ''}`
+                        ? `${currentSession.subject}${currentSession.room ? ` Â· ${currentSession.room}` : ''}`
                         : 'No active eligible attendance session'}
                   </p>
                 )}
                 {currentSession && (
                   <p className="mt-1 font-mono text-[11px] text-mid">
                     Instructor: {currentSession.teacher_id || 'Faculty'}
-                    {currentSession.geofence_enabled ? ' · Geofence Enabled' : ''}
+                    {currentSession.geofence_enabled ? ' Â· Geofence Enabled' : ''}
                   </p>
                 )}
               </div>
@@ -427,7 +427,7 @@ export function StudentCheckinView() {
             <div className="min-w-0">
               <p className="font-mono text-[10.5px] uppercase tracking-wider text-faint">Biometric Status</p>
               <p className="mt-1 text-sm font-semibold text-hi truncate">
-                {bioStatus === null ? 'Checking…' : bioStatus.enrolled ? 'Template Enrolled' : 'Not Enrolled'}
+                {bioStatus === null ? 'Checkingâ€¦' : bioStatus.enrolled ? 'Template Enrolled' : 'Not Enrolled'}
               </p>
               <p className="mt-0.5 font-mono text-[10.5px] text-faint">
                 {bioStatus?.enrolled ? '512-D encrypted match ready' : 'QR check-in available'}
@@ -446,7 +446,7 @@ export function StudentCheckinView() {
               title={mode === 'qr' ? 'Dynamic QR Scanner' : 'Biometric Face Check-In'}
               subtitle={mode === 'qr' ? 'Scan projector QR code or enter the rotating token' : 'Align your face in even lighting for server verification'}
               right={
-                <div className="flex gap-1.5 rounded-full bg-white/[0.03] p-1 border border-white/[0.08]">
+                <div className="flex gap-1.5 rounded-[8px] bg-white/[0.03] p-1 border border-white/[0.08]">
                   <button
                     type="button"
                     onClick={() => { setMode('qr'); setResult(null); }}
@@ -467,7 +467,7 @@ export function StudentCheckinView() {
 
             {mode === 'face' || qrCameraActive ? (
               <div className="space-y-3">
-                <div className="relative mx-auto aspect-[4/3] w-full max-w-sm overflow-hidden rounded-[20px] border border-white/[0.1] bg-black">
+                <div className="relative mx-auto aspect-[4/3] w-full max-w-sm overflow-hidden rounded-[8px] border border-white/[0.1] bg-black">
                   {cameraStatus === 'ready' || cameraStatus === 'initializing' ? (
                     <video ref={videoRef} autoPlay playsInline muted className="h-full w-full object-cover" />
                   ) : (
@@ -488,14 +488,14 @@ export function StudentCheckinView() {
                     <div className="h-36 w-36 rounded-[24px] border-2 border-accent/70 bg-accent/5" />
                   </div>
                   <div className="pointer-events-none absolute inset-x-0 h-0.5 bg-gradient-to-r from-transparent via-accent to-transparent animate-scan" />
-                  <div className="absolute bottom-3 left-3 rounded-full border border-white/10 bg-[#050507]/90 px-3 py-1 font-mono text-[10px] text-emerald-400">
-                    {mode === 'qr' ? 'QR Scanner Active' : cameraStatus === 'ready' ? 'Camera Ready · Frontal View' : 'Initializing…'}
+                  <div className="absolute bottom-3 left-3 rounded-[6px] border border-white/10 bg-[#050507]/90 px-3 py-1 font-mono text-[10px] text-emerald-400">
+                    {mode === 'qr' ? 'QR Scanner Active' : cameraStatus === 'ready' ? 'Camera Ready Â· Frontal View' : 'Initializingâ€¦'}
                   </div>
                 </div>
 
                 <div className="mx-auto flex max-w-sm flex-wrap items-center gap-2">
                   {cameras.length > 1 && (
-                    <div className="flex flex-1 items-center gap-1.5 rounded-xl border border-white/10 bg-surface px-2.5 py-1.5">
+                    <div className="flex flex-1 items-center gap-1.5 rounded-[6px] border border-white/10 bg-surface px-2.5 py-1.5">
                       <Camera className="h-3.5 w-3.5 text-accent shrink-0" />
                       <select
                         value={selectedDeviceId}
@@ -525,15 +525,15 @@ export function StudentCheckinView() {
                 </div>
               </div>
             ) : (
-              <div className="mx-auto flex aspect-[4/3] w-full max-w-sm flex-col items-center justify-center rounded-[20px] border border-white/[0.1] bg-white/[0.02] p-6 text-center">
-                <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-accent/15 text-accent border border-accent/30">
+              <div className="mx-auto flex aspect-[4/3] w-full max-w-sm flex-col items-center justify-center rounded-[8px] border border-white/[0.1] bg-white/[0.02] p-6 text-center">
+                <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-[8px] bg-accent/15 text-accent border border-accent/30">
                   <QrCode className="h-8 w-8" />
                 </div>
                 <p className="text-sm font-semibold text-hi">Ready to Scan Classroom QR</p>
                 <p className="mt-1 max-w-xs text-xs text-mid">
                   {barcodeSupported
                     ? 'Launch your camera scanner to capture the projector QR, or paste the token manually.'
-                    : 'Your browser does not support native BarcodeDetector — enter the rotating token manually on the right.'}
+                    : 'Your browser does not support native BarcodeDetector â€” enter the rotating token manually on the right.'}
                 </p>
                 {barcodeSupported && (
                   <Button type="button" onClick={() => setQrCameraActive(true)} className="mt-4 h-9 px-4 text-xs">
@@ -544,11 +544,11 @@ export function StudentCheckinView() {
             )}
 
             <Button onClick={runCheckIn} loading={scanning} disabled={!currentSession} className="mt-5 w-full py-3">
-              {scanning ? 'Validating with Server…' : mode === 'qr' ? 'Submit QR Verification' : 'Verify Face & Mark Attendance'}
+              {scanning ? 'Validating with Serverâ€¦' : mode === 'qr' ? 'Submit QR Verification' : 'Verify Face & Mark Attendance'}
             </Button>
 
             {mode === 'face' && bioStatus && !bioStatus.enrolled && (
-              <div className="mt-4 rounded-2xl border border-amber-500/25 bg-amber-500/5 p-3.5 text-xs">
+              <div className="mt-4 rounded-[8px] border border-amber-500/25 bg-amber-500/5 p-3.5 text-xs">
                 <p className="font-semibold text-amber-300 flex items-center gap-1.5">
                   <ShieldCheck className="h-4 w-4" /> Optional Biometric Enrollment
                 </p>
@@ -587,7 +587,7 @@ export function StudentCheckinView() {
                   onChange={(e) => setToken(e.target.value.trim())}
                   placeholder="Paste or scan QR token"
                   aria-label="QR attendance token"
-                  className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 font-mono text-center text-sm font-bold tracking-wider text-accent placeholder-faint focus:border-accent focus:outline-none"
+                  className="w-full rounded-[6px] border border-white/10 bg-white/[0.03] px-4 py-3 font-mono text-center text-sm font-bold tracking-wider text-accent placeholder-faint focus:border-accent focus:outline-none"
                 />
                 <p className="font-mono text-[10.5px] text-faint text-center">
                   Tokens are bound to session epoch, expiry, and student eligibility on the backend.
@@ -608,17 +608,17 @@ export function StudentCheckinView() {
                     <p className="text-xs text-mid">{result.text}</p>
                     {result.receiptId && (
                       <p className="font-mono text-[11px] text-accent break-all">
-                        Receipt: {result.receiptId} {result.method ? `· ${result.method}` : ''}
-                        {result.timestamp ? ` · ${new Date(result.timestamp).toLocaleTimeString()}` : ''}
+                        Receipt: {result.receiptId} {result.method ? `Â· ${result.method}` : ''}
+                        {result.timestamp ? ` Â· ${new Date(result.timestamp).toLocaleTimeString()}` : ''}
                       </p>
                     )}
                     {result.ok && (
                       <div className="pt-1 flex flex-wrap gap-2">
                         <Link href="/student/attendance" className="text-[11px] font-mono text-emerald-300 hover:underline">
-                          View in Attendance History →
+                          View in Attendance History â†’
                         </Link>
                         <Link href="/student" className="text-[11px] font-mono text-mid hover:text-hi">
-                          Return to Dashboard →
+                          Return to Dashboard â†’
                         </Link>
                       </div>
                     )}

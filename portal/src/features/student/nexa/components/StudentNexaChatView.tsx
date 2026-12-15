@@ -73,7 +73,7 @@ function SafeMarkdownText({ text }: { text: string }) {
     <div className="space-y-1">
       {lines.map((line, i) => {
         const trimmed = line.trim();
-        if (trimmed.startsWith('- ') || trimmed.startsWith('• ')) {
+        if (trimmed.startsWith('- ') || trimmed.startsWith('â€¢ ')) {
           return (
             <div key={i} className="flex items-start gap-2 pl-1">
               <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-accent" />
@@ -222,7 +222,7 @@ export function StudentNexaChatView() {
     setMessages((m) => [...m, userMsg, { id: assistantId, sender: 'nexa', text: '' }]);
     setInput('');
     setStreaming(true);
-    setStatusNote('Checking authorised academic tools…');
+    setStatusNote('Checking authorised academic toolsâ€¦');
 
     const controller = new AbortController();
     abortRef.current = controller;
@@ -235,7 +235,7 @@ export function StudentNexaChatView() {
         currentRoute: '/student/ai-chat',
         signal: controller.signal,
         onStatus: (st) => {
-          if (st?.stage === 'retrieving_context') setStatusNote('Retrieving verified student metrics…');
+          if (st?.stage === 'retrieving_context') setStatusNote('Retrieving verified student metricsâ€¦');
         },
         onDelta: (delta) => {
           accumulated += delta;
@@ -299,7 +299,7 @@ export function StudentNexaChatView() {
               <select
                 value={language}
                 onChange={(e) => setLanguage(e.target.value as 'en' | 'hi' | 'kn')}
-                className="rounded-full border border-white/10 bg-surface px-3 py-1.5 text-xs text-hi focus:border-accent focus:outline-none"
+                className="rounded-[6px] border border-white/10 bg-surface px-3 py-1.5 text-xs text-hi focus:border-accent focus:outline-none"
                 aria-label="Assistant language"
               >
                 <option value="en">English</option>
@@ -318,7 +318,7 @@ export function StudentNexaChatView() {
             {conversations.slice(0, 6).map((c: any) => (
               <div
                 key={c.id}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] ${
+                className={`inline-flex items-center gap-1.5 rounded-[6px] border px-3 py-1 text-[11px] ${
                   conversationId === c.id ? 'border-accent bg-accent/15 text-white' : 'border-white/10 bg-white/[0.03] text-mid'
                 }`}
               >
@@ -371,14 +371,14 @@ export function StudentNexaChatView() {
 
         <Card className="flex h-[calc(100dvh-13rem)] min-h-[460px] max-h-[720px] flex-col overflow-hidden p-0 sm:p-0">
           <div className="flex items-center gap-3 border-b border-white/[0.08] bg-surface/60 px-4 sm:px-5 py-3.5 sm:py-4">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-[#050507] shadow-lg shadow-accent/25">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-accent text-[#050507] shadow-[0_1px_2px_rgba(0,0,0,0.2)]">
               <Bot className="h-5 w-5" />
             </div>
             <div className="min-w-0 flex-1">
               <p className="font-display text-sm font-semibold text-hi">Nexa AI</p>
               <p className="flex items-center gap-1.5 font-mono text-[10px] sm:text-[10.5px] text-emerald-400 truncate">
                 <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-emerald-400" />
-                <span className="truncate">{statusNote || 'Online · Streaming Academic Intelligence Active'}</span>
+                <span className="truncate">{statusNote || 'Online Â· Streaming Academic Intelligence Active'}</span>
               </p>
             </div>
             <Sparkles className="ml-auto h-4 w-4 shrink-0 text-accent" />
@@ -397,7 +397,7 @@ export function StudentNexaChatView() {
                   </div>
                   <div className="min-w-0 space-y-1.5">
                     <div
-                      className={`rounded-[18px] px-3.5 sm:px-4 py-2.5 text-xs leading-relaxed break-words ${
+                      className={`rounded-[8px] px-3.5 sm:px-4 py-2.5 text-xs leading-relaxed break-words ${
                         m.sender === 'user'
                           ? 'rounded-tr-xs bg-gradient-to-r from-accent to-accent2 text-[#050507] font-medium shadow-md shadow-accent/15'
                           : m.error
@@ -405,7 +405,7 @@ export function StudentNexaChatView() {
                             : 'rounded-tl-xs border border-white/[0.08] bg-surface text-hi'
                       }`}
                     >
-                      {m.text ? <SafeMarkdownText text={m.text} /> : <span className="font-mono text-[11px] text-faint">Thinking…</span>}
+                      {m.text ? <SafeMarkdownText text={m.text} /> : <span className="font-mono text-[11px] text-faint">Thinkingâ€¦</span>}
                     </div>
                     {m.sender === 'nexa' && m.id !== 'welcome' && m.text && (
                       <div className="flex flex-wrap items-center gap-2 pl-1">
@@ -488,14 +488,14 @@ export function StudentNexaChatView() {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="Ask Nexa about your attendance, target recovery, next lecture, or leave..."
-                className="flex-1 min-w-0 rounded-full border border-white/10 bg-surface px-4 py-2.5 text-base sm:text-xs text-hi placeholder:text-faint focus:border-accent focus:outline-none"
+                className="flex-1 min-w-0 rounded-[6px] border border-white/10 bg-surface px-4 py-2.5 text-base sm:text-xs text-hi placeholder:text-faint focus:border-accent focus:outline-none"
               />
               {streaming ? (
                 <button
                   type="button"
                   onClick={stopGeneration}
                   aria-label="Stop generation"
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-red-500/40 bg-red-500/20 text-red-200 transition hover:bg-red-500/30"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[6px] border border-red-500/40 bg-red-500/20 text-red-200 transition hover:bg-red-500/30"
                 >
                   <Square className="h-3.5 w-3.5" />
                 </button>
@@ -503,7 +503,7 @@ export function StudentNexaChatView() {
                 <button
                   type="submit"
                   aria-label="Send message"
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-[#050507] shadow-lg shadow-accent/25 transition hover:bg-accent2 cursor-pointer"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[6px] bg-accent text-[#050507] shadow-[0_1px_2px_rgba(0,0,0,0.2)] transition hover:bg-accent2 cursor-pointer"
                 >
                   <Send className="h-4 w-4" />
                 </button>

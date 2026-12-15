@@ -54,7 +54,7 @@ function OAuthCallbackContent() {
     >
       {error ? (
         <div className="space-y-4 text-center py-2">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-500/10 text-red-400 border border-red-500/20">
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-[8px] bg-red-500/10 text-red-400 border border-red-500/20">
             <AlertCircle className="h-6 w-6" />
           </div>
           <p className="text-xs text-red-300 font-mono">{error}</p>

@@ -126,7 +126,7 @@ export default function TeacherAiChatPage() {
       <Toasts toasts={toasts} dismiss={dismiss} />
       <PageHeader
         kicker="Faculty Copilot"
-        title="Nexa AI — Classroom Intelligence"
+        title="Nexa AI â€” Classroom Intelligence"
         subtitle="Ask grounded questions about your assigned classes, shortage students, leaves, disputes, and timetable."
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -134,7 +134,7 @@ export default function TeacherAiChatPage() {
               value={language}
               onChange={(e) => setLanguage(e.target.value as 'en' | 'hi' | 'kn')}
               aria-label="Response language"
-              className="rounded-full border border-white/10 bg-[#101016] px-3 py-2 text-base sm:text-xs text-hi"
+              className="rounded-[6px] border border-white/10 bg-[#101016] px-3 py-2 text-base sm:text-xs text-hi"
             >
               <option value="en">English</option>
               <option value="hi">Hindi</option>
@@ -161,7 +161,7 @@ export default function TeacherAiChatPage() {
             title="Faculty Threads"
             subtitle={dash ? `${dash.assigned_subjects?.length ?? 0} assigned subjects` : undefined}
           />
-          <div className="mb-3 flex items-center gap-2 rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-[11px] text-emerald-200">
+          <div className="mb-3 flex items-center gap-2 rounded-[6px] border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-[11px] text-emerald-200">
             <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
             <span>Scoped strictly to your institution &amp; authorised classes.</span>
           </div>
@@ -172,7 +172,7 @@ export default function TeacherAiChatPage() {
               {conversations.map((c: { id: string; title?: string; updated_at?: string; messages?: Array<{ role: string; content: string }> }) => (
                 <div
                   key={c.id}
-                  className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs transition ${conversationId === c.id
+                  className={`flex items-center justify-between gap-2 rounded-[6px] border px-3 py-2 text-xs transition ${conversationId === c.id
                       ? 'border-accent/40 bg-accent/10 text-hi'
                       : 'border-white/5 bg-white/[0.02] text-mid hover:border-white/15'
                     }`}
@@ -201,7 +201,7 @@ export default function TeacherAiChatPage() {
           <CardHeader
             icon={<Sparkles className="h-4 w-4" />}
             title="Grounded Teacher Assistant"
-            subtitle="Deterministic metrics + AI guidance — cannot fabricate student counts or expose biometrics."
+            subtitle="Deterministic metrics + AI guidance â€” cannot fabricate student counts or expose biometrics."
             right={<Badge tone="info">{user?.department || 'Faculty'}</Badge>}
           />
 
@@ -220,7 +220,7 @@ export default function TeacherAiChatPage() {
           </div>
 
           {/* Messages */}
-          <div className="flex-1 space-y-3 overflow-y-auto rounded-2xl border border-white/10 bg-black/25 p-4 max-h-[420px]">
+          <div className="flex-1 space-y-3 overflow-y-auto rounded-[8px] border border-white/10 bg-black/25 p-4 max-h-[420px]">
             {messages.length === 0 ? (
               <div className="flex h-56 flex-col items-center justify-center text-center text-xs text-faint">
                 <Bot className="mb-2 h-8 w-8 text-accent/60" />
@@ -231,7 +231,7 @@ export default function TeacherAiChatPage() {
               messages.map((m, i) => (
                 <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                   <div
-                    className={`max-w-[90%] sm:max-w-[85%] min-w-0 break-words rounded-2xl px-4 py-3 text-xs leading-relaxed whitespace-pre-wrap ${m.role === 'user'
+                    className={`max-w-[90%] sm:max-w-[85%] min-w-0 break-words rounded-[8px] px-4 py-3 text-xs leading-relaxed whitespace-pre-wrap ${m.role === 'user'
                         ? 'bg-accent text-black font-medium'
                         : 'border border-white/10 bg-white/[0.04] text-hi'
                       }`}
@@ -260,7 +260,7 @@ export default function TeacherAiChatPage() {
             )}
             {sendMutation.isPending && (
               <div className="flex justify-start">
-                <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-2.5 text-xs text-mid">
+                <div className="rounded-[8px] border border-white/10 bg-white/[0.04] px-4 py-2.5 text-xs text-mid">
                   Analyzing authorised classroom metrics...
                 </div>
               </div>
@@ -279,7 +279,7 @@ export default function TeacherAiChatPage() {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask about students below 75%, today's schedule, pending leaves..."
-              className="w-full min-w-0 flex-1 rounded-full border border-white/15 bg-black/40 px-4 py-2.5 text-base sm:text-xs text-hi placeholder-faint focus:border-accent focus:outline-none"
+              className="w-full min-w-0 flex-1 rounded-[6px] border border-white/15 bg-black/40 px-4 py-2.5 text-base sm:text-xs text-hi placeholder-faint focus:border-accent focus:outline-none"
             />
             <Button type="submit" loading={sendMutation.isPending} className="shrink-0">
               <Send className="h-3.5 w-3.5" /> Ask Nexa

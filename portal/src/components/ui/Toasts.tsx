@@ -26,7 +26,7 @@ export function Toasts({ toasts, dismiss }: ToastsProps) {
         return (
           <div
             key={t.id}
-            className={`flex items-start gap-2 rounded-[16px] border px-4 py-3 text-xs font-semibold shadow-2xl backdrop-blur-xl ${tone}`}
+            className={`flex items-start gap-2 rounded-[8px] border px-4 py-3 text-xs font-semibold shadow-2xl backdrop-blur-xl ${tone}`}
           >
             <Icon className="mt-0.5 h-4 w-4 shrink-0" />
             <div>

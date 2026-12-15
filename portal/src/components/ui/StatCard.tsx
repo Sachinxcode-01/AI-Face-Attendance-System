@@ -38,7 +38,7 @@ interface StatCardProps {
               </span>
               {delta && (
                   <span
-                    className={`inline-flex items-center rounded-full px-2 py-0.5 font-mono text-[10.5px] font-medium border ${deltaUp
+                    className={`inline-flex items-center rounded-[6px] px-2 py-0.5 font-mono text-[10.5px] font-medium border ${deltaUp
                         ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-400'
                         : 'border-red-500/25 bg-red-500/10 text-red-400'
                       }`}

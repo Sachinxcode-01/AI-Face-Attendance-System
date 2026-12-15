@@ -112,12 +112,12 @@ function CreateSessionContent() {
                 id="tt-preset"
                 defaultValue=""
                 onChange={(e) => applyTimetableSlot(e.target.value)}
-                className="w-full rounded-xl border border-[var(--hairline)] bg-surface px-3.5 py-2.5 text-sm text-hi focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/30"
+                className="w-full rounded-[6px] border border-[var(--hairline)] bg-surface px-3.5 py-2.5 text-sm text-hi focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/30"
               >
-                <option value="">Select a scheduled lecture slot…</option>
+                <option value="">Select a scheduled lecture slotâ€¦</option>
                 {timetableSlots.map((slot: any) => (
                   <option key={slot.id} value={slot.id}>
-                    {slot.day} · {slot.time} — {slot.subject} ({slot.room || 'TBA'})
+                    {slot.day} Â· {slot.time} â€” {slot.subject} ({slot.room || 'TBA'})
                   </option>
                 ))}
               </select>
@@ -136,7 +136,7 @@ function CreateSessionContent() {
               onChange={(e) => setSubject(e.target.value)}
               placeholder="e.g. Neural Networks & Deep Learning"
               required
-              className="w-full rounded-xl border border-[var(--hairline)] bg-surface px-3.5 py-2.5 text-sm text-hi placeholder:text-faint transition-colors focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/30"
+              className="w-full rounded-[6px] border border-[var(--hairline)] bg-surface px-3.5 py-2.5 text-sm text-hi placeholder:text-faint transition-colors focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/30"
             />
             {assignedSubjects.length > 0 && (
               <datalist id="assigned-subjects">
@@ -158,7 +158,7 @@ function CreateSessionContent() {
                 value={subjectCode}
                 onChange={(e) => setSubjectCode(e.target.value)}
                 placeholder="e.g. CS601"
-                className="w-full rounded-xl border border-[var(--hairline)] bg-surface px-3.5 py-2.5 text-sm text-hi placeholder:text-faint focus:border-accent focus:outline-none"
+                className="w-full rounded-[6px] border border-[var(--hairline)] bg-surface px-3.5 py-2.5 text-sm text-hi placeholder:text-faint focus:border-accent focus:outline-none"
               />
             </div>
             <div>
@@ -171,7 +171,7 @@ function CreateSessionContent() {
                 value={semester}
                 onChange={(e) => setSemester(e.target.value)}
                 placeholder="e.g. 6"
-                className="w-full rounded-xl border border-[var(--hairline)] bg-surface px-3.5 py-2.5 text-sm text-hi placeholder:text-faint focus:border-accent focus:outline-none"
+                className="w-full rounded-[6px] border border-[var(--hairline)] bg-surface px-3.5 py-2.5 text-sm text-hi placeholder:text-faint focus:border-accent focus:outline-none"
               />
             </div>
             <div>
@@ -184,7 +184,7 @@ function CreateSessionContent() {
                 value={section}
                 onChange={(e) => setSection(e.target.value)}
                 placeholder="e.g. A"
-                className="w-full rounded-xl border border-[var(--hairline)] bg-surface px-3.5 py-2.5 text-sm text-hi placeholder:text-faint focus:border-accent focus:outline-none"
+                className="w-full rounded-[6px] border border-[var(--hairline)] bg-surface px-3.5 py-2.5 text-sm text-hi placeholder:text-faint focus:border-accent focus:outline-none"
               />
             </div>
           </div>
@@ -199,7 +199,7 @@ function CreateSessionContent() {
               value={room}
               onChange={(e) => setRoom(e.target.value)}
               placeholder="e.g. Lab 402"
-              className="w-full rounded-xl border border-[var(--hairline)] bg-surface px-3.5 py-2.5 text-sm text-hi placeholder:text-faint transition-colors focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/30"
+              className="w-full rounded-[6px] border border-[var(--hairline)] bg-surface px-3.5 py-2.5 text-sm text-hi placeholder:text-faint transition-colors focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/30"
             />
           </div>
 
@@ -212,7 +212,7 @@ function CreateSessionContent() {
                   id="duration"
                   value={duration}
                   onChange={(e) => setDuration(Number(e.target.value))}
-                  className="w-full rounded-xl border border-[var(--hairline)] bg-surface px-3.5 py-2.5 text-sm text-hi focus:border-accent focus:outline-none"
+                  className="w-full rounded-[6px] border border-[var(--hairline)] bg-surface px-3.5 py-2.5 text-sm text-hi focus:border-accent focus:outline-none"
                 >
                   <option value={30}>30 minutes</option>
                   <option value={45}>45 minutes</option>
@@ -229,7 +229,7 @@ function CreateSessionContent() {
                   id="qrRotation"
                   value={qrRotation}
                   onChange={(e) => setQrRotation(Number(e.target.value))}
-                  className="w-full rounded-xl border border-[var(--hairline)] bg-surface px-3.5 py-2.5 text-sm text-hi focus:border-accent focus:outline-none"
+                  className="w-full rounded-[6px] border border-[var(--hairline)] bg-surface px-3.5 py-2.5 text-sm text-hi focus:border-accent focus:outline-none"
                 >
                   <option value={10}>10 seconds</option>
                   <option value={15}>15 seconds</option>
@@ -245,7 +245,7 @@ function CreateSessionContent() {
                   id="launchMode"
                   value={launchMode}
                   onChange={(e) => setLaunchMode(e.target.value as 'active' | 'ready' | 'scheduled')}
-                  className="w-full rounded-xl border border-[var(--hairline)] bg-surface px-3.5 py-2.5 text-sm text-hi focus:border-accent focus:outline-none"
+                  className="w-full rounded-[6px] border border-[var(--hairline)] bg-surface px-3.5 py-2.5 text-sm text-hi focus:border-accent focus:outline-none"
                 >
                   <option value="active">Active (Live Now)</option>
                   <option value="ready">Ready to Start</option>
@@ -265,7 +265,7 @@ function CreateSessionContent() {
                 ) : (
                   <Play className="h-4 w-4 fill-current" />
                 )}
-                {submitting ? 'Creating…' : launchMode === 'active' ? 'Start Live Session' : 'Create Session'}
+                {submitting ? 'Creatingâ€¦' : launchMode === 'active' ? 'Start Live Session' : 'Create Session'}
               </button>
               <Link
                 href="/teacher/sessions"
@@ -287,7 +287,7 @@ export default function CreateSessionPage() {
     <Suspense
       fallback={
         <DashboardLayout>
-          <Card className="max-w-2xl p-6 text-xs font-mono text-faint">Loading session builder…</Card>
+          <Card className="max-w-2xl p-6 text-xs font-mono text-faint">Loading session builderâ€¦</Card>
         </DashboardLayout>
       }
     >

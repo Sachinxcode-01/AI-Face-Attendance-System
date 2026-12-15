@@ -18,7 +18,7 @@ export function Badge({ tone = 'neutral', children, pulse = false, className = '
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap',
+        'inline-flex shrink-0 items-center gap-1.5 rounded-[6px] border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap',
         tones[tone],
         className
       )}

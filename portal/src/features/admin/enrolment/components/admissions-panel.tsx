@@ -88,8 +88,8 @@ export function AdmissionsPanel({ onNotice, onError, onRefreshDashboard }: Props
 
   const columns: AdminColumn<StudentAdmissionItem>[] = [
     { key: 'student', header: 'Applicant', render: (r) => <div><p className="font-semibold text-white">{r.student_name}</p><p className="text-[11px] text-faint">{r.student_email}</p></div> },
-    { key: 'adm_no', header: 'Admission / Reg No', render: (r) => <span className="font-mono text-white">{r.admission_number || '—'}</span> },
-    { key: 'prog', header: 'Programme', render: (r) => <span>{r.department_name || '—'} • {r.programme_code || r.programme_name || '—'}</span> },
+    { key: 'adm_no', header: 'Admission / Reg No', render: (r) => <span className="font-mono text-white">{r.admission_number || 'â€”'}</span> },
+    { key: 'prog', header: 'Programme', render: (r) => <span>{r.department_name || 'â€”'} â€¢ {r.programme_code || r.programme_name || 'â€”'}</span> },
     { key: 'sem', header: 'Entry Sem', render: (r) => <span>Sem {r.entry_semester} ({r.admission_academic_year})</span> },
     {
       key: 'status', header: 'Status',
@@ -170,17 +170,17 @@ export function AdmissionsPanel({ onNotice, onError, onRefreshDashboard }: Props
       <Modal open={showCreate} onClose={() => setShowCreate(false)} title="Create Institutional Student Admission" wide>
         <form onSubmit={handleCreate} className="space-y-3 text-xs">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <input required placeholder="Full Name *" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-            <input required type="email" placeholder="Institutional Email *" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input required placeholder="Full Name *" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input required type="email" placeholder="Institutional Email *" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
           </div>
           <DependentHierarchyBar value={hierarchy} onChange={setHierarchy} onOptionsLoaded={setOpts} />
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <input placeholder="Admission No (auto if blank)" value={form.admission_number} onChange={(e) => setForm({ ...form, admission_number: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-            <input placeholder="Academic Year" value={form.admission_academic_year} onChange={(e) => setForm({ ...form, admission_academic_year: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-            <input type="number" min={1} max={12} placeholder="Entry Sem" value={form.entry_semester} onChange={(e) => setForm({ ...form, entry_semester: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-            <select value={form.cohort_id} onChange={(e) => setForm({ ...form, cohort_id: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-2.5 py-2 text-white">
+            <input placeholder="Admission No (auto if blank)" value={form.admission_number} onChange={(e) => setForm({ ...form, admission_number: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input placeholder="Academic Year" value={form.admission_academic_year} onChange={(e) => setForm({ ...form, admission_academic_year: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input type="number" min={1} max={12} placeholder="Entry Sem" value={form.entry_semester} onChange={(e) => setForm({ ...form, entry_semester: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <select value={form.cohort_id} onChange={(e) => setForm({ ...form, cohort_id: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-2.5 py-2 text-white">
               <option value="">Optional Cohort</option>
-              {opts.cohorts.map((c) => <option key={c.id} value={c.id}>{c.code} — {c.name}</option>)}
+              {opts.cohorts.map((c) => <option key={c.id} value={c.id}>{c.code} â€” {c.name}</option>)}
             </select>
           </div>
           <div className="flex justify-end gap-2 pt-2">

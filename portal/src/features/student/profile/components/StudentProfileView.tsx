@@ -124,7 +124,7 @@ export function StudentProfileView() {
     setDeviceMsg(null);
     try {
       await logoutAllMut.mutateAsync();
-      setDeviceMsg({ ok: true, text: 'All active sessions revoked. Signing out…' });
+      setDeviceMsg({ ok: true, text: 'All active sessions revoked. Signing outâ€¦' });
       logout();
     } catch (err: unknown) {
       setDeviceMsg({ ok: false, text: err instanceof ApiError ? err.message : 'Failed to terminate active sessions.' });
@@ -322,7 +322,7 @@ export function StudentProfileView() {
           <Avatar src={avatar || profile.avatar} name={name || 'Student'} size="xl" />
           <label className="mt-3 btn-pill-glass cursor-pointer text-[11px] h-7 px-3 flex items-center gap-1.5 font-medium">
             <Upload className="h-3 w-3 text-accent" />
-            <span>{uploadAvatarMut.isPending ? 'Uploading…' : 'Change Photo'}</span>
+            <span>{uploadAvatarMut.isPending ? 'Uploadingâ€¦' : 'Change Photo'}</span>
             <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handlePhotoUpload} className="hidden" disabled={uploadAvatarMut.isPending} />
           </label>
           {uploadError && <p role="alert" className="mt-2 text-xs text-red-400 font-mono">{uploadError}</p>}
@@ -334,11 +334,11 @@ export function StudentProfileView() {
 
           <div className="mt-6 w-full space-y-3 border-t border-white/[0.08] pt-5 text-left text-xs">
             {[
-              { icon: Mail, label: 'Email', value: profile.email || '—' },
+              { icon: Mail, label: 'Email', value: profile.email || 'â€”' },
               { icon: Phone, label: 'Phone', value: phone || 'Not set' },
               { icon: Building2, label: 'Department', value: profile.department || 'Not assigned' },
               { icon: Hash, label: 'Roll / ID', value: profile.rollNo || profile.student_id || 'Not assigned' },
-              { icon: ShieldCheck, label: 'Semester & Sec', value: [profile.semester, profile.section].filter(Boolean).join(' · ') || 'Not assigned' },
+              { icon: ShieldCheck, label: 'Semester & Sec', value: [profile.semester, profile.section].filter(Boolean).join(' Â· ') || 'Not assigned' },
             ].map((row) => (
               <div key={row.label} className="flex items-center justify-between gap-2">
                 <span className="flex items-center gap-2 font-mono text-[11px] text-faint shrink-0">
@@ -349,14 +349,14 @@ export function StudentProfileView() {
             ))}
           </div>
 
-          <div className={`mt-5 flex w-full flex-wrap items-center justify-between gap-2 rounded-[14px] border px-3.5 py-2.5 font-mono text-[11px] ${bioStatus?.enrolled
+          <div className={`mt-5 flex w-full flex-wrap items-center justify-between gap-2 rounded-[6px] border px-3.5 py-2.5 font-mono text-[11px] ${bioStatus?.enrolled
               ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-300'
               : 'border-amber-500/20 bg-amber-500/10 text-amber-300'
             }`}>
             <span className="flex items-center gap-2">
               <ScanFace className="h-4 w-4 shrink-0" />
               {extrasLoading && bioStatus === null
-                ? 'Checking biometric status…'
+                ? 'Checking biometric statusâ€¦'
                 : extrasError && bioStatus === null
                   ? 'Biometric status unavailable'
                   : bioStatus?.enrolled
@@ -372,7 +372,7 @@ export function StudentProfileView() {
                     onClick={handleDeleteBiometric}
                     className="font-semibold text-red-300 underline hover:text-red-200 disabled:opacity-50 cursor-pointer"
                   >
-                    {deleteBioMut.isPending ? 'Deleting…' : 'Confirm'}
+                    {deleteBioMut.isPending ? 'Deletingâ€¦' : 'Confirm'}
                   </button>
                   <button
                     type="button"
@@ -412,7 +412,7 @@ export function StudentProfileView() {
                   value={name}
                   onChange={(e) => { setName(e.target.value); setProfileDirty(true); }}
                   maxLength={120}
-                  className="w-full rounded-xl border border-[var(--hairline)] bg-surface px-3.5 py-2.5 text-base sm:text-xs text-hi focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/30"
+                  className="w-full rounded-[6px] border border-[var(--hairline)] bg-surface px-3.5 py-2.5 text-base sm:text-xs text-hi focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/30"
                 />
               </div>
               <div>
@@ -424,7 +424,7 @@ export function StudentProfileView() {
                   onChange={(e) => { setPhone(e.target.value); setProfileDirty(true); }}
                   maxLength={30}
                   placeholder="+91 98765 43210"
-                  className="w-full rounded-xl border border-[var(--hairline)] bg-surface px-3.5 py-2.5 text-base sm:text-xs text-hi placeholder:text-faint focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/30"
+                  className="w-full rounded-[6px] border border-[var(--hairline)] bg-surface px-3.5 py-2.5 text-base sm:text-xs text-hi placeholder:text-faint focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/30"
                 />
               </div>
               <div>
@@ -433,7 +433,7 @@ export function StudentProfileView() {
                   id={emailId}
                   value={profile.email}
                   disabled
-                  className="w-full rounded-xl border border-white/[0.04] bg-white/[0.02] px-3.5 py-2.5 text-base sm:text-xs text-faint font-mono"
+                  className="w-full rounded-[6px] border border-white/[0.04] bg-white/[0.02] px-3.5 py-2.5 text-base sm:text-xs text-faint font-mono"
                 />
               </div>
               <div>
@@ -442,7 +442,7 @@ export function StudentProfileView() {
                   id={langId}
                   value={language}
                   onChange={(e) => { setLanguage(e.target.value); setProfileDirty(true); }}
-                  className="w-full rounded-xl border border-[var(--hairline)] bg-surface px-3.5 py-2.5 text-base sm:text-xs text-hi focus:border-accent focus:outline-none"
+                  className="w-full rounded-[6px] border border-[var(--hairline)] bg-surface px-3.5 py-2.5 text-base sm:text-xs text-hi focus:border-accent focus:outline-none"
                 >
                   <option value="English">English</option>
                   <option value="Hindi">Hindi</option>
@@ -451,12 +451,12 @@ export function StudentProfileView() {
               </div>
             </div>
             {saved && (
-              <p role="status" className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2 text-xs text-emerald-300 font-mono">
+              <p role="status" className="flex items-center gap-2 rounded-[6px] border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2 text-xs text-emerald-300 font-mono">
                 <CheckCircle2 className="h-4 w-4" /> Profile updated successfully.
               </p>
             )}
             {saveError && (
-              <p role="alert" className="flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2 text-xs text-red-300 font-mono">
+              <p role="alert" className="flex items-center gap-2 rounded-[6px] border border-red-500/30 bg-red-500/10 px-3.5 py-2 text-xs text-red-300 font-mono">
                 {saveError}
               </p>
             )}
@@ -469,7 +469,7 @@ export function StudentProfileView() {
             </div>
           </form>
 
-          <div className="mt-8 rounded-[18px] border border-white/[0.06] bg-surface p-5">
+          <div className="mt-8 rounded-[8px] border border-white/[0.06] bg-surface p-5">
             <CardHeader icon={<KeyRound className="h-4 w-4 text-accent" />} title="Change Password" subtitle="Requires your current password and strong complexity (8+ mixed or 12+ passphrase)" />
             <form onSubmit={handleChangePassword} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <input
@@ -479,7 +479,7 @@ export function StudentProfileView() {
                 onChange={(e) => setCurrentPassword(e.target.value)}
                 placeholder="Current password"
                 disabled={pwBusy}
-                className="rounded-xl border border-[var(--hairline)] bg-[#0c0c12] px-3 py-2 text-base sm:text-xs text-hi focus:border-accent focus:outline-none disabled:opacity-60"
+                className="rounded-[6px] border border-[var(--hairline)] bg-[#0c0c12] px-3 py-2 text-base sm:text-xs text-hi focus:border-accent focus:outline-none disabled:opacity-60"
               />
               <input
                 type="password"
@@ -488,7 +488,7 @@ export function StudentProfileView() {
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="New password"
                 disabled={pwBusy}
-                className="rounded-xl border border-[var(--hairline)] bg-[#0c0c12] px-3 py-2 text-base sm:text-xs text-hi focus:border-accent focus:outline-none disabled:opacity-60"
+                className="rounded-[6px] border border-[var(--hairline)] bg-[#0c0c12] px-3 py-2 text-base sm:text-xs text-hi focus:border-accent focus:outline-none disabled:opacity-60"
               />
               <input
                 type="password"
@@ -497,7 +497,7 @@ export function StudentProfileView() {
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Confirm new password"
                 disabled={pwBusy}
-                className="rounded-xl border border-[var(--hairline)] bg-[#0c0c12] px-3 py-2 text-base sm:text-xs text-hi focus:border-accent focus:outline-none disabled:opacity-60"
+                className="rounded-[6px] border border-[var(--hairline)] bg-[#0c0c12] px-3 py-2 text-base sm:text-xs text-hi focus:border-accent focus:outline-none disabled:opacity-60"
               />
               <div className="sm:col-span-3 flex flex-wrap items-center justify-between gap-3">
                 {pwMsg ? (
@@ -512,7 +512,7 @@ export function StudentProfileView() {
             <AccountSecurityCard />
           </div>
 
-          <div className="mt-6 rounded-[18px] border border-white/[0.06] bg-surface p-5">
+          <div className="mt-6 rounded-[8px] border border-white/[0.06] bg-surface p-5">
             <CardHeader
               icon={<BellRing className="h-4 w-4 text-accent" />}
               title="Notification Preferences"
@@ -533,7 +533,7 @@ export function StudentProfileView() {
                     aria-pressed={prefs[k]}
                     disabled={updatePrefsMut.isPending}
                     onClick={() => togglePref(k)}
-                    className={`rounded-xl border px-3 py-2 text-left transition-all cursor-pointer disabled:opacity-60 ${prefs[k] ? 'border-accent/40 bg-accent/10 text-hi' : 'border-white/5 bg-white/[0.02] text-faint hover:border-white/15'}`}
+                    className={`rounded-[6px] border px-3 py-2 text-left transition-all cursor-pointer disabled:opacity-60 ${prefs[k] ? 'border-accent/40 bg-accent/10 text-hi' : 'border-white/5 bg-white/[0.02] text-faint hover:border-white/15'}`}
                   >
                     <p className="font-semibold">{label}</p>
                     <p className="mt-0.5 font-mono text-[10px]">{prefs[k] ? 'Enabled' : 'Muted'}</p>
@@ -542,7 +542,7 @@ export function StudentProfileView() {
               </div>
             </div>
 
-            <div className="mt-6 rounded-[18px] border border-white/[0.06] bg-surface p-5">
+            <div className="mt-6 rounded-[8px] border border-white/[0.06] bg-surface p-5">
               <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/[0.06]">
                 <div>
                   <h3 className="font-semibold text-hi text-sm flex items-center gap-2">
@@ -587,7 +587,7 @@ export function StudentProfileView() {
               {deviceMsg && (
                 <p
                   role={deviceMsg.ok ? 'status' : 'alert'}
-                  className={`mt-3 text-xs font-mono p-2 rounded-lg border ${deviceMsg.ok
+                  className={`mt-3 text-xs font-mono p-2 rounded-[6px] border ${deviceMsg.ok
                       ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20'
                       : 'text-red-300 bg-red-500/10 border-red-500/20'
                     }`}
@@ -601,9 +601,9 @@ export function StudentProfileView() {
                   <p className="font-mono text-xs text-faint">No active device records found.</p>
                 ) : (
                   devices.map((dev: any) => (
-                      <div key={dev.id} className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 p-3 rounded-xl bg-white/[0.02] border border-white/5">
+                      <div key={dev.id} className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 p-3 rounded-[6px] bg-white/[0.02] border border-white/5">
                         <div className="flex items-center gap-3 min-w-0">
-                          <div className="p-2 rounded-lg bg-accent/10 text-accent shrink-0">
+                          <div className="p-2 rounded-[6px] bg-accent/10 text-accent shrink-0">
                             {String(dev.device || '').toLowerCase().includes('mobile') ? <Smartphone className="h-4 w-4" /> : <Laptop className="h-4 w-4" />}
                           </div>
                           <div className="min-w-0">
@@ -612,7 +612,7 @@ export function StudentProfileView() {
                               {dev.isCurrent && <Badge tone="success">THIS DEVICE</Badge>}
                             </div>
                             <div className="text-[10px] font-mono text-faint truncate">
-                              IP: {dev.ip || '—'} • Active: {dev.lastActive ? new Date(dev.lastActive).toLocaleString() : 'Recently'}
+                              IP: {dev.ip || 'â€”'} â€¢ Active: {dev.lastActive ? new Date(dev.lastActive).toLocaleString() : 'Recently'}
                             </div>
                           </div>
                         </div>
@@ -634,7 +634,7 @@ export function StudentProfileView() {
                     </div>
           </div>
 
-              <div className="mt-6 rounded-[18px] border border-white/[0.06] bg-surface p-5">
+              <div className="mt-6 rounded-[8px] border border-white/[0.06] bg-surface p-5">
                 <CardHeader title="Privacy & Data Access" subtitle="Download your academic records or submit a data deletion review request" />
                 <div className="flex flex-wrap items-center gap-3">
                   <Button type="button" variant="secondary" loading={exportBusy} onClick={handleExportPersonalData} className="text-xs">

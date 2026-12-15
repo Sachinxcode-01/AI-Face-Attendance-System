@@ -120,7 +120,7 @@ function RegisterForm() {
     >
       <form onSubmit={submit} noValidate className="space-y-4">
         {invitedNotice && (
-          <div className="rounded-xl border border-accent/30 bg-accent/10 px-3 py-2.5 text-xs text-mid">
+          <div className="rounded-[6px] border border-accent/30 bg-accent/10 px-3 py-2.5 text-xs text-mid">
             Faculty and administrator accounts are provisioned by invitation.{' '}
             <Link href="/auth/accept-invitation" className="font-semibold text-accent hover:underline">
               Have an invite token?
@@ -140,10 +140,10 @@ function RegisterForm() {
                 disabled={busy}
                 onClick={() => setRole(value)}
                 aria-pressed={role === value}
-                className={`flex flex-col items-start gap-1 rounded-[14px] border p-3 text-left transition-all duration-200 ease-bytune hover:-translate-y-0.5 active:scale-[0.98] disabled:opacity-50 cursor-pointer ${
+                className={`flex flex-col items-start gap-1 rounded-[6px] border p-3 text-left transition-colors active:scale-[0.98] disabled:opacity-50 cursor-pointer ${
                   role === value
-                    ? 'border-accent/80 bg-accent/15 text-white shadow-[0_0_16px_rgba(143,139,255,0.22)]'
-                    : 'border-white/[0.08] bg-surface text-mid hover:border-white/25 hover:text-hi'
+                    ? 'border-accent/80 bg-accent/15 text-white'
+                    : 'border-white/[0.08] bg-bg1 text-mid hover:border-white/25 hover:text-hi'
                 }`}
               >
                 <div className="flex items-center gap-2 text-xs font-semibold">

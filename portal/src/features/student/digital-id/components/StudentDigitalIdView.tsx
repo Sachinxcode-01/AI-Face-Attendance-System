@@ -56,7 +56,7 @@ export function StudentDigitalIdView() {
 
   const handleVerifyOnline = async () => {
     if (!card?.verification_token) return;
-    setVerifyState({ checked: true, msg: 'Verifying signed credential…' });
+    setVerifyState({ checked: true, msg: 'Verifying signed credentialâ€¦' });
     try {
       const res = await api.student.verifyDigitalId(card.verification_token);
       setVerifyState({
@@ -103,22 +103,22 @@ export function StudentDigitalIdView() {
               <div className="min-w-0">
                 <p className="font-display text-lg font-bold text-hi truncate">{card.full_name}</p>
                 <p className="font-mono text-xs text-accent">{card.usn || card.roll_number || card.id}</p>
-                <p className="text-xs text-mid mt-0.5">{card.course || 'Student'} · {card.department || 'Academic Dept'}</p>
+                <p className="text-xs text-mid mt-0.5">{card.course || 'Student'} Â· {card.department || 'Academic Dept'}</p>
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-2 rounded-2xl border border-edge bg-base/60 p-3.5 text-xs">
+            <div className="grid grid-cols-3 gap-2 rounded-[8px] border border-edge bg-base/60 p-3.5 text-xs">
               <div>
                 <span className="font-mono text-[9px] uppercase text-faint block">Semester</span>
-                <span className="font-semibold text-hi">{card.semester || '—'}</span>
+                <span className="font-semibold text-hi">{card.semester || 'â€”'}</span>
               </div>
               <div>
                 <span className="font-mono text-[9px] uppercase text-faint block">Section</span>
-                <span className="font-semibold text-hi">{card.section || '—'}</span>
+                <span className="font-semibold text-hi">{card.section || 'â€”'}</span>
               </div>
               <div>
                 <span className="font-mono text-[9px] uppercase text-faint block">Academic Year</span>
-                <span className="font-semibold text-hi">{card.academic_year || '—'}</span>
+                <span className="font-semibold text-hi">{card.academic_year || 'â€”'}</span>
               </div>
             </div>
 
@@ -126,7 +126,7 @@ export function StudentDigitalIdView() {
               <span className="flex items-center gap-1 text-emerald-400">
                 <ShieldCheck className="h-3.5 w-3.5" /> Signed Digital Credential
               </span>
-              <span>Issued {card.issued_at ? new Date(card.issued_at).toLocaleDateString() : '—'}</span>
+              <span>Issued {card.issued_at ? new Date(card.issued_at).toLocaleDateString() : 'â€”'}</span>
             </div>
           </div>
         ) : (
@@ -137,19 +137,19 @@ export function StudentDigitalIdView() {
             </div>
 
             {qrDataUrl ? (
-              <div className="mx-auto inline-block rounded-2xl bg-white p-3">
+              <div className="mx-auto inline-block rounded-[8px] bg-white p-3">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={qrDataUrl} alt="Signed Digital Student ID verification QR code" className="h-44 w-44" />
               </div>
             ) : (
-              <p className="text-xs text-mid py-8">Generating signed QR code…</p>
+              <p className="text-xs text-mid py-8">Generating signed QR codeâ€¦</p>
             )}
 
             <p className="text-[11px] text-mid leading-relaxed">
-              This QR encodes only a server-signed opaque token — zero personal email, phone, or biometric data is embedded in the QR payload. Online verification requires an active institutional status check.
+              This QR encodes only a server-signed opaque token â€” zero personal email, phone, or biometric data is embedded in the QR payload. Online verification requires an active institutional status check.
             </p>
             <p className="font-mono text-[10px] text-faint">
-              Valid until: {card.verification_expires_at ? new Date(card.verification_expires_at).toLocaleString() : '—'}
+              Valid until: {card.verification_expires_at ? new Date(card.verification_expires_at).toLocaleString() : 'â€”'}
             </p>
           </div>
         )}
@@ -161,7 +161,7 @@ export function StudentDigitalIdView() {
     <DashboardLayout>
       <MotionPage>
         <PageHeader
-          kicker="Student Services · Identity"
+          kicker="Student Services Â· Identity"
           title="Digital Student ID"
           subtitle="Institution-issued campus identification with short-lived server-signed online verification."
           actions={

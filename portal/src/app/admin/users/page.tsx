@@ -158,8 +158,8 @@ export default function AdminUserCentrePage() {
       header: 'Department & Placement',
       render: (u) => (
         <span className="text-xs text-mid">
-          {u.department || '—'}
-          {u.semester ? ` • Sem ${u.semester}` : ''}
+          {u.department || 'â€”'}
+          {u.semester ? ` â€¢ Sem ${u.semester}` : ''}
           {u.section ? `-${u.section}` : ''}
         </span>
       ),
@@ -189,10 +189,10 @@ export default function AdminUserCentrePage() {
       align: 'right',
       render: (u) => (
         <div className="inline-flex items-center gap-1">
-          <button type="button" title="View User Details & Sessions" onClick={() => openDetail(u)} className="rounded-lg p-1.5 text-mid hover:bg-white/10 hover:text-white">
+          <button type="button" title="View User Details & Sessions" onClick={() => openDetail(u)} className="rounded-[6px] p-1.5 text-mid hover:bg-white/10 hover:text-white">
             <Eye className="h-3.5 w-3.5" />
           </button>
-          <button type="button" title="Edit Profile" onClick={() => setEditing(u)} className="rounded-lg p-1.5 text-mid hover:bg-white/10 hover:text-white">
+          <button type="button" title="Edit Profile" onClick={() => setEditing(u)} className="rounded-[6px] p-1.5 text-mid hover:bg-white/10 hover:text-white">
             <Pencil className="h-3.5 w-3.5" />
           </button>
           <button
@@ -203,7 +203,7 @@ export default function AdminUserCentrePage() {
               setNotice(r.message || `Invitation issued for ${u.email}.`);
               loadDirectory();
             }}
-            className="rounded-lg p-1.5 text-sky-400 hover:bg-sky-500/15"
+            className="rounded-[6px] p-1.5 text-sky-400 hover:bg-sky-500/15"
           >
             <Mail className="h-3.5 w-3.5" />
           </button>
@@ -214,16 +214,16 @@ export default function AdminUserCentrePage() {
               const r = await usersAdminApi.recovery(u.id);
               setNotice(r.message || `Recovery dispatched for ${u.email}.`);
             }}
-            className="rounded-lg p-1.5 text-indigo-300 hover:bg-indigo-500/15"
+            className="rounded-[6px] p-1.5 text-indigo-300 hover:bg-indigo-500/15"
           >
             <KeyRound className="h-3.5 w-3.5" />
           </button>
           {u.membership_status === 'suspended' ? (
-            <button type="button" title="Reactivate Access" onClick={() => setLifecycleModal({ mode: 'reactivate', user: u })} className="rounded-lg p-1.5 text-emerald-400 hover:bg-emerald-500/15">
+            <button type="button" title="Reactivate Access" onClick={() => setLifecycleModal({ mode: 'reactivate', user: u })} className="rounded-[6px] p-1.5 text-emerald-400 hover:bg-emerald-500/15">
               <RotateCcw className="h-3.5 w-3.5" />
             </button>
           ) : (
-            <button type="button" title="Suspend Access" onClick={() => setLifecycleModal({ mode: 'suspend', user: u })} className="rounded-lg p-1.5 text-amber-400 hover:bg-amber-500/15">
+            <button type="button" title="Suspend Access" onClick={() => setLifecycleModal({ mode: 'suspend', user: u })} className="rounded-[6px] p-1.5 text-amber-400 hover:bg-amber-500/15">
               <ShieldOff className="h-3.5 w-3.5" />
             </button>
           )}
@@ -236,16 +236,16 @@ export default function AdminUserCentrePage() {
                 setNotice(`Restored ${u.full_name}.`);
                 loadDirectory();
               }}
-              className="rounded-lg p-1.5 text-emerald-400 hover:bg-emerald-500/15"
+              className="rounded-[6px] p-1.5 text-emerald-400 hover:bg-emerald-500/15"
             >
               <RotateCcw className="h-3.5 w-3.5" />
             </button>
           ) : (
-            <button type="button" title="Archive Record" onClick={() => setDepTarget({ item: u, mode: 'archive' })} className="rounded-lg p-1.5 text-gray-300 hover:bg-white/10">
+            <button type="button" title="Archive Record" onClick={() => setDepTarget({ item: u, mode: 'archive' })} className="rounded-[6px] p-1.5 text-gray-300 hover:bg-white/10">
               <Archive className="h-3.5 w-3.5" />
             </button>
           )}
-          <button type="button" title="Delete (Dependency Checked)" onClick={() => setDepTarget({ item: u, mode: 'delete' })} className="rounded-lg p-1.5 text-red-400 hover:bg-red-500/15">
+          <button type="button" title="Delete (Dependency Checked)" onClick={() => setDepTarget({ item: u, mode: 'delete' })} className="rounded-[6px] p-1.5 text-red-400 hover:bg-red-500/15">
             <Trash2 className="h-3.5 w-3.5" />
           </button>
         </div>
@@ -279,8 +279,8 @@ export default function AdminUserCentrePage() {
           }
         />
 
-        {notice && <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2 text-xs text-emerald-200">{notice}</div>}
-        {error && <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2 text-xs text-red-200">{error}</div>}
+        {notice && <div className="rounded-[6px] border border-emerald-500/30 bg-emerald-500/10 px-4 py-2 text-xs text-emerald-200">{notice}</div>}
+        {error && <div className="rounded-[6px] border border-red-500/30 bg-red-500/10 px-4 py-2 text-xs text-red-200">{error}</div>}
 
         <UserFilters
           filters={filters}

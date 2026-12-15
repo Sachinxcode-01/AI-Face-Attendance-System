@@ -74,11 +74,11 @@ export function FacultyDashboardPanel({
           </div>
 
           {localError && (
-            <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">{localError}</div>
+            <div className="rounded-[6px] border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">{localError}</div>
           )}
 
           {metricsError ? (
-            <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-xs text-red-300">
+            <div className="rounded-[8px] border border-red-500/30 bg-red-500/10 p-4 text-xs text-red-300">
               {metricsError}
             </div>
           ) : (
@@ -88,10 +88,10 @@ export function FacultyDashboardPanel({
                   key={c.label}
                   type="button"
                   onClick={() => onNavigateTab(c.tab)}
-                  className="rounded-2xl border border-white/10 bg-[#101016] p-3.5 text-left transition hover:border-white/25 hover:bg-white/[0.04]"
+                  className="rounded-[8px] border border-white/10 bg-[#101016] p-3.5 text-left transition hover:border-white/25 hover:bg-white/[0.04]"
                 >
                   <p className="text-[11px] uppercase tracking-wide text-faint">{c.label}</p>
-                  <p className={`mt-1 text-xl font-bold ${c.tone || 'text-white'}`}>{loading ? '…' : c.value}</p>
+                  <p className={`mt-1 text-xl font-bold ${c.tone || 'text-white'}`}>{loading ? 'â€¦' : c.value}</p>
                 </button>
               ))}
             </div>
@@ -121,7 +121,7 @@ export function FacultyDashboardPanel({
           ) : (
           <div className="max-h-60 space-y-2 overflow-y-auto text-xs">
             {conflicts.slice(0, 25).map((c, idx) => (
-              <div key={idx} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2">
+              <div key={idx} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2">
                 <Badge tone={c.severity === 'high' ? 'danger' : 'warning'}>{c.category}</Badge>
                 <span className="ml-2 font-semibold text-white">{c.faculty_email}</span>
                 <p className="mt-1 text-faint">{c.detail}</p>

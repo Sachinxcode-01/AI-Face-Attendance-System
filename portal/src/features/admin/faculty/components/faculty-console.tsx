@@ -95,7 +95,7 @@ export function FacultyConsole({
             key={t.id}
             type="button"
             onClick={() => onTabChange(t.id)}
-            className={`rounded-xl px-3 py-1.5 text-xs font-medium transition ${activeTab === t.id
+            className={`rounded-[6px] px-3 py-1.5 text-xs font-medium transition ${activeTab === t.id
                 ? 'bg-accent/20 text-accent border border-accent/40'
                 : 'bg-white/5 text-faint hover:bg-white/10 hover:text-white'
               }`}

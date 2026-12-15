@@ -123,7 +123,7 @@ export default function TeacherDisputesPage() {
       />
 
       {error && (
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-200">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-200">
           <span>{error instanceof Error ? error.message : 'Failed to load disputes'}</span>
           <button onClick={() => refetch()} className="underline hover:text-white">Retry</button>
         </div>
@@ -147,7 +147,7 @@ export default function TeacherDisputesPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search student, subject, reason..."
-            className="w-full rounded-full border border-white/10 bg-white/[0.04] py-2 pl-9 pr-3 text-base sm:text-xs text-hi placeholder-faint focus:border-accent/50 focus:outline-none"
+            className="w-full rounded-[6px] border border-white/10 bg-white/[0.04] py-2 pl-9 pr-3 text-base sm:text-xs text-hi placeholder-faint focus:border-accent/50 focus:outline-none"
           />
         </div>
       </div>
@@ -169,7 +169,7 @@ export default function TeacherDisputesPage() {
                         {d.student_name || d.student_email}
                       </span>
                       {d.student_id && (
-                        <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-[10px] text-mid">
+                        <span className="rounded-[6px] border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-[10px] text-mid">
                           {d.student_id}
                         </span>
                       )}
@@ -183,10 +183,10 @@ export default function TeacherDisputesPage() {
                       <Badge tone={statusTone(d.original_status || 'Absent')}>{d.original_status || 'Absent'}</Badge>
                       <ArrowRight className="h-3 w-3 text-faint" />
                       <Badge tone={statusTone(d.requested_status)}>{d.requested_status}</Badge>
-                      <span className="text-[11px] text-faint">• Submitted {new Date(d.created_at).toLocaleString()}</span>
+                      <span className="text-[11px] text-faint">â€¢ Submitted {new Date(d.created_at).toLocaleString()}</span>
                     </div>
 
-                    <p className="rounded-xl border border-white/5 bg-black/25 px-3 py-2 text-xs text-hi">
+                    <p className="rounded-[6px] border border-white/5 bg-black/25 px-3 py-2 text-xs text-hi">
                       {d.reason}
                     </p>
 
@@ -210,14 +210,14 @@ export default function TeacherDisputesPage() {
                     )}
 
                     {d.audit_trail && d.audit_trail.length > 0 && (
-                      <div className="mt-2 rounded-xl border border-white/5 bg-white/[0.02] p-2.5">
+                      <div className="mt-2 rounded-[6px] border border-white/5 bg-white/[0.02] p-2.5">
                         <p className="mb-1 flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-faint">
                           <History className="h-3 w-3" /> Audit Trail
                         </p>
                         <div className="space-y-1">
                           {d.audit_trail.map((entry, idx) => (
                             <p key={idx} className="text-[11px] text-mid">
-                              <span className="font-semibold text-hi">{entry.status}</span> by {entry.actor} ({entry.role}) — {entry.note || 'No note'}{' '}
+                              <span className="font-semibold text-hi">{entry.status}</span> by {entry.actor} ({entry.role}) â€” {entry.note || 'No note'}{' '}
                               <span className="text-faint">({new Date(entry.timestamp).toLocaleString()})</span>
                             </p>
                           ))}
@@ -255,13 +255,13 @@ export default function TeacherDisputesPage() {
       <Modal
         open={Boolean(activeDispute)}
         onClose={() => setActiveDispute(null)}
-        title={`Dispute Action — ${selectedAction.toUpperCase()}`}
+        title={`Dispute Action â€” ${selectedAction.toUpperCase()}`}
       >
         <form onSubmit={handleResolve} className="space-y-4">
           {activeDispute && (
-            <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3 text-xs text-mid">
+            <div className="rounded-[6px] border border-white/10 bg-white/[0.03] p-3 text-xs text-mid">
               <p className="font-semibold text-hi">{activeDispute.student_name || activeDispute.student_email}</p>
-              <p>{activeDispute.subject || 'Session'} • Requested: {activeDispute.requested_status}</p>
+              <p>{activeDispute.subject || 'Session'} â€¢ Requested: {activeDispute.requested_status}</p>
             </div>
           )}
           <div>
@@ -274,7 +274,7 @@ export default function TeacherDisputesPage() {
               value={remarks}
               onChange={(e) => setRemarks(e.target.value)}
               placeholder="Document verification reason or rejection rationale..."
-              className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-xs text-hi focus:border-accent focus:outline-none"
+              className="w-full rounded-[6px] border border-white/15 bg-black/40 px-3 py-2 text-xs text-hi focus:border-accent focus:outline-none"
             />
           </div>
           <div className="flex justify-end gap-2">

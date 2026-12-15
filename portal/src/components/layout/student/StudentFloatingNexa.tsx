@@ -251,11 +251,11 @@ export function StudentFloatingNexa() {
             }
           }}
           style={{ right: `${pos.right}px`, bottom: `${pos.bottom}px` }}
-          className="fixed z-40 flex h-12 items-center gap-2 rounded-full border border-accent/40 bg-[#12121a]/95 px-4 text-xs font-semibold text-hi shadow-2xl shadow-accent/25 backdrop-blur-xl transition-shadow hover:border-accent hover:shadow-accent/40 touch-none"
+          className="fixed z-40 flex h-11 items-center gap-2 rounded-[8px] border border-accent/40 bg-[#12121a]/95 px-3.5 text-xs font-semibold text-hi shadow-2xl shadow-accent/25 backdrop-blur-xl transition-shadow hover:border-accent hover:shadow-accent/40 touch-none"
           aria-label="Open Nexa AI Assistant (drag to reposition)"
           title="Ask Nexa AI (drag to reposition)"
         >
-          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-tr from-accent to-accent2 text-[#050507]">
+          <span className="flex h-7 w-7 items-center justify-center rounded-[6px] bg-gradient-to-tr from-accent to-accent2 text-[#050507]">
             <Bot className="h-4 w-4" />
           </span>
           <span className="hidden sm:inline">Ask Nexa</span>
@@ -269,14 +269,14 @@ export function StudentFloatingNexa() {
           aria-label="Nexa AI Copilot"
           className={`fixed z-50 flex flex-col overflow-hidden border border-white/[0.12] bg-[#0b0b10]/98 shadow-2xl shadow-black/90 backdrop-blur-xl transition-all duration-200 ${
             expanded
-              ? 'inset-3 sm:inset-6 rounded-2xl'
-              : 'inset-x-2 bottom-16 h-[70dvh] rounded-2xl sm:inset-auto sm:right-5 sm:bottom-5 sm:h-[540px] sm:w-[400px]'
+              ? 'inset-3 sm:inset-6 rounded-[8px]'
+              : 'inset-x-2 bottom-16 h-[70dvh] rounded-[8px] sm:inset-auto sm:right-5 sm:bottom-5 sm:h-[540px] sm:w-[400px]'
           }`}
         >
           {/* Header */}
           <div className="flex items-center justify-between gap-2 border-b border-white/[0.08] bg-white/[0.03] px-4 py-3">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-tr from-accent to-accent2 text-[#050507]">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] bg-gradient-to-tr from-accent to-accent2 text-[#050507]">
                 <Bot className="h-4 w-4" />
               </div>
               <div className="min-w-0">
@@ -330,7 +330,7 @@ export function StudentFloatingNexa() {
                       key={p}
                       type="button"
                       onClick={() => sendMessage(p)}
-                      className="flex w-full items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-white/[0.02] px-3 py-2 text-left text-xs text-hi hover:border-accent/40 hover:bg-accent/10 transition-colors"
+                      className="flex w-full items-center justify-between gap-2 rounded-[6px] border border-white/[0.08] bg-white/[0.02] px-3 py-2 text-left text-xs text-hi hover:border-accent/40 hover:bg-accent/10 transition-colors"
                     >
                       <span className="truncate">{p}</span>
                       <ArrowRight className="h-3.5 w-3.5 shrink-0 text-accent" />
@@ -342,7 +342,7 @@ export function StudentFloatingNexa() {
               messages.map((m) => (
                 <div key={m.id} className={`flex flex-col ${m.role === 'user' ? 'items-end' : 'items-start'}`}>
                   <div
-                    className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed whitespace-pre-wrap break-words ${
+                    className={`max-w-[88%] rounded-[8px] px-3.5 py-2.5 text-xs leading-relaxed whitespace-pre-wrap break-words ${
                       m.role === 'user'
                         ? 'bg-gradient-to-r from-accent to-accent2 text-[#050507] font-medium'
                         : m.error
@@ -403,13 +403,13 @@ export function StudentFloatingNexa() {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask Nexa about your attendance…"
-              className="flex-1 rounded-xl border border-white/[0.08] bg-surface px-3 py-2 text-xs text-hi placeholder:text-faint focus:border-accent focus:outline-none"
+              className="flex-1 rounded-[6px] border border-white/[0.08] bg-surface px-3 py-2 text-xs text-hi placeholder:text-faint focus:border-accent focus:outline-none"
             />
             {streaming ? (
               <button
                 type="button"
                 onClick={stopGeneration}
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-red-500/30 bg-red-500/15 text-red-300 hover:bg-red-500/25"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] border border-red-500/30 bg-red-500/15 text-red-300 hover:bg-red-500/25"
                 aria-label="Stop generation"
                 title="Stop generating"
               >
@@ -419,7 +419,7 @@ export function StudentFloatingNexa() {
               <button
                 type="submit"
                 disabled={!input.trim()}
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-accent text-[#050507] disabled:opacity-40"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] bg-accent text-[#050507] disabled:opacity-40"
                 aria-label="Send message"
               >
                 <Send className="h-3.5 w-3.5" />

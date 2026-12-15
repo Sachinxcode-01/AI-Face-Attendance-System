@@ -141,7 +141,7 @@ export function StudentSupportView() {
     <DashboardLayout>
       <MotionPage>
         <PageHeader
-          kicker="Communication · Support"
+          kicker="Communication Â· Support"
           title="Help & Support Centre"
           subtitle="Search verified student self-service guides or log a support request for your institutional support team."
           actions={
@@ -166,7 +166,7 @@ export function StudentSupportView() {
                 type="text"
                 value={faqSearch}
                 onChange={(e) => setFaqSearch(e.target.value)}
-                placeholder="Search help articles (QR, biometric, leave, disputes)…"
+                placeholder="Search help articles (QR, biometric, leave, disputes)â€¦"
                 className="input-bytune w-full pl-9 text-xs h-9"
               />
             </div>
@@ -186,7 +186,7 @@ export function StudentSupportView() {
 
             <div className="space-y-3">
               {articles.map((art: any) => (
-                <div key={art.id} className="rounded-xl border border-edge bg-surface/50 p-4 space-y-2">
+                <div key={art.id} className="rounded-[6px] border border-edge bg-surface/50 p-4 space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <h4 className="font-display text-sm font-semibold text-hi">{art.title}</h4>
                     <Badge tone="neutral">{art.category.replace(/_/g, ' ')}</Badge>
@@ -216,7 +216,7 @@ export function StudentSupportView() {
             ) : (
               <div className="space-y-3">
                 {tickets.map((t: any) => (
-                  <div key={t.id} className="rounded-xl border border-edge bg-surface/50 p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div key={t.id} className="rounded-[6px] border border-edge bg-surface/50 p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-display text-sm font-semibold text-hi truncate">{t.subject}</span>
@@ -224,7 +224,7 @@ export function StudentSupportView() {
                       </div>
                       <p className="text-xs text-mid truncate mt-0.5">{t.description}</p>
                       <p className="font-mono text-[10px] text-faint mt-1">
-                        {t.category} · Updated {t.updated_at ? new Date(t.updated_at).toLocaleDateString() : ''}
+                        {t.category} Â· Updated {t.updated_at ? new Date(t.updated_at).toLocaleDateString() : ''}
                       </p>
                     </div>
                     <Button variant="secondary" onClick={() => setSelectedTicket(t)} className="min-h-0 h-8 px-3 text-xs shrink-0">
@@ -261,13 +261,13 @@ export function StudentSupportView() {
                 rows={4}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Provide clear context, error correlation IDs if shown, or affected subject/date…"
+                placeholder="Provide clear context, error correlation IDs if shown, or affected subject/dateâ€¦"
                 className="input-bytune w-full text-sm"
               />
             </div>
             <div className="flex flex-wrap items-center gap-3">
               <label className="btn-pill-glass min-h-0 h-9 px-3.5 text-xs cursor-pointer flex items-center gap-1.5">
-                <Upload className="h-3.5 w-3.5" /> {uploading ? 'Uploading…' : 'Attach Screenshot / PDF'}
+                <Upload className="h-3.5 w-3.5" /> {uploading ? 'Uploadingâ€¦' : 'Attach Screenshot / PDF'}
                 <input type="file" accept=".pdf,image/png,image/jpeg,image/webp" className="hidden" onChange={handleUpload} />
               </label>
               {attachmentName && (
@@ -296,7 +296,7 @@ export function StudentSupportView() {
 
               <div className="space-y-2.5 max-h-60 overflow-y-auto">
                 {(selectedTicket.messages || []).map((m: any, idx: number) => (
-                  <div key={idx} className="rounded-xl border border-edge bg-surface/50 p-3 text-xs">
+                  <div key={idx} className="rounded-[6px] border border-edge bg-surface/50 p-3 text-xs">
                     <div className="flex justify-between font-mono text-[10px] text-faint mb-1">
                       <span className="uppercase">{m.sender_role}</span>
                       <span>{m.created_at ? new Date(m.created_at).toLocaleString() : ''}</span>
@@ -312,7 +312,7 @@ export function StudentSupportView() {
                     type="text"
                     value={replyText}
                     onChange={(e) => setReplyText(e.target.value)}
-                    placeholder="Add a follow-up message…"
+                    placeholder="Add a follow-up messageâ€¦"
                     className="input-bytune flex-1 text-xs h-9"
                   />
                   <Button type="submit" className="min-h-0 h-9 px-4 text-xs">Send</Button>

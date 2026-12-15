@@ -121,7 +121,7 @@ const handleKioskVerify = async () => {
     setLastResult({
       ok: true,
       title: `Verified: ${res.student_name || selectedStudentEmail}`,
-      detail: `Confidence ${(Number(res.confidence || 0) * 100).toFixed(1)}% · Receipt ${res.receipt_id}`,
+      detail: `Confidence ${(Number(res.confidence || 0) * 100).toFixed(1)}% Â· Receipt ${res.receipt_id}`,
     });
     push('Kiosk verification succeeded', 'success');
     setSelectedStudentEmail('');
@@ -190,7 +190,7 @@ return (
                     <div className="flex flex-wrap items-center justify-between gap-2 text-left">
                       <div className="min-w-0">
                         <h2 className="font-display text-lg sm:text-xl font-bold text-hi truncate">{selected.subject}</h2>
-                        <p className="font-mono text-xs text-mid">{selected.room || 'Main Hall'} · {selected.students_checked_in}/{selected.total_enrolled_seen} present</p>
+                        <p className="font-mono text-xs text-mid">{selected.room || 'Main Hall'} Â· {selected.students_checked_in}/{selected.total_enrolled_seen} present</p>
                       </div>
                       <Badge tone={selected.is_active && selected.status !== 'paused' ? 'success' : 'neutral'} pulse={selected.is_active && selected.status !== 'paused'}>
                         {selected.status || (selected.is_active ? 'Live' : 'Ended')}
@@ -199,7 +199,7 @@ return (
 
                           {selected.is_active && selected.status !== 'paused' ? (
                             <>
-                              <div className="relative overflow-hidden rounded-[18px] border border-white/10 bg-black/60 aspect-video flex items-center justify-center">
+                              <div className="relative overflow-hidden rounded-[8px] border border-white/10 bg-black/60 aspect-video flex items-center justify-center">
                                 <video ref={videoRef} autoPlay playsInline muted className={`h-full w-full object-cover ${cameraState === 'ready' ? 'block' : 'hidden'}`} />
                                 {cameraState !== 'ready' && (
                                   <div className="p-6 text-center">
@@ -209,7 +209,7 @@ return (
                                         ? 'Camera permission denied. Allow access or use manual attendance below.'
                                         : cameraState === 'unavailable'
                                           ? 'No camera detected on this terminal. Use manual attendance fallback.'
-                                          : 'Initializing podium camera…'}
+                                          : 'Initializing podium cameraâ€¦'}
                                     </p>
                                   </div>
                                 )}
@@ -218,12 +218,12 @@ return (
                               <select
                                 value={selectedStudentEmail}
                                 onChange={(e) => setSelectedStudentEmail(e.target.value)}
-                                className="w-full rounded-xl border border-[var(--hairline)] bg-surface px-3.5 py-2.5 text-base sm:text-xs text-hi focus:border-accent focus:outline-none"
+                                className="w-full rounded-[6px] border border-[var(--hairline)] bg-surface px-3.5 py-2.5 text-base sm:text-xs text-hi focus:border-accent focus:outline-none"
                               >
-                                <option value="">Select enrolled student to verify ({unmarkedStudents.length} unmarked)…</option>
+                                <option value="">Select enrolled student to verify ({unmarkedStudents.length} unmarked)â€¦</option>
                                 {unmarkedStudents.map((st) => (
                                   <option key={st.email} value={st.email}>
-                                    {st.full_name} ({st.student_id || st.email}) — {st.biometric_enrolled ? 'Face Enrolled' : 'Not Enrolled'}
+                                    {st.full_name} ({st.student_id || st.email}) â€” {st.biometric_enrolled ? 'Face Enrolled' : 'Not Enrolled'}
                                   </option>
                                 ))}
                               </select>
@@ -235,7 +235,7 @@ return (
                                   className="btn-pill-accent h-10 px-6 text-xs font-semibold flex items-center gap-2 disabled:opacity-40"
                                 >
                                   <ScanFace className="h-4 w-4" />
-                                  {verifying ? 'Verifying…' : 'Verify Face'}
+                                  {verifying ? 'Verifyingâ€¦' : 'Verify Face'}
                                 </button>
                                 <button
                                   onClick={handleManualFallback}
@@ -255,7 +255,7 @@ return (
                 )}
 
                         {lastResult && (
-                          <div className={`rounded-xl border p-3.5 text-left text-xs ${lastResult.ok ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200' : 'border-amber-500/30 bg-amber-500/10 text-amber-200'}`}>
+                          <div className={`rounded-[6px] border p-3.5 text-left text-xs ${lastResult.ok ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200' : 'border-amber-500/30 bg-amber-500/10 text-amber-200'}`}>
                             <div className="flex items-center gap-2 font-semibold">
                               {lastResult.ok ? <CheckCircle2 className="h-4 w-4 text-emerald-400" /> : <AlertTriangle className="h-4 w-4 text-amber-400" />}
                               <span>{lastResult.title}</span>
@@ -292,7 +292,7 @@ return (
                       <div className="h-2 rounded-full bg-emerald-400" style={{ width: `${diagnostics?.biometric_readiness_pct ?? 0}%` }} />
                     </div>
                     <p className="text-[11px] text-faint">
-                      AI Service: {diagnostics?.ai_service_status === 'ready' ? 'Online (ArcFace 512-D)' : 'Unavailable — use QR or Manual fallback'}
+                      AI Service: {diagnostics?.ai_service_status === 'ready' ? 'Online (ArcFace 512-D)' : 'Unavailable â€” use QR or Manual fallback'}
                     </p>
                   </div>
                 </Card>
@@ -304,7 +304,7 @@ return (
                       <button
                         key={s.id}
                         onClick={() => setSelectedId(s.id)}
-                        className={`w-full rounded-[16px] border p-3.5 text-left transition-all ${selectedId === s.id
+                        className={`w-full rounded-[8px] border p-3.5 text-left transition-all ${selectedId === s.id
                             ? 'border-accent/40 bg-accent/10'
                             : 'border-white/10 bg-white/[0.03] hover:bg-white/[0.06]'
                           }`}
@@ -314,7 +314,7 @@ return (
                           {s.is_active && <Badge tone="success" pulse>Live</Badge>}
                         </div>
                         <p className="mt-1 font-mono text-[10.5px] text-faint">
-                          {s.students_checked_in} checked in • {s.attendance_rate}%
+                          {s.students_checked_in} checked in â€¢ {s.attendance_rate}%
                         </p>
                       </button>
                     ))}

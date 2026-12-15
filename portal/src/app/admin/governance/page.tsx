@@ -143,8 +143,8 @@ return (
       subtitle="Protected append-only audit trail, institution settings, delegated permissions, data governance, and SIS integrations."
     />
 
-    {error && <div className="mb-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-300">{error}</div>}
-    {notice && <div className="mb-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-300">{notice}</div>}
+    {error && <div className="mb-4 rounded-[6px] border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-300">{error}</div>}
+    {notice && <div className="mb-4 rounded-[6px] border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-300">{notice}</div>}
 
                 <div className="mb-6 flex flex-wrap gap-2">
                   <Button variant={tab === 'settings' ? 'primary' : 'secondary'} onClick={() => setTab('settings')}>Settings &amp; Backups</Button>
@@ -160,17 +160,17 @@ return (
                       <h3 className="font-display text-sm font-bold text-white mb-3">Institutional Settings &amp; Data Retention</h3>
                       {settings ? (
                         <form onSubmit={handleSaveSettings} className="space-y-3 text-xs">
-                          <input value={settings.name || ''} onChange={(e) => setSettings({ ...settings, name: e.target.value })} placeholder="Institution Name" className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-                          <input value={settings.address || ''} onChange={(e) => setSettings({ ...settings, address: e.target.value })} placeholder="Campus Address" className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-                          <input value={settings.admin_email || ''} onChange={(e) => setSettings({ ...settings, admin_email: e.target.value })} placeholder="Official Admin Email" className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+                          <input value={settings.name || ''} onChange={(e) => setSettings({ ...settings, name: e.target.value })} placeholder="Institution Name" className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+                          <input value={settings.address || ''} onChange={(e) => setSettings({ ...settings, address: e.target.value })} placeholder="Campus Address" className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+                          <input value={settings.admin_email || ''} onChange={(e) => setSettings({ ...settings, admin_email: e.target.value })} placeholder="Official Admin Email" className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             <div>
                               <label className="text-faint block mb-1">Attendance Retention (Days)</label>
-                              <input type="number" value={settings.governance_config?.attendance_retention_days ?? 1825} onChange={(e) => setSettings({ ...settings, governance_config: { ...settings.governance_config, attendance_retention_days: Number(e.target.value) } })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+                              <input type="number" value={settings.governance_config?.attendance_retention_days ?? 1825} onChange={(e) => setSettings({ ...settings, governance_config: { ...settings.governance_config, attendance_retention_days: Number(e.target.value) } })} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
                             </div>
                             <div>
                               <label className="text-faint block mb-1">Security Snapshot Retention (Days)</label>
-                              <input type="number" value={settings.governance_config?.security_snapshot_retention_days ?? 30} onChange={(e) => setSettings({ ...settings, governance_config: { ...settings.governance_config, security_snapshot_retention_days: Number(e.target.value) } })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+                              <input type="number" value={settings.governance_config?.security_snapshot_retention_days ?? 30} onChange={(e) => setSettings({ ...settings, governance_config: { ...settings.governance_config, security_snapshot_retention_days: Number(e.target.value) } })} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
                             </div>
                           </div>
                             <Button type="submit">Save Configuration</Button>
@@ -200,10 +200,10 @@ return (
                       </div>
                       <div className="space-y-2 text-xs max-h-64 overflow-y-auto">
                         {backups.length === 0 ? <p className="text-faint">No backup metadata records recorded yet.</p> : backups.map((b) => (
-                          <div key={b.id} className="flex items-center justify-between rounded-xl border border-white/5 bg-white/[0.02] p-2.5">
+                          <div key={b.id} className="flex items-center justify-between rounded-[6px] border border-white/5 bg-white/[0.02] p-2.5">
                             <div>
                               <p className="font-mono text-white">{b.backup_id}</p>
-                              <p className="text-faint">{b.backup_type} • {new Date(b.restore_point).toLocaleString()}</p>
+                              <p className="text-faint">{b.backup_type} â€¢ {new Date(b.restore_point).toLocaleString()}</p>
                             </div>
                             <Badge tone={b.status === 'SUCCESS' ? 'success' : 'warning'}>{b.status}</Badge>
                           </div>
@@ -218,8 +218,8 @@ return (
               <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
                 <h3 className="font-display text-sm font-bold text-white">Protected Administrative Audit Trail</h3>
                 <div className="flex flex-wrap gap-2 text-xs">
-                  <input value={auditActor} onChange={(e) => setAuditActor(e.target.value)} placeholder="Filter actor email..." className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-1.5 text-white" />
-                  <select value={auditModule} onChange={(e) => setAuditModule(e.target.value)} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-1.5 text-white">
+                  <input value={auditActor} onChange={(e) => setAuditActor(e.target.value)} placeholder="Filter actor email..." className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-1.5 text-white" />
+                  <select value={auditModule} onChange={(e) => setAuditModule(e.target.value)} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-1.5 text-white">
                     <option value="all">All Modules</option>
                     <option value="ADMIN">ADMIN</option>
                     <option value="ACADEMIC">ACADEMIC</option>
@@ -236,9 +236,9 @@ return (
               </div>
                     <div className="space-y-2 text-xs max-h-96 overflow-y-auto font-mono">
                       {sysLogs.map((l) => (
-                        <div key={l.id} className="flex flex-wrap justify-between gap-2 rounded-xl border border-white/5 bg-white/[0.02] p-2.5">
+                        <div key={l.id} className="flex flex-wrap justify-between gap-2 rounded-[6px] border border-white/5 bg-white/[0.02] p-2.5">
                           <div>
-                            <span className="text-accent">[{l.module}]</span> <span className="text-white font-semibold">{l.action}</span> — {l.actor_email}
+                            <span className="text-accent">[{l.module}]</span> <span className="text-white font-semibold">{l.action}</span> â€” {l.actor_email}
                           </div>
                           <span className="text-faint">{new Date(l.created_at).toLocaleString()}</span>
                         </div>
@@ -261,8 +261,8 @@ return (
                             <Card>
                               <h3 className="font-display text-sm font-bold text-white mb-3 flex items-center gap-2"><KeyRound className="h-4 w-4 text-accent" /> Create Custom Institutional Role</h3>
                               <form onSubmit={handleCreateRole} className="space-y-3 text-xs">
-                                <input required placeholder="Role identifier (e.g. exam_cell)" value={newRole.name} onChange={(e) => setNewRole({ ...newRole, name: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-                                <input placeholder="Description" value={newRole.description} onChange={(e) => setNewRole({ ...newRole, description: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+                                <input required placeholder="Role identifier (e.g. exam_cell)" value={newRole.name} onChange={(e) => setNewRole({ ...newRole, name: e.target.value })} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+                                <input placeholder="Description" value={newRole.description} onChange={(e) => setNewRole({ ...newRole, description: e.target.value })} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
                                 <div className="max-h-40 overflow-y-auto grid grid-cols-2 gap-1.5">
                                   {(rolesData.available_permissions || []).map((p: string) => (
                                     <label key={p} className="flex items-center gap-1.5 rounded border border-white/5 bg-white/[0.02] px-2 py-1">
@@ -283,7 +283,7 @@ return (
                               <h3 className="font-display text-sm font-bold text-white mb-3 flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-emerald-400" /> System &amp; Custom Roles</h3>
                               <div className="space-y-2 text-xs max-h-80 overflow-y-auto">
                                 {[...(rolesData.custom_roles || []), ...(rolesData.system_roles || [])].map((r: any, idx: number) => (
-                                  <div key={idx} className="rounded-xl border border-white/5 bg-white/[0.02] p-2.5">
+                                  <div key={idx} className="rounded-[6px] border border-white/5 bg-white/[0.02] p-2.5">
                                     <div className="flex justify-between items-center">
                                       <span className="font-semibold text-white uppercase font-mono">{r.name}</span>
                                       <Badge tone={r.is_system ? 'neutral' : 'success'}>{r.is_system ? 'System' : 'Custom'}</Badge>
@@ -301,14 +301,14 @@ return (
                           <Card>
                             <h3 className="font-display text-sm font-bold text-white mb-3 flex items-center gap-2"><Database className="h-4 w-4 text-accent" /> Submit Lifecycle / Privacy Request</h3>
                             <form onSubmit={handleCreateGovReq} className="space-y-3 text-xs">
-                              <select value={govForm.request_type} onChange={(e) => setGovForm({ ...govForm, request_type: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white">
+                              <select value={govForm.request_type} onChange={(e) => setGovForm({ ...govForm, request_type: e.target.value })} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white">
                                 <option value="data_export">Authorised Data Export</option>
                                 <option value="biometric_erasure">Biometric Profile Erasure</option>
                                 <option value="record_archival">Academic Record Archival</option>
                                 <option value="account_deletion">Personal Account Deletion</option>
                               </select>
-                              <input required type="email" placeholder="Target User Email" value={govForm.target_email} onChange={(e) => setGovForm({ ...govForm, target_email: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-                              <textarea rows={2} placeholder="Reason / Legal Basis" value={govForm.reason} onChange={(e) => setGovForm({ ...govForm, reason: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+                              <input required type="email" placeholder="Target User Email" value={govForm.target_email} onChange={(e) => setGovForm({ ...govForm, target_email: e.target.value })} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+                              <textarea rows={2} placeholder="Reason / Legal Basis" value={govForm.reason} onChange={(e) => setGovForm({ ...govForm, reason: e.target.value })} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
                               <Button type="submit">Log Governance Request</Button>
                             </form>
                           </Card>
@@ -316,16 +316,16 @@ return (
                           <Card>
                             <h3 className="font-display text-sm font-bold text-white mb-3">Governance Request Queue</h3>
                             {govError ? (
-                              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-300">
+                              <div className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-300">
                                 <span>{govError}</span>
                                 <Button variant="secondary" onClick={loadAll}>Retry</Button>
                               </div>
                             ) : (
                             <div className="space-y-2 text-xs max-h-72 overflow-y-auto">
                               {govRequests.length === 0 ? <p className="text-faint">No governance requests recorded.</p> : govRequests.map((g) => (
-                                <div key={g.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/5 bg-white/[0.02] p-2.5">
+                                <div key={g.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-white/5 bg-white/[0.02] p-2.5">
                                   <div>
-                                    <p className="font-semibold text-white">{g.request_type} • {g.target_email}</p>
+                                    <p className="font-semibold text-white">{g.request_type} â€¢ {g.target_email}</p>
                                     <p className="text-[11px] text-faint">{g.reason || 'No notes'}</p>
                                   </div>
                                   <div className="flex items-center gap-1.5">
@@ -377,14 +377,14 @@ return (
                         <Card>
                           <h3 className="font-display text-sm font-bold text-white mb-3 flex items-center gap-2"><Plug className="h-4 w-4 text-accent" /> Institutional Integrations (SIS / LMS)</h3>
                           <div className="space-y-3 text-xs max-w-xl">
-                            <select value={sisProvider} onChange={(e) => { sisDirtyRef.current = true; setSisProvider(e.target.value); }} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white">
+                            <select value={sisProvider} onChange={(e) => { sisDirtyRef.current = true; setSisProvider(e.target.value); }} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white">
                               <option value="none">Select SIS Provider...</option>
                               {sisConnectors.map((c: any) => <option key={c.id || c.provider} value={c.id || c.provider}>{c.name || c.provider}</option>)}
                               <option value="oneroster">OneRoster 1.1</option>
                               <option value="canvas">Canvas LMS</option>
                               <option value="moodle">Moodle</option>
                             </select>
-                            <input placeholder="External SIS API Base URL (https://...)" value={sisUrl} onChange={(e) => { sisDirtyRef.current = true; setSisUrl(e.target.value); }} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+                            <input placeholder="External SIS API Base URL (https://...)" value={sisUrl} onChange={(e) => { sisDirtyRef.current = true; setSisUrl(e.target.value); }} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
                             <div className="flex flex-wrap gap-2">
                               <Button
                                 variant="secondary"

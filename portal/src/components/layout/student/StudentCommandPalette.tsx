@@ -214,7 +214,7 @@ export function StudentCommandPalette({
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center pt-[10vh] px-3 sm:px-4" role="dialog" aria-modal="true" aria-label="Global workspace search">
       <div className="fixed inset-0 bg-black/75 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative z-10 w-full max-w-xl overflow-hidden rounded-2xl border border-white/[0.12] bg-[#0e0e14] shadow-2xl shadow-black/90">
+      <div className="relative z-10 w-full max-w-xl overflow-hidden rounded-[8px] border border-white/[0.12] bg-[#0e0e14] shadow-2xl shadow-black/90">
         <div className="flex items-center gap-3 border-b border-white/[0.08] px-4 py-3">
           <Search className="h-4 w-4 text-accent shrink-0" />
           <input
@@ -253,11 +253,11 @@ export function StudentCommandPalette({
                     router.push(r.href);
                     onClose();
                   }}
-                  className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors ${
+                  className={`flex w-full items-center gap-3 rounded-[6px] px-3 py-2.5 text-left transition-colors ${
                     selected ? 'bg-accent/15 border border-accent/30' : 'border border-transparent hover:bg-white/[0.04]'
                   }`}
                 >
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.03]">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] border border-white/[0.08] bg-white/[0.03]">
                     {iconForCategory(r.category)}
                   </div>
                   <div className="min-w-0 flex-1">

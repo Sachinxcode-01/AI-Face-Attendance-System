@@ -125,7 +125,7 @@ export function ParentLeavesTab({ wardEmail, wardName, onRefresh }: Props) {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
       <div className="lg:col-span-6 space-y-6">
-        <div className="rounded-[22px] card-surface p-6">
+        <div className="rounded-[8px] card-surface p-6">
           <h3 className="font-display text-base font-bold text-hi mb-4 flex items-center gap-2">
             <FileText className="h-5 w-5 text-amber" />
             <span>Submit Guardian Leave Application — {wardName}</span>
@@ -137,7 +137,7 @@ export function ParentLeavesTab({ wardEmail, wardName, onRefresh }: Props) {
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
-                  className="w-full rounded-xl bg-[#0B0B10] border border-white/10 px-3 py-2 text-base sm:text-xs text-hi"
+                  className="w-full rounded-[6px] bg-bg1 border border-[var(--hairline)] px-3 py-2 text-base sm:text-xs text-hi"
                 >
                   <option value="Medical">Medical Leave</option>
                   <option value="Personal">Personal Leave</option>
@@ -153,7 +153,7 @@ export function ParentLeavesTab({ wardEmail, wardName, onRefresh }: Props) {
                   type="date"
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
-                  className="w-full rounded-xl bg-white/[0.04] border border-white/10 px-3 py-2 text-base sm:text-xs text-hi"
+                  className="w-full rounded-[6px] bg-bg1 border border-[var(--hairline)] px-3 py-2 text-base sm:text-xs text-hi"
                   required
                 />
               </div>
@@ -163,7 +163,7 @@ export function ParentLeavesTab({ wardEmail, wardName, onRefresh }: Props) {
                   type="date"
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
-                  className="w-full rounded-xl bg-white/[0.04] border border-white/10 px-3 py-2 text-base sm:text-xs text-hi"
+                  className="w-full rounded-[6px] bg-bg1 border border-[var(--hairline)] px-3 py-2 text-base sm:text-xs text-hi"
                   required
                 />
               </div>
@@ -175,7 +175,7 @@ export function ParentLeavesTab({ wardEmail, wardName, onRefresh }: Props) {
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="Provide detailed leave reason..."
-              className="w-full rounded-[16px] bg-white/[0.04] border border-white/10 p-3 text-base sm:text-xs text-hi placeholder-faint"
+              className="w-full rounded-[6px] bg-bg1 border border-[var(--hairline)] p-3 text-base sm:text-xs text-hi placeholder-faint"
             />
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="inline-flex items-center gap-2 text-xs text-mid cursor-pointer hover:text-hi">
@@ -192,14 +192,14 @@ export function ParentLeavesTab({ wardEmail, wardName, onRefresh }: Props) {
           </form>
         </div>
 
-        <div className="rounded-[22px] card-surface p-6">
+        <div className="rounded-[8px] card-surface p-6">
           <h3 className="font-display text-base font-bold text-hi mb-3">Leave Application History</h3>
           {leaves.length === 0 ? (
             <p className="text-xs text-faint">No leave applications found for this ward.</p>
           ) : (
             <div className="space-y-2.5">
               {leaves.map((l: any) => (
-                <div key={l.id} className="flex items-center justify-between rounded-[16px] bg-white/[0.02] border border-white/5 p-3">
+                <div key={l.id} className="flex items-center justify-between rounded-[8px] bg-white/[0.02] border border-white/5 p-3">
                   <div>
                     <p className="text-xs font-bold text-hi">
                       {l.category || 'Leave'} • {l.start_date} to {l.end_date}
@@ -208,7 +208,7 @@ export function ParentLeavesTab({ wardEmail, wardName, onRefresh }: Props) {
                     {l.remarks && <p className="text-[11px] text-faint">Remarks: {l.remarks}</p>}
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white/5 text-hi">{l.status}</span>
+                    <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-[6px] bg-white/5 text-hi">{l.status}</span>
                     {['Pending', 'Under Review', 'Clarification'].includes(l.status) && (
                       <button type="button" onClick={() => handleWithdraw(l.id)} className="text-[11px] text-red-300 hover:underline">
                         Withdraw
@@ -223,7 +223,7 @@ export function ParentLeavesTab({ wardEmail, wardName, onRefresh }: Props) {
       </div>
 
       <div className="lg:col-span-6 space-y-6">
-        <div className="rounded-[22px] card-surface p-6">
+        <div className="rounded-[8px] card-surface p-6">
           <h3 className="font-display text-base font-bold text-hi mb-4 flex items-center gap-2">
             <MessageSquare className="h-5 w-5 text-spotify" />
             <span>Institutional Enquiry Channel</span>
@@ -236,12 +236,12 @@ export function ParentLeavesTab({ wardEmail, wardName, onRefresh }: Props) {
                 value={enqSubject}
                 onChange={(e) => setEnqSubject(e.target.value)}
                 placeholder="Enquiry subject"
-                className="rounded-xl bg-white/[0.04] border border-white/10 px-3 py-2 text-xs text-hi placeholder-faint"
+                className="rounded-[6px] bg-bg1 border border-[var(--hairline)] px-3 py-2 text-xs text-hi placeholder-faint"
               />
               <select
                 value={enqCategory}
                 onChange={(e) => setEnqCategory(e.target.value)}
-                className="rounded-xl bg-[#0B0B10] border border-white/10 px-3 py-2 text-xs text-hi"
+                className="rounded-[6px] bg-bg1 border border-[var(--hairline)] px-3 py-2 text-xs text-hi"
               >
                 <option value="attendance_enquiry">Attendance Enquiry</option>
                 <option value="policy_clarification">Policy Clarification</option>
@@ -256,7 +256,7 @@ export function ParentLeavesTab({ wardEmail, wardName, onRefresh }: Props) {
               value={enqMessage}
               onChange={(e) => setEnqMessage(e.target.value)}
               placeholder="Write your message to the authorised department coordinator..."
-              className="w-full rounded-[16px] bg-white/[0.04] border border-white/10 p-3 text-xs text-hi placeholder-faint"
+              className="w-full rounded-[6px] bg-bg1 border border-[var(--hairline)] p-3 text-xs text-hi placeholder-faint"
             />
             <button type="submit" className="btn-pill-accent px-5 py-2 text-xs font-semibold inline-flex items-center gap-2">
               <Send className="h-3.5 w-3.5" />
@@ -267,17 +267,17 @@ export function ParentLeavesTab({ wardEmail, wardName, onRefresh }: Props) {
           </form>
         </div>
 
-        <div className="rounded-[22px] card-surface p-6">
+        <div className="rounded-[8px] card-surface p-6">
           <h3 className="font-display text-base font-bold text-hi mb-3">Previous Enquiries</h3>
           {enquiries.length === 0 ? (
             <p className="text-xs text-faint">No enquiries submitted yet.</p>
           ) : (
             <div className="space-y-2.5">
               {enquiries.map((eq: any) => (
-                <div key={eq.id} className="rounded-[16px] bg-white/[0.02] border border-white/5 p-3">
+                <div key={eq.id} className="rounded-[8px] bg-white/[0.02] border border-white/5 p-3">
                   <div className="flex items-center justify-between">
                     <p className="text-xs font-bold text-hi">{eq.subject}</p>
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/5 text-amber uppercase">{eq.status}</span>
+                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-[6px] bg-white/5 text-amber uppercase">{eq.status}</span>
                   </div>
                   <p className="text-[11px] text-mid mt-1">{eq.message}</p>
                 </div>

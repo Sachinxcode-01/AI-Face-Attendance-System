@@ -56,7 +56,7 @@ export function TimetableConsole({ hierarchy, opts, onNotice, onError }: Props) 
             key={t.id}
             type="button"
             onClick={() => setSubTab(t.id)}
-            className={`rounded-xl border px-3 py-1.5 text-xs font-medium transition ${
+            className={`rounded-[6px] border px-3 py-1.5 text-xs font-medium transition ${
               subTab === t.id
                 ? 'border-accent/40 bg-accent/20 text-accent'
                 : 'border-white/10 bg-white/5 text-faint hover:bg-white/10 hover:text-white'

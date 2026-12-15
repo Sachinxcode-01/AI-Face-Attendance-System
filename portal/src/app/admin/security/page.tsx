@@ -100,13 +100,13 @@ export default function AdminSecurityPage() {
         }
       />
 
-      {error && <div className="mb-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-300">{error}</div>}
-      {notice && <div className="mb-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-300">{notice}</div>}
+      {error && <div className="mb-4 rounded-[6px] border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-300">{error}</div>}
+      {notice && <div className="mb-4 rounded-[6px] border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-300">{notice}</div>}
 
       <Card className="mb-4">
         <div className="flex flex-wrap gap-3 text-xs">
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search location, type, or assignee..." className="flex-1 min-w-[200px] rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white">
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search location, type, or assignee..." className="flex-1 min-w-[200px] rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white">
             <option value="all">All Statuses</option>
             <option value="Active">Active</option>
             <option value="Acknowledged">Acknowledged</option>
@@ -116,7 +116,7 @@ export default function AdminSecurityPage() {
             <option value="Resolved">Resolved</option>
             <option value="False positive">False positive</option>
           </select>
-          <select value={severityFilter} onChange={(e) => setSeverityFilter(e.target.value)} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white">
+          <select value={severityFilter} onChange={(e) => setSeverityFilter(e.target.value)} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white">
             <option value="all">All Severities</option>
             <option value="low">Low</option>
             <option value="medium">Medium</option>
@@ -131,10 +131,10 @@ export default function AdminSecurityPage() {
           {filtered.length === 0 ? (
             <p className="py-8 text-center text-faint">No security incidents match current filters.</p>
           ) : filtered.map((l) => (
-            <div key={l.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/5 bg-white/[0.02] p-3">
+            <div key={l.id} className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-white/5 bg-white/[0.02] p-3">
               <div>
-                <p className="font-semibold text-white">{l.location} • <span className="uppercase text-faint">{l.type}</span> <Badge className="ml-1" tone="neutral">{l.severity || 'medium'}</Badge></p>
-                <p className="text-[11px] text-faint">{new Date(l.timestamp).toLocaleString()} {l.assigned_to ? `• Assigned: ${l.assigned_to}` : ''}</p>
+                <p className="font-semibold text-white">{l.location} â€¢ <span className="uppercase text-faint">{l.type}</span> <Badge className="ml-1" tone="neutral">{l.severity || 'medium'}</Badge></p>
+                <p className="text-[11px] text-faint">{new Date(l.timestamp).toLocaleString()} {l.assigned_to ? `â€¢ Assigned: ${l.assigned_to}` : ''}</p>
                 {l.resolution_notes && <p className="mt-1 text-gray-300">{l.resolution_notes}</p>}
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -160,7 +160,7 @@ export default function AdminSecurityPage() {
       <Modal open={Boolean(selected)} onClose={() => setSelected(null)} title="Incident Investigation">
         <div className="space-y-3 text-xs">
           <div className="grid grid-cols-2 gap-2">
-            <select value={status} onChange={(e) => setStatus(e.target.value)} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white">
+            <select value={status} onChange={(e) => setStatus(e.target.value)} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white">
               <option value="Active">Active</option>
               <option value="Acknowledged">Acknowledged</option>
               <option value="Under review">Under review</option>
@@ -170,15 +170,15 @@ export default function AdminSecurityPage() {
               <option value="False positive">False positive</option>
               <option value="Closed">Closed</option>
             </select>
-            <select value={severity} onChange={(e) => setSeverity(e.target.value)} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white">
+            <select value={severity} onChange={(e) => setSeverity(e.target.value)} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white">
               <option value="low">Low</option>
               <option value="medium">Medium</option>
               <option value="high">High</option>
               <option value="critical">Critical</option>
             </select>
           </div>
-          <input placeholder="Assign Reviewer Email" value={assignedTo} onChange={(e) => setAssignedTo(e.target.value)} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-          <textarea rows={3} placeholder="Investigation Notes" value={notes} onChange={(e) => setNotes(e.target.value)} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+          <input placeholder="Assign Reviewer Email" value={assignedTo} onChange={(e) => setAssignedTo(e.target.value)} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+          <textarea rows={3} placeholder="Investigation Notes" value={notes} onChange={(e) => setNotes(e.target.value)} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setSelected(null)}>Cancel</Button>
             <Button onClick={handleSave}>Save</Button>

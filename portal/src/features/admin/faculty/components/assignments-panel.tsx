@@ -148,8 +148,8 @@ export function AssignmentsPanel({ onNotice, onError, onRefreshDashboard, onInsp
 
       const columns: AdminColumn<any>[] = [
         { key: 'faculty', header: 'Faculty', render: (r) => <span className="font-semibold text-white">{r.faculty_email}</span> },
-        { key: 'subject', header: 'Subject / Offering', render: (r) => <span>{r.subject_code ? `${r.subject_code} — ` : ''}{r.subject_name || 'Coordinator'}</span> },
-        { key: 'section', header: 'Section / Group', render: (r) => <span>{r.section_name || '—'}{r.lab_group ? ` (${r.lab_group})` : ''}</span> },
+        { key: 'subject', header: 'Subject / Offering', render: (r) => <span>{r.subject_code ? `${r.subject_code} â€” ` : ''}{r.subject_name || 'Coordinator'}</span> },
+        { key: 'section', header: 'Section / Group', render: (r) => <span>{r.section_name || 'â€”'}{r.lab_group ? ` (${r.lab_group})` : ''}</span> },
         { key: 'resp', header: 'Responsibility', render: (r) => <Badge tone="neutral">{r.responsibility}</Badge> },
         { key: 'hours', header: 'Weekly Hrs', render: (r) => <span className="font-mono text-white">{r.weekly_hours || 0}h</span> },
         {
@@ -253,17 +253,17 @@ export function AssignmentsPanel({ onNotice, onError, onRefreshDashboard, onInsp
               } catch (err: any) { onError(err?.message || 'Assignment creation failed.'); }
             }}>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <select value={assignForm.subject_id} onChange={(e) => setAssignForm({ ...assignForm, subject_id: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white">
+                <select value={assignForm.subject_id} onChange={(e) => setAssignForm({ ...assignForm, subject_id: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white">
                   <option value="">Select Subject (for teaching duties)...</option>
-                  {opts.subjects.map((s: any) => <option key={s.id} value={s.id}>{s.code} — {s.name}</option>)}
+                  {opts.subjects.map((s: any) => <option key={s.id} value={s.id}>{s.code} â€” {s.name}</option>)}
                 </select>
-                <select value={assignForm.subject_offering_id} onChange={(e) => setAssignForm({ ...assignForm, subject_offering_id: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white">
+                <select value={assignForm.subject_offering_id} onChange={(e) => setAssignForm({ ...assignForm, subject_offering_id: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white">
                   <option value="">Optional Subject Offering...</option>
                   {opts.offerings.map((o: any) => <option key={o.id} value={o.id}>{o.academic_year} Sem {o.semester} ({o.id.slice(-6)})</option>)}
                 </select>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <input required placeholder="Faculty Email or User ID *" value={assignForm.faculty_user_id} onChange={(e) => setAssignForm({ ...assignForm, faculty_user_id: e.target.value })} className="flex-1 rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+                <input required placeholder="Faculty Email or User ID *" value={assignForm.faculty_user_id} onChange={(e) => setAssignForm({ ...assignForm, faculty_user_id: e.target.value })} className="flex-1 rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
                 <Button type="button" variant="secondary" onClick={async () => {
                   try {
                     const res = await facultyApi.recommendations({ subject_id: assignForm.subject_id, subject_offering_id: assignForm.subject_offering_id });
@@ -272,17 +272,17 @@ export function AssignmentsPanel({ onNotice, onError, onRefreshDashboard, onInsp
                 }}><Sparkles className="h-3.5 w-3.5" /> Recommend Faculty</Button>
               </div>
               {recs.length > 0 && (
-                <div className="max-h-28 space-y-1 overflow-y-auto rounded-xl border border-indigo-500/30 bg-indigo-500/10 p-2">
+                <div className="max-h-28 space-y-1 overflow-y-auto rounded-[6px] border border-indigo-500/30 bg-indigo-500/10 p-2">
                   {recs.slice(0, 5).map((rec) => (
                     <button key={rec.faculty_user_id} type="button" onClick={() => setAssignForm({ ...assignForm, faculty_user_id: rec.faculty_user_id })} className="flex w-full items-center justify-between rounded px-2 py-1 text-left hover:bg-white/10">
                       <span className="text-white">{rec.faculty_name} ({rec.faculty_email})</span>
-                      <span className="text-indigo-200">Elig: {rec.eligible ? 'Yes' : 'No'} • Cap: {rec.remaining_scheduled_capacity}h • {rec.conflict_summary}</span>
+                      <span className="text-indigo-200">Elig: {rec.eligible ? 'Yes' : 'No'} â€¢ Cap: {rec.remaining_scheduled_capacity}h â€¢ {rec.conflict_summary}</span>
                     </button>
                   ))}
                 </div>
               )}
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                <select value={assignForm.responsibility} onChange={(e) => setAssignForm({ ...assignForm, responsibility: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white">
+                <select value={assignForm.responsibility} onChange={(e) => setAssignForm({ ...assignForm, responsibility: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white">
                   <option value="primary_lecturer">Primary Lecturer</option>
                   <option value="co_teacher">Co-Teacher</option>
                   <option value="lab_instructor">Lab Instructor</option>
@@ -291,9 +291,9 @@ export function AssignmentsPanel({ onNotice, onError, onRefreshDashboard, onInsp
                   <option value="class_coordinator">Class Coordinator</option>
                   <option value="assistant_coordinator">Assistant Coordinator</option>
                 </select>
-                <input type="number" min={0} max={40} placeholder="Weekly Hrs" value={assignForm.weekly_hours} onChange={(e) => setAssignForm({ ...assignForm, weekly_hours: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-                <input type="date" value={assignForm.effective_start_date} onChange={(e) => setAssignForm({ ...assignForm, effective_start_date: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-                <input type="date" placeholder="End Date (opt)" value={assignForm.effective_end_date} onChange={(e) => setAssignForm({ ...assignForm, effective_end_date: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+                <input type="number" min={0} max={40} placeholder="Weekly Hrs" value={assignForm.weekly_hours} onChange={(e) => setAssignForm({ ...assignForm, weekly_hours: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+                <input type="date" value={assignForm.effective_start_date} onChange={(e) => setAssignForm({ ...assignForm, effective_start_date: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+                <input type="date" placeholder="End Date (opt)" value={assignForm.effective_end_date} onChange={(e) => setAssignForm({ ...assignForm, effective_end_date: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
               </div>
               <label className="flex items-center gap-2 text-faint">
                 <input type="checkbox" checked={assignForm.allow_exceptional_eligibility} onChange={(e) => setAssignForm({ ...assignForm, allow_exceptional_eligibility: e.target.checked })} />
@@ -308,12 +308,12 @@ export function AssignmentsPanel({ onNotice, onError, onRefreshDashboard, onInsp
 
           <Modal open={showElig} onClose={() => setShowElig(false)} title="Configure Faculty Subject Eligibility">
             <div className="space-y-3 text-xs">
-              <input placeholder="Faculty Email or User ID *" value={eligForm.faculty_user_id} onChange={(e) => setEligForm({ ...eligForm, faculty_user_id: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-              <select value={eligForm.subject_id} onChange={(e) => setEligForm({ ...eligForm, subject_id: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white">
+              <input placeholder="Faculty Email or User ID *" value={eligForm.faculty_user_id} onChange={(e) => setEligForm({ ...eligForm, faculty_user_id: e.target.value })} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+              <select value={eligForm.subject_id} onChange={(e) => setEligForm({ ...eligForm, subject_id: e.target.value })} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white">
                 <option value="">Select Subject *</option>
-                {opts.subjects.map((s: any) => <option key={s.id} value={s.id}>{s.code} — {s.name}</option>)}
+                {opts.subjects.map((s: any) => <option key={s.id} value={s.id}>{s.code} â€” {s.name}</option>)}
               </select>
-              <input placeholder="Qualification / domain note" value={eligForm.qualification_note} onChange={(e) => setEligForm({ ...eligForm, qualification_note: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+              <input placeholder="Qualification / domain note" value={eligForm.qualification_note} onChange={(e) => setEligForm({ ...eligForm, qualification_note: e.target.value })} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
               <div className="flex justify-end gap-2">
                 <Button variant="ghost" onClick={() => setShowElig(false)}>Cancel</Button>
                 <Button disabled={!eligForm.faculty_user_id || !eligForm.subject_id} onClick={async () => {
@@ -331,14 +331,14 @@ export function AssignmentsPanel({ onNotice, onError, onRefreshDashboard, onInsp
           <Modal open={Boolean(depModal)} onClose={() => setDepModal(null)} title={depModal?.mode === 'replace' ? 'Replace Assigned Faculty' : 'Revoke Teaching Assignment'}>
             {depModal && (
               <div className="space-y-3 text-xs">
-                <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 space-y-1">
+                <div className="rounded-[6px] border border-amber-500/30 bg-amber-500/10 p-3 space-y-1">
                   <p className="font-semibold text-amber-200">Authoritative Impact Dependencies:</p>
-                  <p className="text-amber-100/80">Timetable Slots: {depModal.deps.timetable_slots} • Conducted Sessions (Preserved): {depModal.deps.conducted_sessions} • Live Sessions: {depModal.deps.live_sessions} • Enrolled Students: {depModal.deps.enrolled_students}</p>
+                  <p className="text-amber-100/80">Timetable Slots: {depModal.deps.timetable_slots} â€¢ Conducted Sessions (Preserved): {depModal.deps.conducted_sessions} â€¢ Live Sessions: {depModal.deps.live_sessions} â€¢ Enrolled Students: {depModal.deps.enrolled_students}</p>
                 </div>
                 {depModal.mode === 'replace' && (
-                  <input required placeholder="Replacement Faculty Email or User ID *" value={replaceFacId} onChange={(e) => setReplaceFacId(e.target.value)} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+                  <input required placeholder="Replacement Faculty Email or User ID *" value={replaceFacId} onChange={(e) => setReplaceFacId(e.target.value)} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
                 )}
-                <input required placeholder="Reason / decision reference *" value={actionReason} onChange={(e) => setActionReason(e.target.value)} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+                <input required placeholder="Reason / decision reference *" value={actionReason} onChange={(e) => setActionReason(e.target.value)} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
                 <div className="flex justify-end gap-2">
                   <Button variant="ghost" onClick={() => setDepModal(null)}>Cancel</Button>
                   <Button variant={depModal.mode === 'revoke' ? 'danger' : 'primary'} onClick={async () => {
@@ -366,8 +366,8 @@ export function AssignmentsPanel({ onNotice, onError, onRefreshDashboard, onInsp
                 csvTextRef.current = val;
                 setCsvText(val);
                 setImportPreview(null);
-              }} className="w-full rounded-xl border border-white/10 bg-[#08080c] p-3 font-mono text-white" />
-              {importPreview && <p className="text-white">Valid: {importPreview.valid_count} • Errors: {importPreview.error_count}</p>}
+              }} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] p-3 font-mono text-white" />
+              {importPreview && <p className="text-white">Valid: {importPreview.valid_count} â€¢ Errors: {importPreview.error_count}</p>}
               <div className="flex justify-end gap-2">
                 <Button variant="secondary" onClick={async () => {
                   const snapshotText = csvText;

@@ -133,7 +133,7 @@ export default function LoginCardSection({
   }, []);
 
   return (
-    <section className="relative flex min-h-screen flex-col overflow-x-hidden bg-[#070A14] font-[family-name:var(--font-inter)] text-[#F1F3F9]">
+    <section className="theme-vercel relative flex min-h-screen flex-col overflow-x-hidden bg-bg0 font-[family-name:var(--font-inter)] text-hi">
       <style>{`
         .accent-lines{position:fixed;inset:0;pointer-events:none;opacity:.75}
         .hline,.vline{position:absolute;background:#1F2942;will-change:transform,opacity}
@@ -197,23 +197,19 @@ export default function LoginCardSection({
       />
 
       {/* Header */}
-      <header className="relative z-10 flex items-center justify-between border-b border-[#252E4A] bg-[#070A14]/70 px-6 py-4 backdrop-blur-md">
+      <header className="relative z-10 flex items-center justify-between border-b border-[var(--hairline)] bg-bg0/80 px-6 py-4 backdrop-blur-md">
         <Link href="/" className="flex items-center gap-2.5">
           <span
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-white"
-            style={{
-              background: "linear-gradient(135deg, #6366F1 0%, #4F46E5 100%)",
-              boxShadow: "0 6px 16px rgba(79, 70, 229, 0.28)",
-            }}
+            className="flex h-8 w-8 items-center justify-center rounded-[8px] bg-gradient-to-br from-accent to-accent2 text-[#050507] shadow-[0_1px_2px_rgba(0,0,0,0.2)]"
           >
             <ScanFace className="h-4 w-4" strokeWidth={2.3} />
           </span>
-          <span className="font-[family-name:var(--font-poppins)] text-xs font-semibold uppercase tracking-[0.16em] text-[#C8CCDF]">
+          <span className="font-[family-name:var(--font-poppins)] text-xs font-semibold uppercase tracking-[0.16em] text-hi">
             SmartFace Portal
           </span>
         </Link>
 
-        <Button asChild variant="outline" className="h-9 rounded-[10px]">
+        <Button asChild variant="outline" className="h-9 rounded-[6px]">
           <Link href="/">
             <span className="mr-2">Gateway</span>
             <ArrowRight className="h-4 w-4" />
@@ -223,7 +219,7 @@ export default function LoginCardSection({
 
       {/* Centered Login Card */}
       <div className="relative z-10 grid flex-1 place-items-center px-4 py-10">
-        <Card className="card-animate w-full max-w-md border-[#252E4A] bg-[#141D38]/85 backdrop-blur-xl">
+        <Card className="card-animate w-full max-w-md border-[var(--hairline)] bg-surface/95 backdrop-blur-xl">
           <CardHeader className="space-y-1.5">
             <CardTitle>Welcome back</CardTitle>
             <CardDescription>
@@ -327,7 +323,7 @@ export default function LoginCardSection({
               {error && (
                 <p
                   role="alert"
-                  className="rounded-[12px] border border-[#EF4444]/35 bg-[#EF4444]/10 px-3.5 py-2.5 text-xs text-[#FCA5A5]"
+                  className="rounded-[6px] border border-red-500/35 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-300"
                 >
                   {error}
                 </p>
@@ -339,7 +335,7 @@ export default function LoginCardSection({
                 aria-atomic="true"
                 className={
                   notice && !error
-                    ? "rounded-[12px] border border-[#6366F1]/35 bg-[#1A2340] px-3.5 py-2.5 text-xs text-[#A5B4FC]"
+                    ? "rounded-[6px] border border-accent/35 bg-accent/10 px-3.5 py-2.5 text-xs text-hi"
                     : "sr-only"
                 }
               >
@@ -359,7 +355,7 @@ export default function LoginCardSection({
 
             <div className="relative">
               <Separator />
-              <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-[#141D38] px-2.5 text-[10.5px] font-medium uppercase tracking-widest text-[#7C82A0]">
+              <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-surface px-2.5 text-[10.5px] font-medium uppercase tracking-widest text-faint">
                 or
               </span>
             </div>
@@ -407,10 +403,10 @@ export default function LoginCardSection({
                         type="button"
                         disabled={busy}
                         onClick={() => onRoleSelect?.(role)}
-                        className={`flex flex-col items-start gap-1 rounded-[16px] p-3 text-left transition-all active:scale-[0.96] disabled:opacity-60 ${
+                        className={`flex flex-col items-start gap-1 rounded-[6px] p-3 text-left transition-all active:scale-[0.96] disabled:opacity-60 ${
                           active
-                            ? "border-2 border-[#6366F1] bg-[#1A2340] shadow-[0_4px_10px_rgba(99,102,241,0.16)]"
-                            : "border border-[#252E4A] bg-[#131A33] hover:border-[#6366F1]/70 hover:bg-[#1A2340]/70"
+                            ? "border border-accent bg-accent/15 text-hi"
+                            : "border border-[var(--hairline)] bg-bg1 hover:border-white/25 hover:bg-white/[0.04]"
                         }`}
                       >
                         <Icon
@@ -432,17 +428,17 @@ export default function LoginCardSection({
             )}
           </CardContent>
 
-          <CardFooter className="flex flex-col items-center gap-2 border-t border-[#1F2942] pt-4 text-xs text-[#7C82A0]">
+          <CardFooter className="flex flex-col items-center gap-2 border-t border-[var(--hairline)] pt-4 text-xs text-faint">
             <div>
               New to SmartFace?
               <Link
                 href="/auth/register"
-                className="ml-1.5 font-[family-name:var(--font-poppins)] font-bold text-[#818CF8] transition-colors hover:text-[#A5B4FC]"
+                className="ml-1.5 font-[family-name:var(--font-poppins)] font-bold text-accent transition-colors hover:text-accent2"
               >
                 Create an account
               </Link>
             </div>
-            <span className="font-mono text-[10px] tracking-wide text-[#4B5170]">
+            <span className="font-mono text-[10px] tracking-wide text-faint">
               ArcFace 512-D · Multi-Tenant RBAC
             </span>
           </CardFooter>

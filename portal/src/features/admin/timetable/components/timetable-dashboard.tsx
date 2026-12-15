@@ -59,10 +59,10 @@ export function TimetableDashboardPanel({ metrics, analytics, loading, onRefresh
             key={c.label}
             type="button"
             onClick={() => onNavigateTab(c.tab)}
-            className="rounded-2xl border border-white/10 bg-[#101016] p-3 text-left transition hover:border-white/25 hover:bg-white/[0.04]"
+            className="rounded-[8px] border border-white/10 bg-[#101016] p-3 text-left transition hover:border-white/25 hover:bg-white/[0.04]"
           >
             <p className="text-[11px] uppercase tracking-wide text-faint">{c.label}</p>
-            <p className={`mt-1 text-xl font-bold ${c.tone || 'text-white'}`}>{loading ? '…' : c.value}</p>
+            <p className={`mt-1 text-xl font-bold ${c.tone || 'text-white'}`}>{loading ? 'â€¦' : c.value}</p>
           </button>
         ))}
       </div>
@@ -72,13 +72,13 @@ export function TimetableDashboardPanel({ metrics, analytics, loading, onRefresh
           <h3 className="text-sm font-semibold text-white">Operational Scheduling Analytics</h3>
           <div className="grid grid-cols-2 gap-2">
             {Object.entries(byStatus).map(([k, v]: [string, any]) => (
-              <div key={k} className="rounded-xl border border-white/10 bg-[#08080c] p-2.5">
+              <div key={k} className="rounded-[6px] border border-white/10 bg-[#08080c] p-2.5">
                 <span className="text-faint capitalize">{k.replace('_', ' ')}</span>
                 <p className="text-sm font-bold text-white">{v.count} occ ({v.hours}h)</p>
               </div>
             ))}
             {Object.entries(byType).map(([k, v]: [string, any]) => (
-              <div key={k} className="rounded-xl border border-white/10 bg-[#08080c] p-2.5">
+              <div key={k} className="rounded-[6px] border border-white/10 bg-[#08080c] p-2.5">
                 <span className="text-faint capitalize">Rule Type: {k}</span>
                 <p className="text-sm font-bold text-accent">{v.count} ({v.hours}h/wk)</p>
               </div>
@@ -92,14 +92,14 @@ export function TimetableDashboardPanel({ metrics, analytics, loading, onRefresh
             <h3 className="text-sm font-semibold text-white">Emergency Closure &amp; Holiday Schedule Exceptions</h3>
           </div>
           <div className="grid grid-cols-3 gap-2">
-            <input type="date" value={emForm.start_date} onChange={(e) => setEmForm({ ...emForm, start_date: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-2.5 py-2 text-white" />
-            <input type="date" value={emForm.end_date} onChange={(e) => setEmForm({ ...emForm, end_date: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-2.5 py-2 text-white" />
-            <select value={emForm.mode} onChange={(e) => setEmForm({ ...emForm, mode: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-2.5 py-2 text-white">
+            <input type="date" value={emForm.start_date} onChange={(e) => setEmForm({ ...emForm, start_date: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-2.5 py-2 text-white" />
+            <input type="date" value={emForm.end_date} onChange={(e) => setEmForm({ ...emForm, end_date: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-2.5 py-2 text-white" />
+            <select value={emForm.mode} onChange={(e) => setEmForm({ ...emForm, mode: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-2.5 py-2 text-white">
               <option value="emergency">Emergency Closure</option>
               <option value="holiday">Holiday Exemption</option>
             </select>
           </div>
-          <input placeholder="Authorised order / holiday reason *" value={emForm.reason} onChange={(e) => setEmForm({ ...emForm, reason: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+          <input placeholder="Authorised order / holiday reason *" value={emForm.reason} onChange={(e) => setEmForm({ ...emForm, reason: e.target.value })} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" disabled={!emForm.reason} onClick={async () => {
               try { setEmPreview(await timetableApi.exceptions.emergencyClosure({ ...emForm, preview: true })); }

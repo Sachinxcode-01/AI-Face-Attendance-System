@@ -134,7 +134,7 @@ export function StudentDashboardView() {
         <PageHeader
           kicker={institutionName}
           title={`${getGreeting()}, ${profileName.split(' ')[0]}`}
-          subtitle={`${todayFormatted} · ${[studentProgramme, studentDept, semesterLabel, sectionLabel ? `Sec ${sectionLabel}` : null].filter(Boolean).join(' · ') || 'Academic Command Centre'}`}
+          subtitle={`${todayFormatted} Â· ${[studentProgramme, studentDept, semesterLabel, sectionLabel ? `Sec ${sectionLabel}` : null].filter(Boolean).join(' Â· ') || 'Academic Command Centre'}`}
           actions={
             <div className="flex flex-wrap items-center gap-2">
               {!isOnline && (
@@ -172,11 +172,11 @@ export function StudentDashboardView() {
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0 space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-mid">
-                  <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5">
+                  <span className="rounded-[6px] border border-white/10 bg-white/[0.04] px-2.5 py-0.5">
                     ID: {studentRoll ?? 'Not Assigned'}
                   </span>
                   {academicYear && (
-                    <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5">
+                    <span className="rounded-[6px] border border-white/10 bg-white/[0.04] px-2.5 py-0.5">
                       AY {academicYear}
                     </span>
                   )}
@@ -193,7 +193,7 @@ export function StudentDashboardView() {
                       Active Check-in: {activeSessions[0].subject}
                     </h2>
                     <p className="text-xs text-mid">
-                      Room {activeSessions[0].room || 'Campus'} · Methods:{' '}
+                      Room {activeSessions[0].room || 'Campus'} Â· Methods:{' '}
                       {(activeSessions[0].verification_methods || ['qr', 'face']).join(', ').toUpperCase()}
                     </p>
                   </>
@@ -203,7 +203,7 @@ export function StudentDashboardView() {
                       Next Class: {nextUpcoming.subject}
                     </h2>
                     <p className="text-xs text-mid">
-                      {nextUpcoming.time} · {nextUpcoming.room} · {nextUpcoming.professor}
+                      {nextUpcoming.time} Â· {nextUpcoming.room} Â· {nextUpcoming.professor}
                       {nextUpcoming.minutes_until_start != null ? ` (starts in ${nextUpcoming.minutes_until_start} min)` : ''}
                     </p>
                   </>
@@ -246,13 +246,13 @@ export function StudentDashboardView() {
               <div className="min-w-0">
                 <p className="font-mono text-[10.5px] uppercase tracking-wider text-amber-300/90">Attendance Streak</p>
                 <p className="mt-1 font-display text-2xl sm:text-3xl font-extrabold text-hi">
-                  {streakCount !== null ? <><AnimatedNumber value={streakCount} /> Days</> : '—'}
+                  {streakCount !== null ? <><AnimatedNumber value={streakCount} /> Days</> : 'â€”'}
                 </p>
                 <p className="mt-1 text-xs text-faint group-hover:text-mid transition-colors">
-                  View milestones &amp; policy →
+                  View milestones &amp; policy â†’
                 </p>
               </div>
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr from-amber-500 to-orange-500 text-white shadow-lg shadow-orange-500/25">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[8px] bg-gradient-to-tr from-amber-500 to-orange-500 text-white shadow-lg shadow-orange-500/25">
                 <Flame className="h-6 w-6" />
               </div>
             </Card>
@@ -277,14 +277,14 @@ export function StudentDashboardView() {
                   </div>
                   <div className="mt-2.5 flex items-baseline gap-2.5">
                     <span className="font-display text-2xl sm:text-3xl font-bold text-hi">
-                      {attendancePercentage !== null ? <AnimatedNumber value={attendancePercentage} decimals={1} suffix="%" /> : '—'}
+                      {attendancePercentage !== null ? <AnimatedNumber value={attendancePercentage} decimals={1} suffix="%" /> : 'â€”'}
                     </span>
                     <Badge tone={attendancePercentage === null ? 'neutral' : attendancePercentage >= minThreshold ? 'success' : 'danger'}>
                       {attendancePercentage !== null ? (attendancePercentage >= minThreshold ? 'Eligible' : 'Shortage') : '0 Conducted'}
                     </Badge>
                   </div>
                   <p className="mt-2 font-mono text-[11px] text-faint">
-                    Target {minThreshold}% · {belowThresholdSubjects.length} subject{belowThresholdSubjects.length === 1 ? '' : 's'} below threshold
+                    Target {minThreshold}% Â· {belowThresholdSubjects.length} subject{belowThresholdSubjects.length === 1 ? '' : 's'} below threshold
                   </p>
                 </Card>
               </Link>
@@ -299,12 +299,12 @@ export function StudentDashboardView() {
                   </div>
                   <div className="mt-2.5 flex items-baseline gap-2">
                     <span className="font-display text-2xl sm:text-3xl font-bold text-hi">
-                      {dashboardStats ? <AnimatedNumber value={attended} /> : '—'}
+                      {dashboardStats ? <AnimatedNumber value={attended} /> : 'â€”'}
                     </span>
                     <span className="font-mono text-xs text-mid">/ {conducted} conducted</span>
                   </div>
                   <p className="mt-2 font-mono text-[11px] text-faint">
-                    {missed} missed · Today {dashboardStats?.today_status?.attended_count ?? 0}/{dashboardStats?.today_status?.scheduled_count ?? 0} logged
+                    {missed} missed Â· Today {dashboardStats?.today_status?.attended_count ?? 0}/{dashboardStats?.today_status?.scheduled_count ?? 0} logged
                   </p>
                 </Card>
               </Link>
@@ -359,19 +359,19 @@ export function StudentDashboardView() {
         {/* Pending Items & Alerts Bar */}
         {!loading && dashboardStats && (
           <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <Link href="/student/notifications" className="flex items-center justify-between rounded-2xl border border-white/[0.08] bg-white/[0.02] px-4 py-3 hover:border-accent/40 transition-colors">
+            <Link href="/student/notifications" className="flex items-center justify-between rounded-[8px] border border-white/[0.08] bg-white/[0.02] px-4 py-3 hover:border-accent/40 transition-colors">
               <span className="flex items-center gap-2 text-xs font-medium text-hi">
                 <BellRing className="h-4 w-4 text-accent" /> Unread Notifications
               </span>
               <Badge tone={counts.unread_notifications > 0 ? 'warning' : 'neutral'}>{counts.unread_notifications}</Badge>
             </Link>
-            <Link href="/student/leave" className="flex items-center justify-between rounded-2xl border border-white/[0.08] bg-white/[0.02] px-4 py-3 hover:border-accent/40 transition-colors">
+            <Link href="/student/leave" className="flex items-center justify-between rounded-[8px] border border-white/[0.08] bg-white/[0.02] px-4 py-3 hover:border-accent/40 transition-colors">
               <span className="flex items-center gap-2 text-xs font-medium text-hi">
                 <FileCheck2 className="h-4 w-4 text-accent2" /> Pending Leave Requests
               </span>
               <Badge tone={counts.pending_leaves > 0 ? 'info' : 'neutral'}>{counts.pending_leaves}</Badge>
             </Link>
-            <Link href="/student/corrections" className="flex items-center justify-between rounded-2xl border border-white/[0.08] bg-white/[0.02] px-4 py-3 hover:border-accent/40 transition-colors">
+            <Link href="/student/corrections" className="flex items-center justify-between rounded-[8px] border border-white/[0.08] bg-white/[0.02] px-4 py-3 hover:border-accent/40 transition-colors">
               <span className="flex items-center gap-2 text-xs font-medium text-hi">
                 <MessageSquareWarning className="h-4 w-4 text-amber-400" /> Pending Corrections
               </span>
@@ -394,7 +394,7 @@ export function StudentDashboardView() {
             <Link
               key={qa.href}
               href={qa.href}
-              className="min-w-0 flex items-center gap-2 rounded-xl border border-white/[0.07] bg-white/[0.02] px-3 py-2.5 text-xs font-medium text-mid hover:border-accent/40 hover:bg-white/[0.05] hover:text-hi transition-all"
+              className="min-w-0 flex items-center gap-2 rounded-[6px] border border-white/[0.07] bg-white/[0.02] px-3 py-2.5 text-xs font-medium text-mid hover:border-accent/40 hover:bg-white/[0.05] hover:text-hi transition-all"
             >
               <qa.icon className="h-3.5 w-3.5 shrink-0 text-accent" />
               <span className="truncate">{qa.label}</span>
@@ -403,7 +403,7 @@ export function StudentDashboardView() {
           <button
             type="button"
             onClick={() => openNexaWithPrompt('Give me a quick briefing on my attendance, next class, and recovery status.')}
-            className="min-w-0 flex items-center gap-2 rounded-xl border border-accent/30 bg-accent/10 px-3 py-2.5 text-xs font-semibold text-hi hover:bg-accent/20 transition-all"
+            className="min-w-0 flex items-center gap-2 rounded-[6px] border border-accent/30 bg-accent/10 px-3 py-2.5 text-xs font-semibold text-hi hover:bg-accent/20 transition-all"
           >
             <Bot className="h-3.5 w-3.5 shrink-0 text-accent" />
             <span className="truncate">Ask Nexa</span>
@@ -421,13 +421,13 @@ export function StudentDashboardView() {
                 subtitle={`Minimum institutional requirement: ${minThreshold}%`}
                 right={
                   <Link href="/student/subjects" className="text-xs font-semibold text-accent hover:text-accent2 transition-colors">
-                    All subjects →
+                    All subjects â†’
                   </Link>
                 }
               />
               <div className="space-y-3">
                 {subjectsList.length === 0 ? (
-                  <div className="rounded-2xl border border-white/5 bg-white/[0.02] p-5 text-center text-xs text-faint">
+                  <div className="rounded-[8px] border border-white/5 bg-white/[0.02] p-5 text-center text-xs text-faint">
                     No subject attendance records available yet.
                   </div>
                 ) : (
@@ -440,13 +440,13 @@ export function StudentDashboardView() {
                       <Link
                         key={sub.subject}
                         href={`/student/subjects?subject=${encodeURIComponent(sub.subject)}`}
-                        className="block rounded-2xl border border-white/[0.06] bg-white/[0.02] p-3.5 sm:p-4 transition-all hover:border-accent/40 hover:bg-white/[0.04]"
+                        className="block rounded-[8px] border border-white/[0.06] bg-white/[0.02] p-3.5 sm:p-4 transition-all hover:border-accent/40 hover:bg-white/[0.04]"
                       >
                         <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
                           <div className="min-w-0">
                             <span className="text-sm font-semibold text-hi">{sub.subject}</span>
                             {sub.subject_code && <span className="ml-2 font-mono text-[10.5px] text-faint">{sub.subject_code}</span>}
-                            {sub.faculty_name && <span className="ml-2 text-[11px] text-faint">· {sub.faculty_name}</span>}
+                            {sub.faculty_name && <span className="ml-2 text-[11px] text-faint">Â· {sub.faculty_name}</span>}
                           </div>
                           <span className="font-mono text-sm font-bold text-hi shrink-0">{pct}%</span>
                         </div>
@@ -461,7 +461,7 @@ export function StudentDashboardView() {
                           <span className={isEligible ? 'text-spotify' : 'text-red-400'}>
                             {isEligible
                               ? `Eligible (${sub.allowable_absences ?? 0} safe skip${sub.allowable_absences === 1 ? '' : 's'})`
-                              : `Shortage — attend ${sub.classes_needed ?? 'more'} consecutive`}
+                              : `Shortage â€” attend ${sub.classes_needed ?? 'more'} consecutive`}
                           </span>
                         </div>
                       </Link>
@@ -480,7 +480,7 @@ export function StudentDashboardView() {
                   icon={<TrendingUp className="h-5 w-5 text-accent2" />}
                   title="Weekly Attendance Trend"
                   subtitle="Confirmed sessions attended across the last 7 weeks"
-                  right={<Link href="/student/analytics" className="text-xs font-semibold text-accent hover:text-accent2">Full analytics →</Link>}
+                  right={<Link href="/student/analytics" className="text-xs font-semibold text-accent hover:text-accent2">Full analytics â†’</Link>}
                 />
                 {weeklyTrends.length === 0 ? (
                   <p className="py-6 text-center text-xs text-faint">No weekly trend records yet.</p>
@@ -495,7 +495,7 @@ export function StudentDashboardView() {
                           <span className="font-mono text-[10px] text-mid">{att}/{tot}</span>
                           <div className="flex w-full flex-1 items-end">
                             <div
-                              className="w-full rounded-t-lg bg-gradient-to-t from-accent to-accent2 transition-all duration-500"
+                              className="w-full rounded-t-[4px] bg-gradient-to-t from-accent to-accent2 transition-all duration-500"
                               style={{ height: `${hPct}%`, opacity: tot > 0 ? 1 : 0.25 }}
                             />
                           </div>
@@ -515,7 +515,7 @@ export function StudentDashboardView() {
                 title="Recent Attendance Activity"
                 right={
                   <Link href="/student/attendance" className="text-xs font-semibold text-accent hover:text-accent2 transition-colors">
-                    View history →
+                    View history â†’
                   </Link>
                 }
               />
@@ -534,7 +534,7 @@ export function StudentDashboardView() {
                       recentLogs.slice(0, 6).map((rec: any, idx: number) => (
                         <tr key={rec.id || `rec-${idx}`} className="hover:bg-white/[0.02]">
                           <td className="py-3 px-2 first:pl-0 font-medium text-hi">{rec.subject || 'Class Session'}</td>
-                          <td className="py-3 px-2 text-mid whitespace-nowrap font-mono text-[11px]">{rec.date} · {rec.time}</td>
+                          <td className="py-3 px-2 text-mid whitespace-nowrap font-mono text-[11px]">{rec.date} Â· {rec.time}</td>
                           <td className="py-3 px-2 text-mid">{rec.room || 'Campus'}</td>
                           <td className="py-3 px-2 last:pr-0">
                             {rec.status === 'Absent' ? (
@@ -572,13 +572,13 @@ export function StudentDashboardView() {
               <CardHeader
                 icon={<CalendarDays className="h-5 w-5 text-accent" />}
                 title="Today's Timetable"
-                right={<Link href="/student/timetable" className="text-xs text-accent hover:text-accent2">Full week →</Link>}
+                right={<Link href="/student/timetable" className="text-xs text-accent hover:text-accent2">Full week â†’</Link>}
               />
               <div className="space-y-3">
                 {todaySlots.length === 0 ? (
-                  <div className="rounded-2xl border border-white/5 bg-white/[0.02] p-4 text-center text-xs text-faint">
+                  <div className="rounded-[8px] border border-white/5 bg-white/[0.02] p-4 text-center text-xs text-faint">
                     {dashboardStats?.today_status?.is_holiday
-                      ? 'Institutional holiday today — no scheduled classes.'
+                      ? 'Institutional holiday today â€” no scheduled classes.'
                       : 'No classes scheduled for today.'}
                   </div>
                 ) : (
@@ -586,7 +586,7 @@ export function StudentDashboardView() {
                     <Link
                       key={slot.id}
                       href="/student/timetable"
-                      className={`block rounded-2xl border p-3.5 transition-all hover:border-accent/40 ${
+                      className={`block rounded-[8px] border p-3.5 transition-all hover:border-accent/40 ${
                         slot.is_cancelled ? 'border-red-500/20 bg-red-500/5 opacity-75' : 'border-white/[0.06] bg-white/[0.02]'
                       }`}
                     >
@@ -621,7 +621,7 @@ export function StudentDashboardView() {
                     {forecast?.maxPossiblePercentage != null ? 'Max Semester Projection' : 'Recovery Insights'}
                   </p>
                   <p className="mt-1 font-display text-2xl font-bold text-hi">
-                    {conducted > 0 ? `${projectionPct}%` : '—'}
+                    {conducted > 0 ? `${projectionPct}%` : 'â€”'}
                   </p>
                 </div>
                 <ProgressRing
@@ -644,7 +644,7 @@ export function StudentDashboardView() {
                   onClick={() => openNexaWithPrompt('Explain my attendance recovery options and which subject needs attention first.')}
                   className="text-[11px] font-mono text-mid hover:text-hi"
                 >
-                  Ask Nexa →
+                  Ask Nexa â†’
                 </button>
               </div>
             </Card>
@@ -654,7 +654,7 @@ export function StudentDashboardView() {
               <CardHeader
                 icon={<Megaphone className="h-4 w-4 text-accent" />}
                 title="Announcements"
-                right={<Link href="/student/announcements" className="text-xs text-accent hover:text-accent2">All →</Link>}
+                right={<Link href="/student/announcements" className="text-xs text-accent hover:text-accent2">All â†’</Link>}
               />
               {announcements.length === 0 ? (
                 <p className="py-3 text-center text-xs text-faint">No recent institutional announcements.</p>
@@ -664,7 +664,7 @@ export function StudentDashboardView() {
                     <Link
                       key={a.id}
                       href="/student/announcements"
-                      className="block rounded-xl border border-white/[0.06] bg-white/[0.02] p-3 hover:border-accent/30 transition-colors"
+                      className="block rounded-[6px] border border-white/[0.06] bg-white/[0.02] p-3 hover:border-accent/30 transition-colors"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="truncate text-xs font-semibold text-hi">{a.title}</span>
@@ -680,7 +680,7 @@ export function StudentDashboardView() {
             {/* Nexa Copilot Card */}
             <Card>
               <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-accent to-accent2 text-[#050507]">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[6px] bg-gradient-to-tr from-accent to-accent2 text-[#050507]">
                   <Bot className="h-5 w-5" />
                 </div>
                 <div className="min-w-0 flex-1">

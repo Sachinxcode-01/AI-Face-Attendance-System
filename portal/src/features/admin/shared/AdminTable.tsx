@@ -124,7 +124,7 @@ export function AdminTable<T>({
                     onPageChange?.(1);
                   }}
                   placeholder={searchPlaceholder}
-                  className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-base sm:text-xs text-white"
+                  className="w-full rounded-[6px] border border-[var(--hairline)] bg-bg1 px-3 py-2 text-base sm:text-xs text-white focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/40"
                 />
               </div>
             )}
@@ -138,7 +138,7 @@ export function AdminTable<T>({
                     f.onChange(e.target.value);
                     onPageChange?.(1);
                   }}
-                  className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-base sm:text-xs text-white"
+                  className="rounded-[6px] border border-[var(--hairline)] bg-bg1 px-3 py-2 text-base sm:text-xs text-white focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/40"
                 >
                   {f.options.map((o) => (
                     <option key={o.value} value={o.value}>{o.label}</option>
@@ -167,7 +167,7 @@ export function AdminTable<T>({
       )}
 
       {error && (
-        <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-300">
+        <div role="alert" className="rounded-[6px] border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-300">
           {error}
         </div>
       )}
@@ -274,7 +274,7 @@ export function AdminTable<T>({
                   onLimitChange(Number(e.target.value));
                   onPageChange?.(1);
                 }}
-                className="rounded-lg border border-white/10 bg-[#08080c] px-2 py-1 text-xs text-white"
+                className="rounded-[6px] border border-[var(--hairline)] bg-bg1 px-2 py-1 text-xs text-white focus:border-accent focus:outline-none"
               >
                 {[10, 25, 50, 100].map((n) => (
                   <option key={n} value={n}>{n} / page</option>

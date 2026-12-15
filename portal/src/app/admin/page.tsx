@@ -105,7 +105,7 @@ export default function AdminPortalPage() {
             id: t.id || `threat-${idx}`,
             imageUrl: t.image_base64 ? `data:image/jpeg;base64,${t.image_base64}` : (t.imageUrl || ''),
             cameraLocation: t.location || t.cameraLocation || 'Campus Gate',
-            timestamp: t.timestamp ? new Date(t.timestamp).toLocaleString() : '—',
+            timestamp: t.timestamp ? new Date(t.timestamp).toLocaleString() : 'â€”',
             confidence: typeof t.confidence === 'number' ? t.confidence : null,
             status: t.status || 'Active',
             severity: t.severity || 'medium',
@@ -223,19 +223,19 @@ export default function AdminPortalPage() {
     <DashboardLayout>
       <div className="space-y-8">
         {/* Top Header & Telemetry Banner */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-[22px] card-bytune p-6 shadow-2xl">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-[8px] card-bytune p-6 shadow-2xl">
           <div>
             <div className="flex items-center gap-2 mb-1">
               <span className={`h-2 w-2 rounded-full ${isConnected ? 'bg-spotify animate-pulse' : 'bg-amber-400'}`} />
               <span className="text-[10.5px] font-mono font-semibold uppercase tracking-wider text-accent">
-                {stats?.institution?.name || 'Institutional Command'} • {isConnected ? 'Real-Time Engine Active' : 'Syncing Telemetry'}
+                {stats?.institution?.name || 'Institutional Command'} â€¢ {isConnected ? 'Real-Time Engine Active' : 'Syncing Telemetry'}
               </span>
             </div>
             <h1 className="font-display text-2xl font-bold text-white tracking-tight">
               Campus Biometric Command &amp; Sentinel Console
             </h1>
             <p className="text-xs text-mid mt-1">
-              Administrator: {profileName} • Last sync: {stats?.last_sync ? new Date(stats.last_sync).toLocaleTimeString() : '—'}
+              Administrator: {profileName} â€¢ Last sync: {stats?.last_sync ? new Date(stats.last_sync).toLocaleTimeString() : 'â€”'}
             </p>
           </div>
 
@@ -286,12 +286,12 @@ export default function AdminPortalPage() {
         </div>
 
         {/* Institutional Filter Bar */}
-        <div className="flex flex-wrap items-center gap-3 rounded-[18px] card-surface p-4 text-xs">
+        <div className="flex flex-wrap items-center gap-3 rounded-[8px] card-surface p-4 text-xs">
           <select
             aria-label="Filter by department"
             value={filters.department}
             onChange={(e) => setFilters((f) => ({ ...f, department: e.target.value }))}
-            className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white"
+            className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white"
           >
             <option value="">All Departments</option>
             {departments.map((d) => (
@@ -303,27 +303,27 @@ export default function AdminPortalPage() {
             placeholder="Semester (e.g. 3)"
             value={filters.semester}
             onChange={(e) => setFilters((f) => ({ ...f, semester: e.target.value }))}
-            className="w-36 rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white"
+            className="w-36 rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white"
           />
           <input
             type="date"
             aria-label="Start date"
             value={filters.start_date}
             onChange={(e) => setFilters((f) => ({ ...f, start_date: e.target.value }))}
-            className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white"
+            className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white"
           />
           <input
             type="date"
             aria-label="End date"
             value={filters.end_date}
             onChange={(e) => setFilters((f) => ({ ...f, end_date: e.target.value }))}
-            className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white"
+            className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white"
           />
           {(filters.department || filters.semester || filters.start_date || filters.end_date) && (
             <button
               type="button"
               onClick={() => setFilters({ department: '', semester: '', start_date: '', end_date: '' })}
-              className="rounded-xl bg-white/5 px-3 py-2 text-gray-300 hover:bg-white/10"
+              className="rounded-[6px] bg-white/5 px-3 py-2 text-gray-300 hover:bg-white/10"
             >
               Reset Filters
             </button>
@@ -331,14 +331,14 @@ export default function AdminPortalPage() {
         </div>
 
         {(error || exportError) && (
-          <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-300">
+          <div role="alert" className="rounded-[6px] border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-300">
             {error || exportError}
           </div>
         )}
 
         {/* 4 Primary Command Telemetry Metrics (Actionable Drill-Downs) */}
         <div id="telemetry" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          <Link href="/admin/students" className="rounded-[22px] card-surface p-5 hover:border-white/20 transition-colors block">
+          <Link href="/admin/students" className="rounded-[8px] card-surface p-5 hover:border-white/20 transition-colors block">
             <div className="flex items-center justify-between text-xs text-gray-400 mb-2">
               <span>Institutional Attendance</span>
               <Users className="h-4 w-4 text-indigo-400" />
@@ -352,18 +352,18 @@ export default function AdminPortalPage() {
               </span>
             </div>
             <p className="mt-2 text-xs text-gray-500">
-              {stats?.active_students ?? stats?.total_students ?? 0} active students • {stats?.active_faculty ?? stats?.total_faculty ?? 0} faculty • {stats?.registered_guardians ?? 0} guardians
+              {stats?.active_students ?? stats?.total_students ?? 0} active students â€¢ {stats?.active_faculty ?? stats?.total_faculty ?? 0} faculty â€¢ {stats?.registered_guardians ?? 0} guardians
             </p>
           </Link>
 
-          <Link href="/admin/devices?status=offline" className="rounded-[22px] card-surface p-5 hover:border-white/20 transition-colors block">
+          <Link href="/admin/devices?status=offline" className="rounded-[8px] card-surface p-5 hover:border-white/20 transition-colors block">
             <div className="flex items-center justify-between text-xs text-gray-400 mb-2">
               <span>API &amp; Device Telemetry</span>
               <Cpu className="h-4 w-4 text-emerald-400" />
             </div>
             <div className="flex items-baseline gap-2">
               <span className="font-display text-3xl font-bold text-emerald-400">
-                {telemetry?.api_response_time != null ? `${telemetry.api_response_time}ms` : '—'}
+                {telemetry?.api_response_time != null ? `${telemetry.api_response_time}ms` : 'â€”'}
               </span>
               <span className="text-xs text-gray-400">{telemetry?.mongodb_connection || 'live probe'}</span>
             </div>
@@ -372,7 +372,7 @@ export default function AdminPortalPage() {
             </p>
           </Link>
 
-          <Link href="/admin/attendance?tab=leaves&status=Pending" className="rounded-[22px] card-surface p-5 hover:border-white/20 transition-colors block">
+          <Link href="/admin/attendance?tab=leaves&status=Pending" className="rounded-[8px] card-surface p-5 hover:border-white/20 transition-colors block">
             <div className="flex items-center justify-between text-xs text-gray-400 mb-2">
               <span>Alerts &amp; Pending Tasks</span>
               <ShieldAlert className="h-4 w-4 text-red-400" />
@@ -382,11 +382,11 @@ export default function AdminPortalPage() {
               <span className="text-xs text-red-400 font-medium">unresolved alerts</span>
             </div>
             <p className="mt-2 text-xs text-gray-500">
-              Pending: {stats?.pending_leaves ?? 0} leaves • {stats?.pending_disputes ?? 0} disputes
+              Pending: {stats?.pending_leaves ?? 0} leaves â€¢ {stats?.pending_disputes ?? 0} disputes
             </p>
           </Link>
 
-          <Link href="/admin/analytics?risk=shortage" className="rounded-[22px] card-surface p-5 hover:border-white/20 transition-colors block">
+          <Link href="/admin/analytics?risk=shortage" className="rounded-[8px] card-surface p-5 hover:border-white/20 transition-colors block">
             <div className="flex items-center justify-between text-xs text-gray-400 mb-2">
               <span>Active Sessions &amp; Shortages</span>
               <Eye className="h-4 w-4 text-purple-400" />
@@ -396,18 +396,18 @@ export default function AdminPortalPage() {
                 {stats?.active_sessions ?? telemetry?.active_cameras ?? 0}
               </span>
               <span className="text-xs text-purple-400 font-medium">
-                {stats?.completed_sessions_today ?? 0} done • {stats?.scheduled_sessions ?? 0} scheduled
+                {stats?.completed_sessions_today ?? 0} done â€¢ {stats?.scheduled_sessions ?? 0} scheduled
               </span>
             </div>
             <p className="mt-2 text-xs text-gray-500">
-              {stats?.shortage_students ?? 0} shortages • {stats?.biometric_pending ?? 0} pending bio
+              {stats?.shortage_students ?? 0} shortages â€¢ {stats?.biometric_pending ?? 0} pending bio
             </p>
           </Link>
         </div>
 
         {/* Academic Structure, Operational Queue & Recent Activities */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="rounded-[22px] card-surface p-5 space-y-3 text-xs">
+          <div className="rounded-[8px] card-surface p-5 space-y-3 text-xs">
             <div className="flex items-center justify-between">
               <h3 className="font-display text-sm font-bold text-white flex items-center gap-2">
                 <Building2 className="h-4 w-4 text-accent" /> Academic Structure
@@ -417,26 +417,26 @@ export default function AdminPortalPage() {
               </Link>
             </div>
             <div className="grid grid-cols-2 gap-2">
-              <div className="rounded-xl bg-white/[0.03] p-2.5">
+              <div className="rounded-[6px] bg-white/[0.03] p-2.5">
                 <p className="text-faint">Departments</p>
                 <p className="font-display text-lg font-bold text-white">{stats?.total_departments ?? 0}</p>
               </div>
-              <div className="rounded-xl bg-white/[0.03] p-2.5">
+              <div className="rounded-[6px] bg-white/[0.03] p-2.5">
                 <p className="text-faint">Courses</p>
                 <p className="font-display text-lg font-bold text-white">{stats?.total_courses ?? 0}</p>
               </div>
-              <div className="rounded-xl bg-white/[0.03] p-2.5">
+              <div className="rounded-[6px] bg-white/[0.03] p-2.5">
                 <p className="text-faint">Subjects</p>
                 <p className="font-display text-lg font-bold text-white">{stats?.total_subjects ?? 0}</p>
               </div>
-              <div className="rounded-xl bg-white/[0.03] p-2.5">
+              <div className="rounded-[6px] bg-white/[0.03] p-2.5">
                 <p className="text-faint">Sections</p>
                 <p className="font-display text-lg font-bold text-white">{stats?.total_sections ?? 0}</p>
               </div>
             </div>
           </div>
 
-          <div className="rounded-[22px] card-surface p-5 space-y-3 text-xs">
+          <div className="rounded-[8px] card-surface p-5 space-y-3 text-xs">
             <div className="flex items-center justify-between">
               <h3 className="font-display text-sm font-bold text-white flex items-center gap-2">
                 <FileCheck2 className="h-4 w-4 text-amber-400" /> Operational Tasks
@@ -446,28 +446,28 @@ export default function AdminPortalPage() {
               </Link>
             </div>
             <div className="space-y-2">
-              <Link href="/admin/attendance?tab=leaves&status=Pending" className="flex justify-between rounded-xl bg-white/[0.03] p-2.5 hover:bg-white/[0.06]">
+              <Link href="/admin/attendance?tab=leaves&status=Pending" className="flex justify-between rounded-[6px] bg-white/[0.03] p-2.5 hover:bg-white/[0.06]">
                 <span className="text-gray-300">Pending Leave Requests</span>
                 <span className="font-mono font-bold text-amber-300">{stats?.pending_leaves ?? 0}</span>
               </Link>
-              <Link href="/admin/attendance?tab=disputes&status=Pending" className="flex justify-between rounded-xl bg-white/[0.03] p-2.5 hover:bg-white/[0.06]">
+              <Link href="/admin/attendance?tab=disputes&status=Pending" className="flex justify-between rounded-[6px] bg-white/[0.03] p-2.5 hover:bg-white/[0.06]">
                 <span className="text-gray-300">Pending Correction Disputes</span>
                 <span className="font-mono font-bold text-indigo-300">{stats?.pending_disputes ?? 0}</span>
               </Link>
-              <Link href="/admin/biometrics" className="flex justify-between rounded-xl bg-white/[0.03] p-2.5 hover:bg-white/[0.06]">
+              <Link href="/admin/biometrics" className="flex justify-between rounded-[6px] bg-white/[0.03] p-2.5 hover:bg-white/[0.06]">
                 <span className="text-gray-300">Pending Biometric Enrolments</span>
                 <span className="font-mono font-bold text-purple-300">{stats?.biometric_pending ?? 0}</span>
               </Link>
-              <Link href="/admin/governance" className="flex justify-between rounded-xl bg-white/[0.03] p-2.5 hover:bg-white/[0.06]">
+              <Link href="/admin/governance" className="flex justify-between rounded-[6px] bg-white/[0.03] p-2.5 hover:bg-white/[0.06]">
                 <span className="text-gray-300">Integrations (SIS / Email / Nexa)</span>
                 <span className="font-mono text-emerald-300">
-                  {stats?.integration_health?.sis_provider || 'none'} • {stats?.integration_health?.nexa_enabled ? 'Nexa On' : 'Nexa Off'}
+                  {stats?.integration_health?.sis_provider || 'none'} â€¢ {stats?.integration_health?.nexa_enabled ? 'Nexa On' : 'Nexa Off'}
                 </span>
               </Link>
             </div>
           </div>
 
-          <div className="rounded-[22px] card-surface p-5 space-y-3 text-xs">
+          <div className="rounded-[8px] card-surface p-5 space-y-3 text-xs">
             <div className="flex items-center justify-between">
               <h3 className="font-display text-sm font-bold text-white flex items-center gap-2">
                 <Activity className="h-4 w-4 text-emerald-400" /> Recent Admin Activity
@@ -481,9 +481,9 @@ export default function AdminPortalPage() {
                 <p className="text-faint">No recent administrative activity recorded.</p>
               ) : (
                 (stats?.recent_activities || []).map((act: any) => (
-                  <div key={act.id} className="rounded-lg bg-white/[0.02] p-2 border border-white/5">
+                  <div key={act.id} className="rounded-[6px] bg-white/[0.02] p-2 border border-white/5">
                     <p className="text-white truncate">{act.action}</p>
-                    <p className="text-faint truncate">{act.actor_email} • {new Date(act.created_at).toLocaleString()}</p>
+                    <p className="text-faint truncate">{act.actor_email} â€¢ {new Date(act.created_at).toLocaleString()}</p>
                   </div>
                 ))
               )}
@@ -495,14 +495,14 @@ export default function AdminPortalPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           {/* Left 7 Cols: Security Sentinel */}
           <div id="sentinel" className="lg:col-span-7 space-y-6">
-            <div className="rounded-[22px] card-surface p-6">
+            <div className="rounded-[8px] card-surface p-6">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
                 <h3 className="font-display text-base font-bold text-white flex items-center gap-2">
                   <Camera className="h-5 w-5 text-red-400" />
                   <span>Institutional Security Sentinel</span>
                 </h3>
-                <Link href="/admin/security" className="rounded-md bg-white/5 px-2.5 py-1 text-xs font-semibold text-accent hover:bg-white/10">
-                  Full Incident Queue →
+                <Link href="/admin/security" className="rounded-[6px] bg-white/5 px-2.5 py-1 text-xs font-semibold text-accent hover:bg-white/10">
+                  Full Incident Queue â†’
                 </Link>
               </div>
 
@@ -511,7 +511,7 @@ export default function AdminPortalPage() {
                   Recent Security Events
                 </h4>
                 {intruders.length === 0 ? (
-                  <div className="rounded-xl border border-white/5 bg-white/[0.02] p-6 text-center text-xs text-gray-400">
+                  <div className="rounded-[6px] border border-white/5 bg-white/[0.02] p-6 text-center text-xs text-gray-400">
                     No security incidents logged for your institution.
                   </div>
                 ) : (
@@ -519,17 +519,17 @@ export default function AdminPortalPage() {
                     {intruders.slice(0, 6).map((item) => (
                       <div
                         key={item.id}
-                        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/5 bg-white/[0.02] p-3 hover:border-red-500/30 transition-all"
+                        className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-white/5 bg-white/[0.02] p-3 hover:border-red-500/30 transition-all"
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           {item.imageUrl ? (
                             <img
                               src={item.imageUrl}
                               alt="Event capture"
-                              className="h-10 w-10 shrink-0 rounded-lg object-cover ring-1 ring-red-500/40"
+                              className="h-10 w-10 shrink-0 rounded-[6px] object-cover ring-1 ring-red-500/40"
                             />
                           ) : (
-                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-red-500/10 ring-1 ring-red-500/30">
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[6px] bg-red-500/10 ring-1 ring-red-500/30">
                               <ShieldAlert className="h-4 w-4 text-red-400" />
                             </div>
                           )}
@@ -537,7 +537,7 @@ export default function AdminPortalPage() {
                             <p className="text-xs font-bold text-white truncate">{item.cameraLocation}</p>
                             <span className="text-[11px] text-gray-400">
                               Logged: {item.timestamp}
-                              {item.confidence != null ? ` • Confidence: ${(item.confidence * 100).toFixed(0)}%` : ''}
+                              {item.confidence != null ? ` â€¢ Confidence: ${(item.confidence * 100).toFixed(0)}%` : ''}
                             </span>
                           </div>
                         </div>
@@ -552,7 +552,7 @@ export default function AdminPortalPage() {
                               setIncidentStatus(item.status || 'Under review');
                               setIncidentNotes(item.resolution_notes || '');
                             }}
-                            className="rounded-lg bg-white/10 px-2.5 py-1 text-xs text-white hover:bg-white/20 transition-colors"
+                            className="rounded-[6px] bg-white/10 px-2.5 py-1 text-xs text-white hover:bg-white/20 transition-colors"
                           >
                             Inspect
                           </button>
@@ -567,7 +567,7 @@ export default function AdminPortalPage() {
 
           {/* Right 5 Cols: ArcFace Calibration & Live Audit Stream */}
           <div id="calibration" className="lg:col-span-5 space-y-6">
-            <div className="rounded-[22px] card-surface p-6">
+            <div className="rounded-[8px] card-surface p-6">
               <h3 className="font-display text-base font-bold text-white mb-4 flex items-center gap-2">
                 <Sliders className="h-5 w-5 text-indigo-400" />
                 <span>ArcFace Biometric Calibration</span>
@@ -598,7 +598,7 @@ export default function AdminPortalPage() {
                   </div>
                 </div>
 
-                <div className="rounded-xl bg-white/[0.04] p-3.5 border border-white/5 space-y-2 text-xs">
+                <div className="rounded-[6px] bg-white/[0.04] p-3.5 border border-white/5 space-y-2 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-gray-400">
                     <span>Neural Model:</span>
                     <span className="font-mono text-white font-medium">ArcFace buffalo_l.onnx</span>
@@ -624,7 +624,7 @@ export default function AdminPortalPage() {
                 <button
                   onClick={handleSaveCalibration}
                   disabled={calibrating}
-                  className="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-xs font-bold text-white transition-colors shadow-lg shadow-indigo-600/20"
+                  className="w-full py-2.5 px-4 rounded-[6px] bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-xs font-bold text-white transition-colors shadow-lg shadow-indigo-600/20"
                 >
                   {calibrating
                     ? 'Saving Calibration...'
@@ -636,7 +636,7 @@ export default function AdminPortalPage() {
             </div>
 
             {/* Live Audit Stream */}
-            <div className="rounded-[22px] card-surface p-6">
+            <div className="rounded-[8px] card-surface p-6">
               <h3 className="font-display text-base font-bold text-white mb-4 flex items-center gap-2">
                 <Terminal className="h-5 w-5 text-emerald-400" />
                 <span>Live Attendance &amp; Audit Stream</span>
@@ -679,7 +679,7 @@ export default function AdminPortalPage() {
       >
         {selectedIncident && (
           <div className="space-y-4 text-xs">
-            <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3 space-y-1">
+            <div className="rounded-[6px] border border-white/10 bg-white/[0.02] p-3 space-y-1">
               <p className="font-bold text-white">{selectedIncident.cameraLocation}</p>
               <p className="text-gray-400">Logged: {selectedIncident.timestamp}</p>
               <p className="text-gray-400">Severity: <span className="uppercase text-white">{selectedIncident.severity}</span></p>
@@ -689,7 +689,7 @@ export default function AdminPortalPage() {
               <select
                 value={incidentStatus}
                 onChange={(e) => setIncidentStatus(e.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white"
+                className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white"
               >
                 <option value="Active">Active</option>
                 <option value="Under review">Under review</option>
@@ -707,7 +707,7 @@ export default function AdminPortalPage() {
                 value={incidentNotes}
                 onChange={(e) => setIncidentNotes(e.target.value)}
                 placeholder="Record human review findings..."
-                className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white"
+                className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white"
               />
             </div>
             <div className="flex justify-end gap-2 pt-2">

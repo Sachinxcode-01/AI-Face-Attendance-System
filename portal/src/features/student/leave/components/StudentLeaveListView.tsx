@@ -143,7 +143,7 @@ export function StudentLeaveListView() {
 
         <div className="space-y-3.5">
           {loading && (
-            <Card className="py-12 text-center text-xs text-faint font-mono">Loading leave history…</Card>
+            <Card className="py-12 text-center text-xs text-faint font-mono">Loading leave historyâ€¦</Card>
           )}
           {!loading && requests.length === 0 && (
             <Card className="py-12 text-center text-xs text-faint font-mono">
@@ -168,7 +168,7 @@ export function StudentLeaveListView() {
                   </p>
                   <p className="text-xs leading-relaxed text-mid">{req.reason}</p>
                   {req.remarks && (
-                    <p className="rounded-lg border border-white/5 bg-white/[0.02] px-3 py-1.5 font-mono text-[11px] text-accent">
+                    <p className="rounded-[6px] border border-white/5 bg-white/[0.02] px-3 py-1.5 font-mono text-[11px] text-accent">
                       Reviewer remarks: {req.remarks}
                     </p>
                   )}
@@ -217,10 +217,10 @@ export function StudentLeaveListView() {
         <Modal open={Boolean(selectedLeave)} onClose={() => setSelectedLeave(null)} title="Leave Request Timeline" wide>
           {selectedLeave && (
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-edge bg-surface/50 p-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-edge bg-surface/50 p-3.5">
                 <div>
                   <p className="font-display text-sm font-semibold text-hi">{selectedLeave.category} Leave</p>
-                  <p className="font-mono text-[11px] text-mid">{selectedLeave.startDate} → {selectedLeave.endDate}</p>
+                  <p className="font-mono text-[11px] text-mid">{selectedLeave.startDate} â†’ {selectedLeave.endDate}</p>
                 </div>
                 <Badge tone={statusTone(selectedLeave.status)}>{selectedLeave.rawStatus || selectedLeave.status}</Badge>
               </div>
@@ -230,7 +230,7 @@ export function StudentLeaveListView() {
                   ? selectedLeave.statusHistory
                   : [{ status: selectedLeave.rawStatus || selectedLeave.status, note: 'Request recorded', timestamp: selectedLeave.createdAt }]
                 ).map((entry: any, i: number) => (
-                  <div key={i} className="flex items-start gap-3 rounded-xl border border-edge/60 bg-white/[0.02] p-3">
+                  <div key={i} className="flex items-start gap-3 rounded-[6px] border border-edge/60 bg-white/[0.02] p-3">
                     {String(entry.status).toLowerCase() === 'approved' ? (
                       <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
                     ) : String(entry.status).toLowerCase() === 'rejected' ? (

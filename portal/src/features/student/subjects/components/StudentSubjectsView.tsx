@@ -86,15 +86,15 @@ export function StudentSubjectsView() {
     <DashboardLayout>
       <MotionPage>
         <PageHeader
-          kicker="Academics · Courses"
+          kicker="Academics Â· Courses"
           title="My Registered Subjects"
           subtitle={
             data?.semester
-              ? `${data.semester} · Institutional policy minimum: ${data.policy?.minPercentage ?? 75}%`
+              ? `${data.semester} Â· Institutional policy minimum: ${data.policy?.minPercentage ?? 75}%`
               : 'Authoritative subject enrolments, faculty assignments, attendance thresholds, and recovery plans.'
           }
           actions={
-            <div className="flex flex-wrap gap-1.5 rounded-full bg-white/[0.03] p-1 border border-white/[0.08]">
+            <div className="flex flex-wrap gap-1.5 rounded-[8px] bg-white/[0.03] p-1 border border-white/[0.08]">
               {(
                 [
                   ['all', `All (${subjects.length})`],
@@ -224,27 +224,27 @@ export function StudentSubjectsView() {
           {selectedSubject && (
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <div className="rounded-xl border border-edge bg-surface/50 p-3">
+                <div className="rounded-[6px] border border-edge bg-surface/50 p-3">
                   <p className="font-mono text-[10px] uppercase text-faint">Attendance</p>
-                  <p className="mt-1 font-display text-xl font-bold text-hi">{selectedSubject.has_records ? `${selectedSubject.percentage}%` : '—'}</p>
+                  <p className="mt-1 font-display text-xl font-bold text-hi">{selectedSubject.has_records ? `${selectedSubject.percentage}%` : 'â€”'}</p>
                 </div>
-                <div className="rounded-xl border border-edge bg-surface/50 p-3">
+                <div className="rounded-[6px] border border-edge bg-surface/50 p-3">
                   <p className="font-mono text-[10px] uppercase text-faint">Attended</p>
                   <p className="mt-1 font-display text-xl font-bold text-hi">{selectedSubject.attended}/{selectedSubject.conducted}</p>
                 </div>
-                <div className="rounded-xl border border-edge bg-surface/50 p-3">
+                <div className="rounded-[6px] border border-edge bg-surface/50 p-3">
                   <p className="font-mono text-[10px] uppercase text-faint">Needed</p>
                   <p className="mt-1 font-display text-xl font-bold text-amber-300">{selectedSubject.classes_needed ?? 0}</p>
                 </div>
-                <div className="rounded-xl border border-edge bg-surface/50 p-3">
+                <div className="rounded-[6px] border border-edge bg-surface/50 p-3">
                   <p className="font-mono text-[10px] uppercase text-faint">Safe Margin</p>
                   <p className="mt-1 font-display text-xl font-bold text-emerald-400">{selectedSubject.allowable_absences ?? 0}</p>
                 </div>
               </div>
 
-              <div className="rounded-xl border border-edge bg-white/[0.02] p-4 text-xs text-mid space-y-1.5">
+              <div className="rounded-[6px] border border-edge bg-white/[0.02] p-4 text-xs text-mid space-y-1.5">
                 <p><span className="font-semibold text-hi">Faculty:</span> {selectedSubject.faculty_name}</p>
-                <p><span className="font-semibold text-hi">Term & Threshold:</span> {selectedSubject.semester} · {selectedSubject.threshold}% required</p>
+                <p><span className="font-semibold text-hi">Term & Threshold:</span> {selectedSubject.semester} Â· {selectedSubject.threshold}% required</p>
                 {selectedSubject.estimated_recovery_date && (
                   <p><span className="font-semibold text-hi">Estimated Recovery Date:</span> {selectedSubject.estimated_recovery_date}</p>
                 )}
@@ -255,9 +255,9 @@ export function StudentSubjectsView() {
                   <h4 className="font-mono text-[11px] uppercase tracking-wider text-mid mb-2">Weekly Timetable Slots</h4>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     {selectedSubject.scheduled_slots.map((sl: any) => (
-                      <div key={sl.id} className="rounded-xl border border-edge bg-surface/40 p-3 text-xs">
-                        <p className="font-semibold text-hi">{sl.day} · {sl.time}</p>
-                        <p className="text-[11px] text-mid mt-0.5">{sl.room} · {sl.session_type}</p>
+                      <div key={sl.id} className="rounded-[6px] border border-edge bg-surface/40 p-3 text-xs">
+                        <p className="font-semibold text-hi">{sl.day} Â· {sl.time}</p>
+                        <p className="text-[11px] text-mid mt-0.5">{sl.room} Â· {sl.session_type}</p>
                       </div>
                     ))}
                   </div>

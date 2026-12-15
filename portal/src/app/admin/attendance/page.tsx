@@ -255,7 +255,7 @@ export default function AdminAttendancePolicyPage() {
       render: (r) => (
         <div>
           <p className="font-semibold text-white">{r.student_name}</p>
-          <p className="text-[11px] text-faint">{r.student_email} • {r.department || '—'} {r.section ? `• Sec ${r.section}` : ''}</p>
+          <p className="text-[11px] text-faint">{r.student_email} â€¢ {r.department || 'â€”'} {r.section ? `â€¢ Sec ${r.section}` : ''}</p>
         </div>
       ),
     },
@@ -272,7 +272,7 @@ export default function AdminAttendancePolicyPage() {
     {
       key: 'timestamp',
       header: 'Recorded',
-      render: (r) => <span className="text-faint">{r.timestamp ? new Date(r.timestamp).toLocaleString() : '—'}</span>,
+      render: (r) => <span className="text-faint">{r.timestamp ? new Date(r.timestamp).toLocaleString() : 'â€”'}</span>,
     },
     {
       key: 'status',
@@ -330,8 +330,8 @@ export default function AdminAttendancePolicyPage() {
         subtitle="Real-time class monitoring, authoritative policy calculation, manual/bulk rosters, anomaly triage, reconciliation, and period finalisation locks."
       />
 
-      {error && <div className="mb-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-300">{error}</div>}
-      {notice && <div className="mb-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-300">{notice}</div>}
+      {error && <div className="mb-4 rounded-[6px] border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-300">{error}</div>}
+      {notice && <div className="mb-4 rounded-[6px] border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-300">{notice}</div>}
 
       <CommandKpiStrip
         dashboard={dashboard}
@@ -351,15 +351,15 @@ export default function AdminAttendancePolicyPage() {
       {tab === 'ledger' && (
         <div className="space-y-3">
           {ledgerError && (
-            <div className="flex items-center justify-between gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-300">
+            <div className="flex items-center justify-between gap-2 rounded-[6px] border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-300">
               <span>{ledgerError}</span>
               <Button type="button" variant="secondary" onClick={() => loadLedger()}>Retry</Button>
             </div>
           )}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-            <input value={ledgerDept} onChange={(e) => { setLedgerDept(e.target.value); setLedgerPage(1); }} placeholder="Filter by department..." className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-            <input value={ledgerSection} onChange={(e) => { setLedgerSection(e.target.value); setLedgerPage(1); }} placeholder="Filter by section..." className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-            <input value={ledgerSubject} onChange={(e) => { setLedgerSubject(e.target.value); setLedgerPage(1); }} placeholder="Filter by subject..." className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input value={ledgerDept} onChange={(e) => { setLedgerDept(e.target.value); setLedgerPage(1); }} placeholder="Filter by department..." className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input value={ledgerSection} onChange={(e) => { setLedgerSection(e.target.value); setLedgerPage(1); }} placeholder="Filter by section..." className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input value={ledgerSubject} onChange={(e) => { setLedgerSubject(e.target.value); setLedgerPage(1); }} placeholder="Filter by subject..." className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
           </div>
           <AdminTable
             columns={ledgerColumns}
@@ -487,20 +487,20 @@ export default function AdminAttendancePolicyPage() {
       <Modal open={Boolean(correctModal)} onClose={() => setCorrectModal(null)} title={correctAction === 'void' ? 'Void Attendance Record (Immutable)' : 'Authorised Attendance Correction'}>
         {correctModal && (
           <form onSubmit={handleCorrectAttendance} className="space-y-3 text-xs">
-            <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
+            <div className="rounded-[6px] border border-white/10 bg-white/[0.02] p-3">
               <p className="font-semibold text-white">{correctModal.student_name} ({correctModal.subject})</p>
-              <p className="text-faint">Current status: <strong className="text-white">{correctModal.status}</strong> • Source: {correctModal.source || correctModal.verified_by}</p>
+              <p className="text-faint">Current status: <strong className="text-white">{correctModal.status}</strong> â€¢ Source: {correctModal.source || correctModal.verified_by}</p>
             </div>
             {correctAction === 'correct' && (
-              <select value={correctStatus} onChange={(e) => setCorrectStatus(e.target.value)} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white">
+              <select value={correctStatus} onChange={(e) => setCorrectStatus(e.target.value)} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white">
                 {['Present', 'Absent', 'Late', 'Excused', 'Approved leave', 'Medical leave', 'Half-day'].map((st) => (
                   <option key={st} value={st}>{st}</option>
                 ))}
               </select>
             )}
-            <textarea required minLength={5} rows={3} value={correctReason} onChange={(e) => setCorrectReason(e.target.value)} placeholder="Mandatory audit reason (min 5 characters)..." className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <textarea required minLength={5} rows={3} value={correctReason} onChange={(e) => setCorrectReason(e.target.value)} placeholder="Mandatory audit reason (min 5 characters)..." className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
             {correctModal.is_finalised && (
-              <label className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-amber-200">
+              <label className="flex items-start gap-2 rounded-[6px] border border-amber-500/30 bg-amber-500/10 p-3 text-amber-200">
                 <input
                   type="checkbox"
                   checked={confirmOverride}

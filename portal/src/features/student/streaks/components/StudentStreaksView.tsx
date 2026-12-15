@@ -60,7 +60,7 @@ export function StudentStreaksView() {
           <div className="space-y-6">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <Card className="p-5 flex items-center gap-4 border-amber-400/20 bg-amber-400/[0.04]">
-                <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-amber-400/15 text-amber-300">
+                <div className="grid h-12 w-12 shrink-0 place-items-center rounded-[8px] bg-amber-400/15 text-amber-300">
                   <Flame className="h-6 w-6" />
                 </div>
                 <div>
@@ -72,7 +72,7 @@ export function StudentStreaksView() {
               </Card>
 
               <Card className="p-5 flex items-center gap-4">
-                <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-accent/15 text-accent">
+                <div className="grid h-12 w-12 shrink-0 place-items-center rounded-[8px] bg-accent/15 text-accent">
                   <Trophy className="h-6 w-6" />
                 </div>
                 <div>
@@ -84,7 +84,7 @@ export function StudentStreaksView() {
               </Card>
 
               <Card className="p-5 flex items-center gap-4">
-                <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-emerald-400/15 text-emerald-300">
+                <div className="grid h-12 w-12 shrink-0 place-items-center rounded-[8px] bg-emerald-400/15 text-emerald-300">
                   <CalendarCheck2 className="h-6 w-6" />
                 </div>
                 <div>
@@ -122,7 +122,7 @@ export function StudentStreaksView() {
                 {(data.milestones || []).map((m: any) => (
                   <div
                     key={m.id}
-                    className={`rounded-2xl border p-4 transition-colors ${
+                    className={`rounded-[8px] border p-4 transition-colors ${
                       m.unlocked ? 'border-emerald-500/35 bg-emerald-500/[0.05]' : 'border-edge bg-surface/40'
                     }`}
                   >

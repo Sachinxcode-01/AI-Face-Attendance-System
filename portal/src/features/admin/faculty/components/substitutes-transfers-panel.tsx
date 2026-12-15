@@ -68,16 +68,16 @@ export function SubstitutesTransfersPanel({ onNotice, onError, onRefreshDashboar
         <Card className="p-4 space-y-2.5">
           <h3 className="text-sm font-semibold text-white">Substitute Teacher Allocation</h3>
           <div className="grid grid-cols-2 gap-2">
-            <input placeholder="Original Faculty Email/ID *" value={subForm.original_faculty_id} onChange={(e) => updateSubForm({ original_faculty_id: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-            <input placeholder="Substitute Faculty Email/ID *" value={subForm.substitute_faculty_id} onChange={(e) => updateSubForm({ substitute_faculty_id: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input placeholder="Original Faculty Email/ID *" value={subForm.original_faculty_id} onChange={(e) => updateSubForm({ original_faculty_id: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input placeholder="Substitute Faculty Email/ID *" value={subForm.substitute_faculty_id} onChange={(e) => updateSubForm({ substitute_faculty_id: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
           </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <input placeholder="Subject *" value={subForm.subject_name} onChange={(e) => updateSubForm({ subject_name: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-            <input type="date" value={subForm.substitute_date} onChange={(e) => updateSubForm({ substitute_date: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-            <input placeholder="09:00" value={subForm.start_time} onChange={(e) => updateSubForm({ start_time: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-            <input placeholder="10:00" value={subForm.end_time} onChange={(e) => updateSubForm({ end_time: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input placeholder="Subject *" value={subForm.subject_name} onChange={(e) => updateSubForm({ subject_name: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input type="date" value={subForm.substitute_date} onChange={(e) => updateSubForm({ substitute_date: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input placeholder="09:00" value={subForm.start_time} onChange={(e) => updateSubForm({ start_time: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input placeholder="10:00" value={subForm.end_time} onChange={(e) => updateSubForm({ end_time: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
           </div>
-          <input placeholder="Reason *" value={subForm.reason} onChange={(e) => updateSubForm({ reason: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+          <input placeholder="Reason *" value={subForm.reason} onChange={(e) => updateSubForm({ reason: e.target.value })} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" onClick={async () => {
               const snapshot = { ...subForm };
@@ -101,9 +101,9 @@ export function SubstitutesTransfersPanel({ onNotice, onError, onRefreshDashboar
             }}>Confirm Substitute</Button>
           </div>
           {subPrev && (
-            <div className="rounded-xl border border-white/10 bg-[#08080c] p-2.5">
+            <div className="rounded-[6px] border border-white/10 bg-[#08080c] p-2.5">
               <p className={subPrev.compatible ? 'text-emerald-300' : 'text-red-300'}>
-                {subPrev.compatible ? `Compatible • Remaining capacity: ${subPrev.substitute_remaining_capacity}h` : `Conflicts: ${(subPrev.conflicts || []).join('; ')}`}
+                {subPrev.compatible ? `Compatible â€¢ Remaining capacity: ${subPrev.substitute_remaining_capacity}h` : `Conflicts: ${(subPrev.conflicts || []).join('; ')}`}
               </p>
             </div>
           )}
@@ -112,14 +112,14 @@ export function SubstitutesTransfersPanel({ onNotice, onError, onRefreshDashboar
         <Card className="p-4 space-y-2.5">
           <h3 className="text-sm font-semibold text-white">Department Assignments, HOD &amp; Transfers</h3>
           <p className="text-faint">Select destination Campus &amp; Department above ({opts.departments.find((d) => d.id === hierarchy.department_id)?.name || 'Pick Department'}).</p>
-          <input placeholder="Faculty Email or User ID *" value={hodForm.faculty_user_id} onChange={(e) => setHodForm({ ...hodForm, faculty_user_id: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+          <input placeholder="Faculty Email or User ID *" value={hodForm.faculty_user_id} onChange={(e) => setHodForm({ ...hodForm, faculty_user_id: e.target.value })} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
           <div className="grid grid-cols-2 gap-2">
-            <select value={hodForm.role_type} onChange={(e) => setHodForm({ ...hodForm, role_type: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white">
+            <select value={hodForm.role_type} onChange={(e) => setHodForm({ ...hodForm, role_type: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white">
               <option value="member">Department Faculty Member</option>
               <option value="hod">Head of Department (HOD)</option>
               <option value="acting_hod">Acting HOD</option>
             </select>
-            <input placeholder="Reason / order reference" value={hodForm.reason} onChange={(e) => setHodForm({ ...hodForm, reason: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input placeholder="Reason / order reference" value={hodForm.reason} onChange={(e) => setHodForm({ ...hodForm, reason: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
           </div>
           <div className="flex flex-wrap gap-2">
             <Button disabled={!hodForm.faculty_user_id || !hierarchy.department_id} onClick={async () => {
@@ -143,12 +143,12 @@ export function SubstitutesTransfersPanel({ onNotice, onError, onRefreshDashboar
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card className="p-4 space-y-2.5">
           <h3 className="text-sm font-semibold text-white">Faculty Availability Configuration</h3>
-          <input placeholder="Faculty Email or User ID *" value={availForm.faculty_user_id} onChange={(e) => setAvailForm({ ...availForm, faculty_user_id: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-          <input placeholder="Working Days (e.g. Mon,Tue,Wed,Thu,Fri)" value={availForm.working_days} onChange={(e) => setAvailForm({ ...availForm, working_days: e.target.value })} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+          <input placeholder="Faculty Email or User ID *" value={availForm.faculty_user_id} onChange={(e) => setAvailForm({ ...availForm, faculty_user_id: e.target.value })} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+          <input placeholder="Working Days (e.g. Mon,Tue,Wed,Thu,Fri)" value={availForm.working_days} onChange={(e) => setAvailForm({ ...availForm, working_days: e.target.value })} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
           <div className="grid grid-cols-3 gap-2">
-            <input placeholder="Unavail Day" value={availForm.unavail_day} onChange={(e) => setAvailForm({ ...availForm, unavail_day: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-            <input placeholder="Start 14:00" value={availForm.unavail_start} onChange={(e) => setAvailForm({ ...availForm, unavail_start: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-            <input placeholder="End 16:00" value={availForm.unavail_end} onChange={(e) => setAvailForm({ ...availForm, unavail_end: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input placeholder="Unavail Day" value={availForm.unavail_day} onChange={(e) => setAvailForm({ ...availForm, unavail_day: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input placeholder="Start 14:00" value={availForm.unavail_start} onChange={(e) => setAvailForm({ ...availForm, unavail_start: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input placeholder="End 16:00" value={availForm.unavail_end} onChange={(e) => setAvailForm({ ...availForm, unavail_end: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
           </div>
           <Button disabled={!availForm.faculty_user_id} onClick={async () => {
             try {
@@ -176,9 +176,9 @@ export function SubstitutesTransfersPanel({ onNotice, onError, onRefreshDashboar
         <Card className="p-4 space-y-2.5">
           <h3 className="text-sm font-semibold text-white">Configurable Workload Policies ({policies.length})</h3>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <input placeholder="Policy Name *" value={polForm.name} onChange={(e) => setPolForm({ ...polForm, name: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white sm:col-span-2" />
-            <input type="number" placeholder="Std Hrs" value={polForm.standard_weekly_hours} onChange={(e) => setPolForm({ ...polForm, standard_weekly_hours: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-            <input type="number" placeholder="Max Hrs" value={polForm.max_weekly_hours} onChange={(e) => setPolForm({ ...polForm, max_weekly_hours: e.target.value })} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input placeholder="Policy Name *" value={polForm.name} onChange={(e) => setPolForm({ ...polForm, name: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white sm:col-span-2" />
+            <input type="number" placeholder="Std Hrs" value={polForm.standard_weekly_hours} onChange={(e) => setPolForm({ ...polForm, standard_weekly_hours: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input type="number" placeholder="Max Hrs" value={polForm.max_weekly_hours} onChange={(e) => setPolForm({ ...polForm, max_weekly_hours: e.target.value })} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
           </div>
           <Button disabled={!polForm.name} onClick={async () => {
             try {
@@ -197,7 +197,7 @@ export function SubstitutesTransfersPanel({ onNotice, onError, onRefreshDashboar
           }}>Save &amp; Publish Policy</Button>
           <div className="max-h-28 space-y-1 overflow-y-auto pt-1">
             {policies.map((p) => (
-              <div key={p.id} className="flex items-center justify-between rounded-lg border border-white/10 bg-[#08080c] px-2.5 py-1.5">
+              <div key={p.id} className="flex items-center justify-between rounded-[6px] border border-white/10 bg-[#08080c] px-2.5 py-1.5">
                 <span className="text-white">{p.name} (Max {p.max_weekly_hours}h)</span>
                 <Badge tone={p.status === 'published' ? 'success' : 'warning'}>{p.status}</Badge>
               </div>
@@ -211,10 +211,10 @@ export function SubstitutesTransfersPanel({ onNotice, onError, onRefreshDashboar
           <h3 className="mb-2 text-sm font-semibold text-white">Substitutions Ledger ({subs.length})</h3>
           <div className="max-h-48 space-y-1.5 overflow-y-auto">
             {subs.slice(0, 20).map((s) => (
-              <div key={s.id} className="flex items-center justify-between rounded-xl border border-white/10 bg-[#08080c] px-3 py-2">
+              <div key={s.id} className="flex items-center justify-between rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2">
                 <div>
                   <span className="font-semibold text-white">{s.subject_name}</span>
-                  <span className="ml-2 text-faint">{s.original_faculty_email} → {s.substitute_faculty_email}</span>
+                  <span className="ml-2 text-faint">{s.original_faculty_email} â†’ {s.substitute_faculty_email}</span>
                   <Badge tone={s.status === 'approved' || s.status === 'completed' ? 'success' : 'warning'} className="ml-2">{s.status}</Badge>
                 </div>
                 {['pending', 'approved', 'scheduled'].includes(s.status) && (
@@ -232,7 +232,7 @@ export function SubstitutesTransfersPanel({ onNotice, onError, onRefreshDashboar
           <h3 className="mb-2 text-sm font-semibold text-white">Department &amp; Transfer Records ({deptAssigns.length + transfers.length})</h3>
           <div className="max-h-48 space-y-1.5 overflow-y-auto">
             {deptAssigns.slice(0, 15).map((d) => (
-              <div key={d.id} className="flex items-center justify-between rounded-xl border border-white/10 bg-[#08080c] px-3 py-2">
+              <div key={d.id} className="flex items-center justify-between rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2">
                 <div>
                   <span className="font-semibold text-white">{d.faculty_email}</span>
                   <span className="ml-2 text-faint">{d.department_name || d.department_id} ({d.role_type})</span>
@@ -247,10 +247,10 @@ export function SubstitutesTransfersPanel({ onNotice, onError, onRefreshDashboar
               </div>
             ))}
             {transfers.slice(0, 15).map((t) => (
-              <div key={t.id} className="flex items-center justify-between rounded-xl border border-white/10 bg-[#08080c] px-3 py-2">
+              <div key={t.id} className="flex items-center justify-between rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2">
                 <div>
                   <span className="font-semibold text-white">{t.faculty_email}</span>
-                  <span className="ml-2 text-faint">Transfer ({t.effective_date ? new Date(t.effective_date).toLocaleDateString() : '—'}){t.reason ? ` — ${t.reason}` : ''}</span>
+                  <span className="ml-2 text-faint">Transfer ({t.effective_date ? new Date(t.effective_date).toLocaleDateString() : 'â€”'}){t.reason ? ` â€” ${t.reason}` : ''}</span>
                   <Badge tone={t.status === 'executed' ? 'success' : 'warning'} className="ml-2">{t.status}</Badge>
                 </div>
               </div>

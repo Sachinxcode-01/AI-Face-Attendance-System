@@ -23,13 +23,13 @@ export function UserBulkActions({ selectedIds, onBulkUpdate, onBulkStatus, onBul
         value={dept}
         onChange={(e) => setDept(e.target.value)}
         placeholder="Bulk Dept"
-        className="w-28 rounded-lg border border-white/10 bg-[#08080c] px-2 py-1 text-white"
+        className="w-28 rounded-[6px] border border-white/10 bg-[#08080c] px-2 py-1 text-white"
       />
       <input
         value={sec}
         onChange={(e) => setSec(e.target.value)}
         placeholder="Bulk Sec"
-        className="w-24 rounded-lg border border-white/10 bg-[#08080c] px-2 py-1 text-white"
+        className="w-24 rounded-[6px] border border-white/10 bg-[#08080c] px-2 py-1 text-white"
       />
       <Button
         variant="secondary"

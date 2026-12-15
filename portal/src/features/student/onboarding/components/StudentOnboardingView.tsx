@@ -141,7 +141,7 @@ export function StudentOnboardingView() {
                 key={s.key}
                 type="button"
                 onClick={() => setStep(idx)}
-                className={`rounded-2xl border p-3.5 text-left transition ${
+                className={`rounded-[8px] border p-3.5 text-left transition ${
                   active
                     ? 'border-accent bg-accent/15 text-hi'
                     : done
@@ -177,13 +177,13 @@ export function StudentOnboardingView() {
                   subtitle="Institutional authentication and contact confirmation"
                   right={<Badge tone={user?.email_verified ? 'success' : 'warning'}>{user?.email_verified ? 'Verified' : 'Pending Verification'}</Badge>}
                 />
-                <div className="rounded-xl border border-edge bg-surface/50 p-4 text-xs space-y-2">
-                  <p><span className="text-faint font-mono uppercase text-[10px] block">Registered Email</span><span className="text-hi font-semibold">{user?.email || '—'}</span></p>
+                <div className="rounded-[6px] border border-edge bg-surface/50 p-4 text-xs space-y-2">
+                  <p><span className="text-faint font-mono uppercase text-[10px] block">Registered Email</span><span className="text-hi font-semibold">{user?.email || 'â€”'}</span></p>
                   <p><span className="text-faint font-mono uppercase text-[10px] block">Institutional Role</span><span className="text-hi font-semibold capitalize">{user?.role || 'student'}</span></p>
                 </div>
 
                 {!user?.email_verified && (
-                  <div className="rounded-xl border border-amber-500/25 bg-amber-500/[0.05] p-4 space-y-3">
+                  <div className="rounded-[6px] border border-amber-500/25 bg-amber-500/[0.05] p-4 space-y-3">
                     <p className="text-xs text-mid">Verify your institutional email address to enable security recovery and official leave notifications.</p>
                     <div className="flex flex-wrap items-center gap-2">
                       <Button variant="secondary" loading={otpBusy} onClick={handleSendOtp} className="min-h-0 h-9 px-3.5 text-xs">
@@ -218,18 +218,18 @@ export function StudentOnboardingView() {
                   right={<Badge tone="neutral"><Lock className="h-3 w-3 mr-1" /> Admin Governed</Badge>}
                 />
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 text-xs">
-                  <div className="rounded-xl border border-edge bg-surface/50 p-3.5">
+                  <div className="rounded-[6px] border border-edge bg-surface/50 p-3.5">
                     <span className="text-faint font-mono text-[10px] uppercase block">Institution</span>
                     <span className="font-semibold text-hi mt-1 block">{user?.college || 'Institution Connected'}</span>
                   </div>
-                  <div className="rounded-xl border border-edge bg-surface/50 p-3.5">
+                  <div className="rounded-[6px] border border-edge bg-surface/50 p-3.5">
                     <span className="text-faint font-mono text-[10px] uppercase block">Department / Programme</span>
-                    <span className="font-semibold text-hi mt-1 block">{user?.department || '—'} · {user?.course || '—'}</span>
+                    <span className="font-semibold text-hi mt-1 block">{user?.department || 'â€”'} Â· {user?.course || 'â€”'}</span>
                   </div>
-                  <div className="rounded-xl border border-edge bg-surface/50 p-3.5">
+                  <div className="rounded-[6px] border border-edge bg-surface/50 p-3.5">
                     <span className="text-faint font-mono text-[10px] uppercase block">Term & Section</span>
                     <span className="font-semibold text-hi mt-1 block">
-                      {activeEnr ? `Semester ${activeEnr.semester_number}` : user?.semester || 'Current Term'} · Sec {user?.section || '—'}
+                      {activeEnr ? `Semester ${activeEnr.semester_number}` : user?.semester || 'Current Term'} Â· Sec {user?.section || 'â€”'}
                     </span>
                   </div>
                 </div>
@@ -270,7 +270,7 @@ export function StudentOnboardingView() {
                       ['shortage_alerts', 'Attendance threshold shortage warnings'],
                     ] as const
                   ).map(([k, lbl]) => (
-                    <label key={k} className="flex items-center justify-between rounded-xl border border-edge bg-surface/50 p-3.5 cursor-pointer">
+                    <label key={k} className="flex items-center justify-between rounded-[6px] border border-edge bg-surface/50 p-3.5 cursor-pointer">
                       <span className="text-xs text-hi">{lbl}</span>
                       <input
                         type="checkbox"
@@ -298,10 +298,10 @@ export function StudentOnboardingView() {
                 <CardHeader
                   icon={<ScanFace className="h-5 w-5 text-accent" />}
                   title="Classroom Attendance Methods"
-                  subtitle="Review supported check-in options — biometrics are optional when QR check-in is enabled"
+                  subtitle="Review supported check-in options â€” biometrics are optional when QR check-in is enabled"
                 />
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div className="rounded-xl border border-edge bg-surface/50 p-4 space-y-2">
+                  <div className="rounded-[6px] border border-edge bg-surface/50 p-4 space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="flex items-center gap-2 font-display text-sm font-semibold text-hi">
                         <QrCode className="h-4 w-4 text-accent" /> Dynamic Classroom QR
@@ -311,7 +311,7 @@ export function StudentOnboardingView() {
                     <p className="text-xs text-mid">Scan the projector rotating QR token or enter the session code from Mark Attendance. No biometric capture required.</p>
                   </div>
 
-                  <div className="rounded-xl border border-edge bg-surface/50 p-4 space-y-2">
+                  <div className="rounded-[6px] border border-edge bg-surface/50 p-4 space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="flex items-center gap-2 font-display text-sm font-semibold text-hi">
                         <ScanFace className="h-4 w-4 text-accent" /> Biometric Kiosk / Face Verification

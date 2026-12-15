@@ -103,7 +103,7 @@ export function DependencyModal({
   return (
     <Modal open={open} onClose={onClose} title={mode === 'delete' ? 'Lifecycle & Dependency Check' : 'Confirm Archive'}>
       <div className="space-y-4 text-xs">
-        <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
+        <div className="rounded-[8px] border border-white/10 bg-white/[0.03] p-3">
           <p className="font-semibold text-white">{resourceLabel}</p>
           <p className="text-faint mt-1 uppercase font-mono text-[10px]">
             Resource: {resourceType} • Requested action: {mode}
@@ -111,13 +111,13 @@ export function DependencyModal({
         </div>
 
         {loading && <p className="text-faint">Evaluating institutional dependencies...</p>}
-        {error && <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-red-300">{error}</div>}
+        {error && <div className="rounded-[6px] border border-red-500/30 bg-red-500/10 p-3 text-red-300">{error}</div>}
 
         {deps && (
           <div className="space-y-3">
             <div className="grid grid-cols-2 gap-2">
               {Object.entries(deps.summary || {}).map(([k, v]) => (
-                <div key={k} className="flex items-center justify-between rounded-lg border border-white/5 bg-white/[0.02] px-2.5 py-1.5">
+                <div key={k} className="flex items-center justify-between rounded-[6px] border border-white/5 bg-white/[0.02] px-2.5 py-1.5">
                   <span className="text-faint capitalize">{k.replace(/_/g, ' ')}</span>
                   <span className="font-mono text-white font-semibold">{String(v)}</span>
                 </div>
@@ -125,7 +125,7 @@ export function DependencyModal({
             </div>
 
             {Array.isArray(deps.blockingReasons) && deps.blockingReasons.length > 0 ? (
-              <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-amber-200 space-y-1">
+              <div className="rounded-[6px] border border-amber-500/30 bg-amber-500/10 p-3 text-amber-200 space-y-1">
                 <p className="font-semibold flex items-center gap-1.5">
                   <AlertTriangle className="h-3.5 w-3.5 shrink-0" /> Protected Dependencies Found
                 </p>

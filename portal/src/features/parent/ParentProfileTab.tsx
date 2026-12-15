@@ -146,12 +146,12 @@ export function ParentProfileTab({ onRelationshipChanged }: Props) {
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-      <div className="lg:col-span-6 rounded-[22px] card-surface p-6">
+      <div className="lg:col-span-6 rounded-[8px] card-surface p-6">
         <h3 className="font-display text-base font-bold text-hi mb-4 flex items-center gap-2">
           <UserRound className="h-5 w-5 text-accent" />
           <span>Guardian Profile & Notification Preferences</span>
         </h3>
-        <div className="mb-4 flex flex-wrap items-center gap-4 rounded-2xl border border-white/[0.06] bg-white/[0.02] p-3.5">
+        <div className="mb-4 flex flex-wrap items-center gap-4 rounded-[8px] border border-white/[0.06] bg-white/[0.02] p-3.5">
           <Avatar
             src={resolveMediaUrl(photoUrl) || user?.avatar}
             name={fullName || profile?.full_name || user?.name || 'Parent'}
@@ -165,7 +165,7 @@ export function ParentProfileTab({ onRelationshipChanged }: Props) {
               type="button"
               disabled={uploadingPhoto}
               onClick={() => fileRef.current?.click()}
-              className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[11px] font-semibold text-hi hover:bg-white/10 disabled:opacity-50"
+              className="mt-2 inline-flex items-center gap-1.5 rounded-[6px] border border-white/15 bg-white/5 px-3 py-1 text-[11px] font-semibold text-hi hover:bg-white/10 disabled:opacity-50"
             >
               <Camera className="h-3 w-3 text-accent" />
               {uploadingPhoto ? 'Uploading…' : 'Change Photo'}
@@ -175,20 +175,20 @@ export function ParentProfileTab({ onRelationshipChanged }: Props) {
         <form onSubmit={handleSaveProfile} className="space-y-3 text-xs">
           <div>
             <label className="block text-mid mb-1">Registered Email</label>
-            <input type="text" disabled value={profile?.email || ''} className="w-full rounded-xl bg-white/[0.02] border border-white/5 px-3 py-2 text-base sm:text-xs text-faint" />
+            <input type="text" disabled value={profile?.email || ''} className="w-full rounded-[6px] bg-white/[0.02] border border-white/5 px-3 py-2 text-base sm:text-xs text-faint" />
           </div>
           <div>
             <label className="block text-mid mb-1">Full Name</label>
-            <input type="text" value={fullName} onChange={(e) => setFullName(e.target.value)} className="w-full rounded-xl bg-white/[0.04] border border-white/10 px-3 py-2 text-base sm:text-xs text-hi" />
+            <input type="text" value={fullName} onChange={(e) => setFullName(e.target.value)} className="w-full rounded-[6px] bg-bg1 border border-[var(--hairline)] px-3 py-2 text-base sm:text-xs text-hi" />
           </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-mid mb-1">Phone</label>
-                <input type="text" value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full rounded-xl bg-white/[0.04] border border-white/10 px-3 py-2 text-base sm:text-xs text-hi" />
+                <input type="text" value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full rounded-[6px] bg-bg1 border border-[var(--hairline)] px-3 py-2 text-base sm:text-xs text-hi" />
               </div>
               <div>
                 <label className="block text-mid mb-1">Language</label>
-                  <select value={language} onChange={(e) => setLanguage(e.target.value)} className="w-full rounded-xl bg-[#0B0B10] border border-white/10 px-3 py-2 text-base sm:text-xs text-hi">
+                  <select value={language} onChange={(e) => setLanguage(e.target.value)} className="w-full rounded-[6px] bg-bg1 border border-[var(--hairline)] px-3 py-2 text-base sm:text-xs text-hi">
                     <option value="English">English</option>
                     <option value="Kannada">Kannada</option>
                     <option value="Hindi">Hindi</option>
@@ -214,7 +214,7 @@ export function ParentProfileTab({ onRelationshipChanged }: Props) {
         </form>
       </div>
 
-      <div className="lg:col-span-6 rounded-[22px] card-surface p-6">
+      <div className="lg:col-span-6 rounded-[8px] card-surface p-6">
         <h3 className="font-display text-base font-bold text-hi mb-4 flex items-center gap-2">
           <ShieldCheck className="h-5 w-5 text-spotify" />
           <span>Guardian Relationships & Privacy Governance</span>
@@ -224,7 +224,7 @@ export function ParentProfileTab({ onRelationshipChanged }: Props) {
         ) : (
           <div className="space-y-2.5">
             {relationships.map((r: any) => (
-                  <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[16px] bg-white/[0.02] border border-white/5 p-3">
+                  <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] bg-white/[0.02] border border-white/5 p-3">
                     <div className="min-w-0">
                       <p className="text-xs font-bold text-hi break-words">{r.student_name} ({r.student_id || r.student_email})</p>
                       <p className="text-[11px] text-mid capitalize">
@@ -235,7 +235,7 @@ export function ParentProfileTab({ onRelationshipChanged }: Props) {
                       <button
                         type="button"
                         onClick={() => setRevokeTarget(r)}
-                        className="shrink-0 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-1 text-[11px] font-semibold text-red-300 hover:bg-red-500/20"
+                        className="shrink-0 rounded-[6px] border border-red-500/30 bg-red-500/10 px-3 py-1 text-[11px] font-semibold text-red-300 hover:bg-red-500/20"
                       >
                         Revoke
                       </button>
@@ -255,7 +255,7 @@ export function ParentProfileTab({ onRelationshipChanged }: Props) {
                         value={currentPassword}
                         onChange={(e) => setCurrentPassword(e.target.value)}
                         placeholder="Current password"
-                        className="rounded-xl bg-white/[0.04] border border-white/10 px-3 py-2 text-base sm:text-xs text-hi"
+                        className="rounded-[6px] bg-bg1 border border-[var(--hairline)] px-3 py-2 text-base sm:text-xs text-hi"
                       />
                       <input
                         type="password"
@@ -264,7 +264,7 @@ export function ParentProfileTab({ onRelationshipChanged }: Props) {
                         value={newPassword}
                         onChange={(e) => setNewPassword(e.target.value)}
                         placeholder="New password (min 8 chars)"
-                        className="rounded-xl bg-white/[0.04] border border-white/10 px-3 py-2 text-base sm:text-xs text-hi"
+                        className="rounded-[6px] bg-bg1 border border-[var(--hairline)] px-3 py-2 text-base sm:text-xs text-hi"
                       />
                     </div>
                     <button type="submit" className="btn-pill-accent px-4 py-1.5 text-xs font-semibold">
@@ -278,7 +278,7 @@ export function ParentProfileTab({ onRelationshipChanged }: Props) {
                       <button
                         type="button"
                         onClick={handleLogoutOthers}
-                        className="rounded-lg border border-white/10 bg-white/5 px-3 py-1 text-[11px] font-semibold text-hi hover:bg-white/10"
+                        className="rounded-[6px] border border-white/10 bg-white/5 px-3 py-1 text-[11px] font-semibold text-hi hover:bg-white/10"
                       >
                         Logout Other Devices
                       </button>
@@ -299,14 +299,14 @@ export function ParentProfileTab({ onRelationshipChanged }: Props) {
                         <strong className="text-hi">{revokeTarget.student_name || revokeTarget.student_email}</strong>? You will immediately lose access to their attendance and leave records.
                       </p>
                       <div className="flex flex-wrap justify-end gap-2">
-                        <button type="button" onClick={() => setRevokeTarget(null)} className="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-mid hover:text-hi">
+                        <button type="button" onClick={() => setRevokeTarget(null)} className="rounded-[6px] border border-white/10 bg-white/5 px-3 py-1.5 text-mid hover:text-hi">
                           Cancel
                         </button>
                         <button
                           type="button"
                           disabled={revoking}
                           onClick={handleRevoke}
-                          className="rounded-lg border border-red-500/30 bg-red-500/15 px-3 py-1.5 font-semibold text-red-300 hover:bg-red-500/25 disabled:opacity-50"
+                          className="rounded-[6px] border border-red-500/30 bg-red-500/15 px-3 py-1.5 font-semibold text-red-300 hover:bg-red-500/25 disabled:opacity-50"
                         >
                           {revoking ? 'Revoking…' : 'Confirm Revoke'}
                         </button>

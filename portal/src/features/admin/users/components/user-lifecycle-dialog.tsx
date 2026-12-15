@@ -47,10 +47,10 @@ export function UserLifecycleDialog({
   if (!mode || !user) return null;
 
   const titles: Record<string, string> = {
-    suspend: `Suspend Institutional Access — ${user.full_name}`,
-    reactivate: `Reactivate Access — ${user.full_name}`,
-    role: `Role & Scope Assignment — ${user.full_name}`,
-    transfer: `Academic Transfer — ${user.full_name}`,
+    suspend: `Suspend Institutional Access â€” ${user.full_name}`,
+    reactivate: `Reactivate Access â€” ${user.full_name}`,
+    role: `Role & Scope Assignment â€” ${user.full_name}`,
+    transfer: `Academic Transfer â€” ${user.full_name}`,
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -77,10 +77,10 @@ export function UserLifecycleDialog({
       <form onSubmit={handleSubmit} className="space-y-3 text-xs">
         {mode === 'suspend' && (
           <>
-            <p className="rounded-xl border border-amber-500/25 bg-amber-500/10 p-3 text-amber-200">
+            <p className="rounded-[6px] border border-amber-500/25 bg-amber-500/10 p-3 text-amber-200">
               Suspending <strong className="text-white">{user.email}</strong> revokes active sessions and blocks access to your institution while preserving all historical attendance, leaves, and memberships in unrelated colleges.
             </p>
-            <input required placeholder="Reason for suspension (audit log)" value={reason} onChange={(e) => setReason(e.target.value)} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input required placeholder="Reason for suspension (audit log)" value={reason} onChange={(e) => setReason(e.target.value)} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
           </>
         )}
 
@@ -88,18 +88,18 @@ export function UserLifecycleDialog({
           <>
             <p className="text-mid">Verify current academic assignment before restoring access for <strong className="text-white">{user.email}</strong>:</p>
             <div className="grid grid-cols-3 gap-2">
-              <input placeholder="Department" value={dept} onChange={(e) => setDept(e.target.value)} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-              <input placeholder="Semester" value={semester} onChange={(e) => setSemester(e.target.value)} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-              <input placeholder="Section" value={section} onChange={(e) => setSection(e.target.value)} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+              <input placeholder="Department" value={dept} onChange={(e) => setDept(e.target.value)} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+              <input placeholder="Semester" value={semester} onChange={(e) => setSemester(e.target.value)} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+              <input placeholder="Section" value={section} onChange={(e) => setSection(e.target.value)} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
             </div>
-            <input placeholder="Reactivation note" value={reason} onChange={(e) => setReason(e.target.value)} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input placeholder="Reactivation note" value={reason} onChange={(e) => setReason(e.target.value)} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
           </>
         )}
 
         {mode === 'role' && (
           <>
             <p className="text-faint">Platform-level privileges and self-escalation remain enforced server-side. Active sessions in this institution will be invalidated upon role change.</p>
-            <select value={role} onChange={(e) => setRole(e.target.value)} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white">
+            <select value={role} onChange={(e) => setRole(e.target.value)} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white">
               <option value="student">Student</option>
               <option value="teacher">Teacher / Faculty</option>
               <option value="parent">Parent / Guardian</option>
@@ -108,10 +108,10 @@ export function UserLifecycleDialog({
               <option value="principal">Principal</option>
               <option value="management">Management</option>
             </select>
-            <input placeholder="Custom Institutional Role (optional)" value={customRole} onChange={(e) => setCustomRole(e.target.value)} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input placeholder="Custom Institutional Role (optional)" value={customRole} onChange={(e) => setCustomRole(e.target.value)} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
             <div className="grid grid-cols-2 gap-2">
-              <input placeholder="Department Scope" value={deptScope} onChange={(e) => setDeptScope(e.target.value)} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-              <input placeholder="Campus Scope" value={campusScope} onChange={(e) => setCampusScope(e.target.value)} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+              <input placeholder="Department Scope" value={deptScope} onChange={(e) => setDeptScope(e.target.value)} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+              <input placeholder="Campus Scope" value={campusScope} onChange={(e) => setCampusScope(e.target.value)} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
             </div>
           </>
         )}
@@ -120,14 +120,14 @@ export function UserLifecycleDialog({
           <>
             <p className="text-faint">Preserves historical attendance records under prior semester/section assignments.</p>
             <div className="grid grid-cols-2 gap-2">
-              <input placeholder="Department" value={dept} onChange={(e) => setDept(e.target.value)} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-              <input placeholder="Course" value={course} onChange={(e) => setCourse(e.target.value)} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+              <input placeholder="Department" value={dept} onChange={(e) => setDept(e.target.value)} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+              <input placeholder="Course" value={course} onChange={(e) => setCourse(e.target.value)} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
             </div>
             <div className="grid grid-cols-2 gap-2">
-              <input placeholder="Semester" value={semester} onChange={(e) => setSemester(e.target.value)} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
-              <input placeholder="Section" value={section} onChange={(e) => setSection(e.target.value)} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+              <input placeholder="Semester" value={semester} onChange={(e) => setSemester(e.target.value)} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+              <input placeholder="Section" value={section} onChange={(e) => setSection(e.target.value)} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
             </div>
-            <input required placeholder="Transfer reason (audit log)" value={reason} onChange={(e) => setReason(e.target.value)} className="w-full rounded-xl border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
+            <input required placeholder="Transfer reason (audit log)" value={reason} onChange={(e) => setReason(e.target.value)} className="w-full rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-2 text-white" />
           </>
         )}
 

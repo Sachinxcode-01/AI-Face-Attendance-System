@@ -94,12 +94,12 @@ export function StudentHeatmapView() {
           <CardHeader
             icon={<CalendarDays className="h-5 w-5 text-accent" />}
             title={`${days === 365 ? 'Yearly' : `Last ${days} Days`} Attendance Matrix`}
-            subtitle="Accessible colour + icon status indicators — click any day to inspect details"
+            subtitle="Accessible colour + icon status indicators â€” click any day to inspect details"
           />
 
           <div className="mb-5 flex flex-wrap gap-3 text-[11px] font-mono">
             {Object.entries(STATUS_STYLE).map(([key, cfg]) => (
-              <span key={key} className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.02] px-2.5 py-1 text-mid">
+              <span key={key} className="inline-flex items-center gap-1.5 rounded-[6px] border border-white/[0.08] bg-white/[0.02] px-2.5 py-1 text-mid">
                 {cfg.icon}
                 <span>{cfg.label}</span>
               </span>
@@ -107,7 +107,7 @@ export function StudentHeatmapView() {
           </div>
 
           {loading ? (
-            <p className="py-10 text-center font-mono text-xs text-faint">Loading heatmap activity…</p>
+            <p className="py-10 text-center font-mono text-xs text-faint">Loading heatmap activityâ€¦</p>
           ) : (
             <>
               <div className={`grid gap-2 ${days === 365 ? 'grid-cols-7 sm:grid-cols-14 md:grid-cols-20' : 'grid-cols-5 sm:grid-cols-10 sm:gap-2.5'}`}>
@@ -121,8 +121,8 @@ export function StudentHeatmapView() {
                       type="button"
                       onClick={() => setSelectedDay(d)}
                       aria-label={`${d.date} (${d.day}): ${cfg.label}, ${d.count} check-in(s)`}
-                      title={`${d.date} (${d.day}): ${cfg.label}${d.holiday_title ? ` — ${d.holiday_title}` : ''} (${d.count} check-in)`}
-                      className={`flex aspect-square flex-col items-center justify-center rounded-xl border text-xs transition-transform hover:scale-105 cursor-pointer ${
+                      title={`${d.date} (${d.day}): ${cfg.label}${d.holiday_title ? ` â€” ${d.holiday_title}` : ''} (${d.count} check-in)`}
+                      className={`flex aspect-square flex-col items-center justify-center rounded-[6px] border text-xs transition-transform hover:scale-105 cursor-pointer ${
                         isSelected ? 'ring-2 ring-accent border-accent' : ''
                       } ${cfg.cls}`}
                     >
@@ -143,20 +143,20 @@ export function StudentHeatmapView() {
               </div>
 
               {selectedDay && (
-                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.1] bg-white/[0.03] px-4 py-3 text-xs">
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-white/[0.1] bg-white/[0.03] px-4 py-3 text-xs">
                   <div className="space-y-0.5">
                     <p className="font-mono font-semibold text-hi">
                       {selectedDay.date} ({selectedDay.day})
                     </p>
                     <p className="text-mid">
                       Status: {(STATUS_STYLE[selectedDay.day_status || 'unrecorded'] || STATUS_STYLE.unrecorded).label}
-                      {selectedDay.holiday_title ? ` · ${selectedDay.holiday_title}` : ''}
+                      {selectedDay.holiday_title ? ` Â· ${selectedDay.holiday_title}` : ''}
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
                     <Badge tone="purple">{selectedDay.count} check-in{selectedDay.count === 1 ? '' : 's'}</Badge>
                     <Link href="/student/attendance" className="text-xs font-semibold text-accent hover:underline">
-                      Open History →
+                      Open History â†’
                     </Link>
                   </div>
                 </div>

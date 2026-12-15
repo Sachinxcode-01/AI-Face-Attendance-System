@@ -49,7 +49,7 @@ export function AnalyticsShortagesPanel({ onError }: AnalyticsShortagesPanelProp
             <p className="text-[11px] text-faint">Deterministic policy-driven threshold calculations (`classesNeeded` &amp; `allowableAbsences`).</p>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <select value={riskFilter} onChange={(e) => setRiskFilter(e.target.value)} className="rounded-xl border border-white/10 bg-[#08080c] px-3 py-1.5 text-white">
+            <select value={riskFilter} onChange={(e) => setRiskFilter(e.target.value)} className="rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-1.5 text-white">
               <option value="shortage">Below Threshold Only</option>
               <option value="critical">Critical Shortage</option>
               <option value="at_risk">At Risk &amp; Critical</option>
@@ -62,7 +62,7 @@ export function AnalyticsShortagesPanel({ onError }: AnalyticsShortagesPanelProp
               value={thresholdOverride}
               onChange={(e) => setThresholdOverride(e.target.value)}
               placeholder={`Policy (${data?.threshold_percentage ?? 75}%)`}
-              className="w-28 rounded-xl border border-white/10 bg-[#08080c] px-3 py-1.5 text-white"
+              className="w-28 rounded-[6px] border border-white/10 bg-[#08080c] px-3 py-1.5 text-white"
             />
             <Button type="button" variant="secondary" onClick={loadAnalytics}>Recalculate</Button>
           </div>
@@ -70,19 +70,19 @@ export function AnalyticsShortagesPanel({ onError }: AnalyticsShortagesPanelProp
 
         {data?.summary && (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4 text-xs">
-            <div className="rounded-xl border border-white/5 bg-[#08080c] p-3">
+            <div className="rounded-[6px] border border-white/5 bg-[#08080c] p-3">
               <p className="text-faint">Evaluated</p>
               <p className="text-lg font-bold text-white">{data.summary.total_evaluated}</p>
             </div>
-            <div className="rounded-xl border border-white/5 bg-[#08080c] p-3">
+            <div className="rounded-[6px] border border-white/5 bg-[#08080c] p-3">
               <p className="text-faint">In Shortage</p>
               <p className="text-lg font-bold text-amber-300">{data.summary.shortage_count}</p>
             </div>
-            <div className="rounded-xl border border-white/5 bg-[#08080c] p-3">
+            <div className="rounded-[6px] border border-white/5 bg-[#08080c] p-3">
               <p className="text-faint">Critical</p>
               <p className="text-lg font-bold text-red-300">{data.summary.critical_count}</p>
             </div>
-            <div className="rounded-xl border border-white/5 bg-[#08080c] p-3">
+            <div className="rounded-[6px] border border-white/5 bg-[#08080c] p-3">
               <p className="text-faint">Zero Conducted</p>
               <p className="text-lg font-bold text-gray-300">{data.summary.zero_conducted_count}</p>
             </div>
@@ -96,10 +96,10 @@ export function AnalyticsShortagesPanel({ onError }: AnalyticsShortagesPanelProp
             {(data?.students || []).length === 0 ? (
               <p className="text-faint">No students match this filter criteria.</p>
             ) : data.students.map((st: any) => (
-              <div key={st.student_email} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/5 bg-white/[0.02] p-3">
+              <div key={st.student_email} className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-white/5 bg-white/[0.02] p-3">
                 <div>
                   <p className="font-semibold text-white">{st.full_name} <span className="text-faint font-normal">({st.student_id || st.student_email})</span></p>
-                  <p className="text-[11px] text-faint">{st.department || '—'} • Sec {st.section || '—'} • Sem {st.semester || '—'}</p>
+                  <p className="text-[11px] text-faint">{st.department || 'â€”'} â€¢ Sec {st.section || 'â€”'} â€¢ Sem {st.semester || 'â€”'}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-mono text-white">{st.attended}/{st.conducted} ({st.percentage !== null ? `${st.percentage}%` : 'N/A'})</span>
@@ -117,7 +117,7 @@ export function AnalyticsShortagesPanel({ onError }: AnalyticsShortagesPanelProp
           <h4 className="font-display text-sm font-bold text-white mb-3">Subject-Wise Attendance Breakdown</h4>
           <div className="space-y-2 text-xs max-h-60 overflow-y-auto">
             {(data?.subject_breakdown || []).map((s: any) => (
-              <div key={s.subject} className="flex items-center justify-between rounded-lg border border-white/5 bg-[#08080c] px-3 py-2">
+              <div key={s.subject} className="flex items-center justify-between rounded-[6px] border border-white/5 bg-[#08080c] px-3 py-2">
                 <span className="text-white">{s.subject}</span>
                 <span className="font-mono text-gray-300">{s.attended}/{s.conducted} ({s.percentage !== null ? `${s.percentage}%` : 'N/A'})</span>
               </div>
@@ -131,9 +131,9 @@ export function AnalyticsShortagesPanel({ onError }: AnalyticsShortagesPanelProp
             {(historical?.periods || []).length === 0 ? (
               <p className="text-faint">No historical records bucketed yet.</p>
             ) : historical.periods.map((p: any, idx: number) => (
-              <div key={idx} className="flex items-center justify-between rounded-lg border border-white/5 bg-[#08080c] px-3 py-2">
+              <div key={idx} className="flex items-center justify-between rounded-[6px] border border-white/5 bg-[#08080c] px-3 py-2">
                 <div>
-                  <p className="font-medium text-white">{p.academic_year} • {p.semester}</p>
+                  <p className="font-medium text-white">{p.academic_year} â€¢ {p.semester}</p>
                   <p className="text-[11px] text-faint">{p.finalised_records}/{p.total_records} finalised</p>
                 </div>
                 <span className="font-mono text-accent">{p.rate_pct !== null ? `${p.rate_pct}%` : 'N/A'}</span>

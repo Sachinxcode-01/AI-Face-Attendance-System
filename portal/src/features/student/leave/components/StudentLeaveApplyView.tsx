@@ -221,7 +221,7 @@ export function StudentLeaveApplyView() {
                       key={c}
                       type="button"
                       onClick={() => setCategory(c)}
-                      className={`rounded-[14px] border px-3 py-2 text-xs font-semibold transition-all cursor-pointer ${
+                      className={`rounded-[6px] border px-3 py-2 text-xs font-semibold transition-all cursor-pointer ${
                         isSelected
                           ? 'border-accent bg-accent/15 text-white shadow-[0_0_12px_rgba(143,139,255,0.2)]'
                           : 'border-white/[0.08] bg-white/[0.03] text-mid hover:border-white/20'
@@ -240,8 +240,8 @@ export function StudentLeaveApplyView() {
                 rows={4}
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
-                placeholder="e.g. Medical appointment supported by clinic documentation…"
-                className="w-full rounded-xl border border-[var(--hairline)] bg-surface px-3.5 py-2.5 text-base sm:text-xs text-hi placeholder:text-faint transition-colors focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/30"
+                placeholder="e.g. Medical appointment supported by clinic documentationâ€¦"
+                className="w-full rounded-[6px] border border-[var(--hairline)] bg-surface px-3.5 py-2.5 text-base sm:text-xs text-hi placeholder:text-faint transition-colors focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/30"
               />
             </div>
 
@@ -252,7 +252,7 @@ export function StudentLeaveApplyView() {
                   type="date"
                   value={start}
                   onChange={(e) => setStart(e.target.value)}
-                  className="w-full rounded-xl border border-[var(--hairline)] bg-surface px-3.5 py-2 text-base sm:text-xs text-hi focus:border-accent focus:outline-none"
+                  className="w-full rounded-[6px] border border-[var(--hairline)] bg-surface px-3.5 py-2 text-base sm:text-xs text-hi focus:border-accent focus:outline-none"
                 />
               </div>
               <div>
@@ -261,31 +261,31 @@ export function StudentLeaveApplyView() {
                   type="date"
                   value={end}
                   onChange={(e) => setEnd(e.target.value)}
-                  className="w-full rounded-xl border border-[var(--hairline)] bg-surface px-3.5 py-2 text-base sm:text-xs text-hi focus:border-accent focus:outline-none"
+                  className="w-full rounded-[6px] border border-[var(--hairline)] bg-surface px-3.5 py-2 text-base sm:text-xs text-hi focus:border-accent focus:outline-none"
                 />
               </div>
             </div>
 
             {(previewLoading || previewData) && (
-              <div className="rounded-xl border border-edge bg-surface/60 p-4">
+              <div className="rounded-[6px] border border-edge bg-surface/60 p-4">
                 <div className="flex items-center justify-between gap-2 mb-2">
                   <span className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-accent">
                     <CalendarDays className="h-3.5 w-3.5" /> Affected Academic Sessions Preview
                   </span>
                   {previewData && (
                     <Badge tone="info">
-                      {previewData.duration_days} day{previewData.duration_days === 1 ? '' : 's'} · {previewData.affected_count} class{previewData.affected_count === 1 ? '' : 'es'}
+                      {previewData.duration_days} day{previewData.duration_days === 1 ? '' : 's'} Â· {previewData.affected_count} class{previewData.affected_count === 1 ? '' : 'es'}
                     </Badge>
                   )}
                 </div>
                 {previewLoading ? (
-                  <p className="text-xs text-faint">Calculating affected published timetable sessions…</p>
+                  <p className="text-xs text-faint">Calculating affected published timetable sessionsâ€¦</p>
                 ) : previewData && previewData.affected_sessions.length > 0 ? (
                   <div className="max-h-36 overflow-y-auto space-y-1.5 pr-1">
                     {previewData.affected_sessions.map((s, idx) => (
-                      <div key={idx} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/5 bg-white/[0.02] px-2.5 py-1.5 text-[11px]">
+                      <div key={idx} className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-white/5 bg-white/[0.02] px-2.5 py-1.5 text-[11px]">
                         <span className="font-semibold text-hi">{s.subject}</span>
-                        <span className="font-mono text-mid">{s.date} ({s.day}) · {s.time}</span>
+                        <span className="font-mono text-mid">{s.date} ({s.day}) Â· {s.time}</span>
                       </div>
                     ))}
                   </div>
@@ -297,12 +297,12 @@ export function StudentLeaveApplyView() {
 
             <div>
               <label className="mb-1.5 block font-mono text-[11px] uppercase tracking-wider text-mid">
-                Supporting Document (Optional · PDF/JPG/PNG/WebP · Max 5MB)
+                Supporting Document (Optional Â· PDF/JPG/PNG/WebP Â· Max 5MB)
               </label>
               <div className="flex flex-wrap items-center gap-3">
                 <label className="btn-pill-glass cursor-pointer text-xs h-9 px-3.5 flex items-center gap-2 font-medium">
                   <Upload className="h-3.5 w-3.5 text-accent" />
-                  <span>{uploadDoc.isPending ? 'Uploading…' : 'Attach Document'}</span>
+                  <span>{uploadDoc.isPending ? 'Uploadingâ€¦' : 'Attach Document'}</span>
                   <input
                     type="file"
                     accept=".pdf,image/jpeg,image/png,image/webp"
@@ -319,7 +319,7 @@ export function StudentLeaveApplyView() {
               </div>
             </div>
 
-            {error && <p className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300 font-mono">{error}</p>}
+            {error && <p className="rounded-[6px] border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300 font-mono">{error}</p>}
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Button
@@ -343,7 +343,7 @@ export function StudentLeaveApplyView() {
                   <Badge tone={policyInfo.safeSlots > 0 ? 'success' : 'warning'}>
                     {policyInfo.safeSlots} class{policyInfo.safeSlots === 1 ? '' : 'es'}
                   </Badge>
-                  {!policyInfo.leaveCountsAsPresent && ' · Approved leave does not automatically count as Present.'}
+                  {!policyInfo.leaveCountsAsPresent && ' Â· Approved leave does not automatically count as Present.'}
                 </>
               ) : (
                 'Overlapping active leave dates are automatically validated server-side.'

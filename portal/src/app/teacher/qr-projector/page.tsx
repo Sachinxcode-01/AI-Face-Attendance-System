@@ -110,7 +110,7 @@ const handleRegenerate = useCallback(async () => {
     setQrToken(res?.token || null);
     if (res?.qr_epoch) setQrEpoch(res.qr_epoch);
     setCountdown(rotationSeconds);
-    push('QR epoch rotated — prior codes invalidated', 'success');
+    push('QR epoch rotated â€” prior codes invalidated', 'success');
   } catch (err) {
     push(err instanceof Error ? err.message : 'Failed to regenerate QR', 'error');
   } finally {
@@ -168,14 +168,14 @@ const renderQrGrid = () => {
   }
   if (!qrMatrix || qrMatrix.size <= 0) {
     return (
-      <div className="mx-auto flex aspect-square w-full max-w-[260px] sm:max-w-[280px] items-center justify-center rounded-[16px] border border-white/10 bg-white/[0.03]">
+      <div className="mx-auto flex aspect-square w-full max-w-[260px] sm:max-w-[280px] items-center justify-center rounded-[8px] border border-white/10 bg-white/[0.03]">
         <RefreshCw className="h-6 w-6 animate-spin text-faint" />
       </div>
     );
   }
   return (
     <div
-      className={`grid gap-[2px] bg-white p-4 rounded-[16px] shadow-2xl w-full mx-auto aspect-square ${projectorFullscreen ? 'max-w-[420px]' : 'max-w-[340px]'}`}
+      className={`grid gap-[2px] bg-white p-4 rounded-[8px] shadow-2xl w-full mx-auto aspect-square ${projectorFullscreen ? 'max-w-[420px]' : 'max-w-[340px]'}`}
       style={{ gridTemplateColumns: `repeat(${qrMatrix.size}, minmax(0, 1fr))` }}
       aria-label="QR projection visual"
     >
@@ -220,7 +220,7 @@ return (
                 <QrCode className="mx-auto h-10 w-10 text-faint" />
                 <p className="mt-4 font-display text-base font-semibold text-hi">No session selected</p>
                 <p className="mt-1 text-xs text-mid">
-                  {loading ? 'Loading sessions…' : 'Start a live session to project its QR code.'}
+                  {loading ? 'Loading sessionsâ€¦' : 'Start a live session to project its QR code.'}
                 </p>
                 <Link href="/teacher/sessions/create" className="btn-pill-accent mt-5 inline-flex h-9 items-center gap-2 px-5 text-xs font-semibold">
                   Start a Session
@@ -245,14 +245,14 @@ return (
                   {qrToken ? (
                     renderQrGrid()
                   ) : (
-                    <div className="mx-auto flex aspect-square w-full max-w-[260px] sm:max-w-[280px] items-center justify-center rounded-[16px] border border-white/10 bg-white/[0.03]">
+                    <div className="mx-auto flex aspect-square w-full max-w-[260px] sm:max-w-[280px] items-center justify-center rounded-[8px] border border-white/10 bg-white/[0.03]">
                       <RefreshCw className="h-6 w-6 animate-spin text-faint" />
                     </div>
                   )}
                 </div>
                 <p className="font-display text-lg font-bold text-hi text-center">{selected?.subject}</p>
                 <p className="mt-1 font-mono text-xs text-mid text-center">
-                  {selected?.room || 'Main Hall'} • Epoch #{qrEpoch} • {selected?.students_checked_in ?? 0} checked in
+                  {selected?.room || 'Main Hall'} â€¢ Epoch #{qrEpoch} â€¢ {selected?.students_checked_in ?? 0} checked in
                 </p>
                   <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
                     <Badge tone="info">
@@ -299,7 +299,7 @@ return (
                             <button
                               key={s.id}
                               onClick={() => setSelectedId(s.id)}
-                              className={`w-full rounded-[16px] border p-3.5 text-left transition-all ${selectedId === s.id
+                              className={`w-full rounded-[8px] border p-3.5 text-left transition-all ${selectedId === s.id
                                 ? 'border-accent/40 bg-accent/10'
                                 : 'border-white/10 bg-white/[0.03] hover:bg-white/[0.06]'
                     }`}
@@ -309,7 +309,7 @@ return (
                     {s.is_active && <Badge tone="success" pulse>Live</Badge>}
                   </div>
                   <p className="mt-1 font-mono text-[10.5px] text-faint">
-                    {s.room || 'Main Hall'} • {s.students_checked_in} checked in
+                    {s.room || 'Main Hall'} â€¢ {s.students_checked_in} checked in
                   </p>
                 </button>
               ))}

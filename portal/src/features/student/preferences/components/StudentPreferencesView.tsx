@@ -82,7 +82,7 @@ export function StudentPreferencesView() {
     <DashboardLayout>
       <MotionPage>
         <PageHeader
-          kicker="Account · Workspace"
+          kicker="Account Â· Workspace"
           title="Preferences & Settings"
           subtitle="Personalise accessibility motion, notification channels, timetable defaults, and export format preferences."
         />
@@ -92,14 +92,14 @@ export function StudentPreferencesView() {
           <form onSubmit={handleSave} className="space-y-6">
             <div className="space-y-3">
               <h4 className="font-mono text-[11px] uppercase tracking-wider text-mid">Accessibility & Motion</h4>
-              <label className="flex items-center justify-between rounded-xl border border-edge bg-surface/50 p-4 cursor-pointer">
+              <label className="flex items-center justify-between rounded-[6px] border border-edge bg-surface/50 p-4 cursor-pointer">
                 <div>
                   <p className="text-xs font-semibold text-hi">Reduce UI Animations</p>
                   <p className="text-[11px] text-mid">Disables page stagger and decorative transitions inside the Student Portal.</p>
                 </div>
                 <input type="checkbox" checked={reducedMotion} onChange={(e) => setReducedMotion(e.target.checked)} className="h-4 w-4 accent-[#8F8BFF]" />
               </label>
-              <label className="flex items-center justify-between rounded-xl border border-edge bg-surface/50 p-4 cursor-pointer">
+              <label className="flex items-center justify-between rounded-[6px] border border-edge bg-surface/50 p-4 cursor-pointer">
                 <div>
                   <p className="text-xs font-semibold text-hi">Compact Workspace Density</p>
                   <p className="text-[11px] text-mid">Prefer higher information density across cards and history tables.</p>
@@ -138,15 +138,15 @@ export function StudentPreferencesView() {
             <div className="space-y-3">
               <h4 className="font-mono text-[11px] uppercase tracking-wider text-mid">Notification Channels</h4>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                <label className="flex items-center justify-between rounded-xl border border-edge bg-surface/50 p-3 cursor-pointer">
+                <label className="flex items-center justify-between rounded-[6px] border border-edge bg-surface/50 p-3 cursor-pointer">
                   <span className="text-xs text-hi">Email Alerts</span>
                   <input type="checkbox" checked={emailNotifs} onChange={(e) => setEmailNotifs(e.target.checked)} className="h-4 w-4 accent-[#8F8BFF]" />
                 </label>
-                <label className="flex items-center justify-between rounded-xl border border-edge bg-surface/50 p-3 cursor-pointer">
+                <label className="flex items-center justify-between rounded-[6px] border border-edge bg-surface/50 p-3 cursor-pointer">
                   <span className="text-xs text-hi">Push Alerts</span>
                   <input type="checkbox" checked={pushNotifs} onChange={(e) => setPushNotifs(e.target.checked)} className="h-4 w-4 accent-[#8F8BFF]" />
                 </label>
-                <label className="flex items-center justify-between rounded-xl border border-edge bg-surface/50 p-3 cursor-pointer">
+                <label className="flex items-center justify-between rounded-[6px] border border-edge bg-surface/50 p-3 cursor-pointer">
                   <span className="text-xs text-hi">Shortage Warnings</span>
                   <input type="checkbox" checked={shortageAlerts} onChange={(e) => setShortageAlerts(e.target.checked)} className="h-4 w-4 accent-[#8F8BFF]" />
                 </label>

@@ -276,22 +276,22 @@ export default function ParentPortalPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#050507] text-[#B6B6C2]">
+    <div className="theme-vercel min-h-screen bg-[#050507] text-[#B6B6C2]">
       <Navbar currentRole="parent" />
 
       <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 space-y-8">
         {isOffline && (
-          <div className="rounded-xl border border-amber/40 bg-amber/10 px-4 py-2.5 text-xs text-amber flex items-center gap-2">
+          <div className="rounded-[6px] border border-amber/40 bg-amber/10 px-4 py-2.5 text-xs text-amber flex items-center gap-2">
             <WifiOff className="h-4 w-4" />
             <span>You are currently offline. Displayed records may be outdated until connection is restored.</span>
           </div>
         )}
 
         {/* Child Profile & Today's Attendance Status Banner */}
-        <div id="children" className="relative overflow-hidden rounded-[22px] card-bytune p-6 sm:p-8 shadow-2xl">
+        <div id="children" className="relative overflow-hidden rounded-[8px] card-bytune p-6 sm:p-8 shadow-[0_1px_2px_rgba(0,0,0,0.24)]">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
                 <div className="flex items-center gap-4 min-w-0">
-                  <div className="h-14 w-14 shrink-0 rounded-full bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-white shadow-xl shadow-amber-500/20">
+                  <div className="h-12 w-12 shrink-0 rounded-[8px] bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-white shadow-[0_1px_2px_rgba(0,0,0,0.2)]">
                     <HeartHandshake className="h-7 w-7" />
                   </div>
                     <div className="min-w-0">
@@ -305,7 +305,7 @@ export default function ParentPortalPage() {
                                 key={w.email}
                                 type="button"
                                 onClick={() => setSelectedWardEmail(w.email)}
-                                className={`rounded-lg px-2.5 py-0.5 text-[11px] font-semibold transition cursor-pointer ${activeWard.email === w.email
+                                className={`rounded-[6px] px-2.5 py-0.5 text-[11px] font-semibold transition cursor-pointer ${activeWard.email === w.email
                                   ? 'bg-amber/20 text-amber border border-amber/40 shadow-sm'
                                   : 'bg-white/5 text-mid border border-white/10 hover:bg-white/10'
                                   }`}
@@ -320,7 +320,7 @@ export default function ParentPortalPage() {
                                 setLinkSuccess('');
                                 setShowLinkModal((prev) => !prev);
                               }}
-                              className="inline-flex items-center gap-1 rounded-lg border border-accent/40 bg-accent/10 px-2.5 py-0.5 text-[11px] font-semibold text-accent hover:bg-accent/20 transition cursor-pointer"
+                              className="inline-flex items-center gap-1 rounded-[6px] border border-accent/40 bg-accent/10 px-2.5 py-0.5 text-[11px] font-semibold text-accent hover:bg-accent/20 transition cursor-pointer"
                             >
                               <UserPlus className="h-3 w-3" />
                               <span>Link Ward</span>
@@ -339,7 +339,7 @@ export default function ParentPortalPage() {
                     </div>
 
                     {/* Verified Attendance Status (Never fabricates campus presence) */}
-                      <div className="rounded-[20px] border border-white/10 bg-white/[0.03] p-4 sm:px-6 w-full sm:w-auto sm:min-w-[240px]">
+                      <div className="rounded-[8px] border border-white/10 bg-white/[0.03] p-4 sm:px-6 w-full sm:w-auto sm:min-w-[240px]">
                         <div className="flex items-center justify-between gap-2 mb-1">
                           <div className="flex items-center gap-2">
                             <span className={`h-2.5 w-2.5 rounded-full ${todayPresent ? 'bg-spotify' : 'bg-amber'}`} />
@@ -374,14 +374,14 @@ export default function ParentPortalPage() {
                           <button
                             type="button"
                             onClick={() => setLinkMode('code')}
-                            className={`px-3 py-1 rounded-full border ${linkMode === 'code' ? 'border-accent bg-accent/15 text-hi' : 'border-white/10 text-mid'}`}
+                            className={`px-3 py-1 rounded-[6px] border ${linkMode === 'code' ? 'border-accent bg-accent/15 text-hi' : 'border-white/10 text-mid'}`}
                           >
                             Single-Use Invitation Code
                           </button>
                           <button
                             type="button"
                             onClick={() => setLinkMode('request')}
-                            className={`px-3 py-1 rounded-full border ${linkMode === 'request' ? 'border-accent bg-accent/15 text-hi' : 'border-white/10 text-mid'}`}
+                            className={`px-3 py-1 rounded-[6px] border ${linkMode === 'request' ? 'border-accent bg-accent/15 text-hi' : 'border-white/10 text-mid'}`}
                           >
                             Request Guardian Approval
                           </button>
@@ -390,7 +390,7 @@ export default function ParentPortalPage() {
                           <select
                             value={relationshipType}
                             onChange={(e) => setRelationshipType(e.target.value)}
-                            className="rounded-xl bg-[#0B0B10] border border-white/10 px-3 py-2 text-base sm:text-xs text-hi"
+                            className="rounded-[6px] bg-bg1 border border-[var(--hairline)] px-3 py-2 text-base sm:text-xs text-hi focus:border-accent focus:outline-none"
                           >
                             <option value="father">Father</option>
                             <option value="mother">Mother</option>
@@ -402,7 +402,7 @@ export default function ParentPortalPage() {
                             value={linkInput}
                             onChange={(e) => setLinkInput(e.target.value)}
                             placeholder={linkMode === 'code' ? 'Enter invitation code (e.g. SF-A1B2C3D4)' : 'Enter student institutional email'}
-                            className="flex-1 min-w-0 rounded-xl bg-white/[0.04] border border-white/10 px-3.5 py-2 text-base sm:text-xs text-hi placeholder-faint focus:outline-none focus:border-accent"
+                            className="flex-1 min-w-0 rounded-[6px] bg-bg1 border border-[var(--hairline)] px-3.5 py-2 text-base sm:text-xs text-hi placeholder-faint focus:outline-none focus:border-accent"
                           />
                           <button
                             type="submit"
@@ -413,12 +413,12 @@ export default function ParentPortalPage() {
                           </button>
                         </div>
                         {linkError && (
-                          <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">
+                          <p role="alert" className="rounded-[6px] border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">
                             {linkError}
                           </p>
                         )}
                         {linkSuccess && (
-                          <p className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
+                          <p className="rounded-[6px] border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
                             {linkSuccess}
                           </p>
                         )}
@@ -426,14 +426,14 @@ export default function ParentPortalPage() {
                     )}
                   </div>
 
-                  {/* Navigation Pill Tabs (Matches Navbar visual language) */}
-                    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar rounded-full bg-white/[0.03] p-1 border border-white/5 w-fit max-w-full">
+                  {/* Navigation Tabs */}
+                    <div className="flex items-center gap-1 overflow-x-auto no-scrollbar rounded-[8px] bg-white/[0.03] p-1 border border-white/[0.08] w-fit max-w-full">
                       {tabs.map((tab) => (
                         <button
                           key={tab.id}
                           type="button"
                           onClick={() => setActiveTab(tab.id)}
-                          className={`whitespace-nowrap px-4 py-1.5 text-xs font-semibold rounded-full transition-all cursor-pointer ${activeTab === tab.id
+                          className={`whitespace-nowrap px-3.5 py-1.5 text-xs font-semibold rounded-[6px] transition-all cursor-pointer ${activeTab === tab.id
                             ? 'bg-white text-[#050507] font-bold shadow-sm'
                             : 'text-mid hover:text-white hover:bg-white/5'
                             }`}
@@ -444,7 +444,7 @@ export default function ParentPortalPage() {
                     </div>
 
                     {wardError && (
-                        <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-300 flex flex-wrap items-center justify-between gap-2">
+                        <div className="rounded-[6px] border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-300 flex flex-wrap items-center justify-between gap-2">
                           <span className="flex items-center gap-2">
                             <AlertTriangle className="h-4 w-4" />
                             {wardError}
@@ -459,7 +459,7 @@ export default function ParentPortalPage() {
                           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
                             {/* Left 7 Cols: Notifications Stream & Subject Health */}
                             <div className="lg:col-span-7 space-y-6">
-                              <div id="notifications" className="rounded-[22px] card-surface p-6">
+                              <div id="notifications" className="rounded-[8px] card-surface p-6">
                                   <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
                                     <h3 className="font-display text-base font-bold text-hi flex items-center gap-2">
                                       <Bell className="h-5 w-5 text-amber" />
@@ -495,10 +495,10 @@ export default function ParentPortalPage() {
                                               setNotifications((prev) => prev.map((n) => (n.id === notif.id ? { ...n, read: true } : n)));
                                             }
                                           }}
-                                          className={`flex items-start gap-3.5 rounded-[16px] border p-4 hover:border-amber/30 transition-all cursor-pointer ${notif.read ? 'border-white/5 bg-white/[0.02]' : 'border-amber/30 bg-amber/[0.04]'
+                                          className={`flex items-start gap-3.5 rounded-[8px] border p-4 hover:border-amber/30 transition-all cursor-pointer ${notif.read ? 'border-white/5 bg-white/[0.02]' : 'border-amber/30 bg-amber/[0.04]'
                                             }`}
                                         >
-                                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber/10 text-amber border border-amber/20 mt-0.5">
+                                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] bg-amber/10 text-amber border border-amber/20 mt-0.5">
                                             <CheckCircle2 className="h-4 w-4" />
                                           </div>
                                           <div className="flex-1">
@@ -515,7 +515,7 @@ export default function ParentPortalPage() {
                                 </div>
 
                                 {/* Subject Attendance Health Radar */}
-                                <div className="rounded-[22px] card-surface p-6">
+                                <div className="rounded-[8px] card-surface p-6">
                                     <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
                                       <h3 className="font-display text-base font-bold text-hi flex items-center gap-2">
                                         <Calendar className="h-5 w-5 text-accent" />
@@ -530,16 +530,16 @@ export default function ParentPortalPage() {
 
                                     <div className="space-y-3">
                                       {!activeWard.email ? (
-                                        <div className="rounded-[16px] border border-white/5 bg-white/[0.02] p-4 text-xs text-faint">
+                                        <div className="rounded-[8px] border border-white/5 bg-white/[0.02] p-4 text-xs text-faint">
                                           Link an authorised student ward to view subject-wise attendance.
                                         </div>
                                       ) : subjects.length === 0 ? (
-                                        <div className="rounded-[16px] border border-white/5 bg-white/[0.02] p-4 text-xs text-faint">
+                                        <div className="rounded-[8px] border border-white/5 bg-white/[0.02] p-4 text-xs text-faint">
                                           No attendance records found for this ward yet.
                                         </div>
                                       ) : (
                                         subjects.map((sub: any, idx: number) => (
-                                          <div key={idx} className="flex items-center justify-between rounded-[16px] bg-white/[0.02] p-3 border border-white/5">
+                                          <div key={idx} className="flex items-center justify-between rounded-[8px] bg-white/[0.02] p-3 border border-white/5">
                                             <div>
                                               <p className="text-xs font-bold text-hi">{sub.subject}</p>
                                               <span className="text-[11px] text-mid">
@@ -562,7 +562,7 @@ export default function ParentPortalPage() {
 
                                 {/* Right 5 Cols: Direct Absence Submission & Verified Institutional Contacts */}
                                 <div className="lg:col-span-5 space-y-6">
-                                  <div id="leave" className="rounded-[22px] card-surface p-6">
+                                  <div id="leave" className="rounded-[8px] card-surface p-6">
                                     <h3 className="font-display text-base font-bold text-hi mb-2 flex items-center gap-2">
                                       <FileText className="h-5 w-5 text-amber" />
                                       <span>Submit Absence or Medical Notice</span>
@@ -581,18 +581,18 @@ export default function ParentPortalPage() {
                                           value={absenceNotice}
                                           onChange={(e) => setAbsenceNotice(e.target.value)}
                                           placeholder="e.g. Medical appointment on Thursday morning..."
-                                          className="w-full rounded-[16px] bg-white/[0.04] border border-white/10 p-3 text-base sm:text-xs text-hi placeholder-faint focus:outline-none focus:border-accent"
+                                          className="w-full rounded-[6px] bg-bg1 border border-[var(--hairline)] p-3 text-base sm:text-xs text-hi placeholder-faint focus:outline-none focus:border-accent"
                                         />
                                       </div>
                                       {submitError && (
-                                        <p className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">
+                                        <p className="rounded-[6px] border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">
                                           {submitError}
                                         </p>
                                       )}
                                       <button
                                         type="submit"
                                         disabled={!activeWard.email}
-                                        className="w-full h-10 rounded-full btn-pill-accent text-xs font-semibold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                                        className="w-full h-10 rounded-[6px] btn-pill-accent text-xs font-semibold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                                       >
                                         <Send className="h-3.5 w-3.5" />
                                         <span>{absenceSubmitted ? 'Notice Dispatched!' : 'Submit Parent Notice'}</span>
@@ -600,7 +600,7 @@ export default function ParentPortalPage() {
                                     </form>
                                   </div>
 
-                                  <div className="rounded-[22px] card-surface p-6">
+                                  <div className="rounded-[8px] card-surface p-6">
                                     <h3 className="font-display text-base font-bold text-hi mb-3 flex items-center gap-2">
                                       <PhoneCall className="h-5 w-5 text-spotify" />
                                       <span>Institutional Support Channels</span>
@@ -608,12 +608,12 @@ export default function ParentPortalPage() {
 
                                     <div className="space-y-3 text-xs">
                                       {contacts.length === 0 ? (
-                                        <div className="rounded-[16px] bg-white/[0.02] p-3 border border-white/5 text-mid">
+                                        <div className="rounded-[6px] bg-white/[0.02] p-3 border border-white/5 text-mid">
                                           Use the Leaves & Enquiries tab to contact your ward’s authorised academic coordinator.
                                         </div>
                                       ) : (
                                         contacts.map((c, idx) => (
-                                          <div key={idx} className="rounded-[16px] bg-white/[0.02] p-3 border border-white/5">
+                                          <div key={idx} className="rounded-[6px] bg-white/[0.02] p-3 border border-white/5">
                                             <p className="font-bold text-hi">{c.title}</p>
                                             <p className="text-mid text-[11px] mt-0.5">{c.role} • {c.channel}</p>
                                           </div>
@@ -634,7 +634,7 @@ export default function ParentPortalPage() {
                                     onRefresh={() => fetchWardDashboard(activeWard.email)}
                                   />
                                 ) : (
-                                  <div className="rounded-[22px] card-surface p-8 text-center space-y-3">
+                                  <div className="rounded-[8px] card-surface p-8 text-center space-y-3">
                                     <p className="font-display text-base font-bold text-hi">No Student Ward Linked</p>
                                     <p className="text-xs text-mid">Link a student using an invitation code or guardian request to view attendance forecasts and logs.</p>
                                     <button
@@ -655,7 +655,7 @@ export default function ParentPortalPage() {
                                     announcements={Array.isArray(dashboard?.announcements) ? dashboard.announcements : []}
                                   />
                                 ) : (
-                                  <div className="rounded-[22px] card-surface p-8 text-center space-y-3">
+                                  <div className="rounded-[8px] card-surface p-8 text-center space-y-3">
                                     <p className="font-display text-base font-bold text-hi">No Student Ward Linked</p>
                                     <p className="text-xs text-mid">Link a student ward to view their class timetable and institutional notices.</p>
                                     <button
@@ -677,7 +677,7 @@ export default function ParentPortalPage() {
                                     onRefresh={() => fetchWardDashboard(activeWard.email)}
                                   />
                                 ) : (
-                                  <div className="rounded-[22px] card-surface p-8 text-center space-y-3">
+                                  <div className="rounded-[8px] card-surface p-8 text-center space-y-3">
                                     <p className="font-display text-base font-bold text-hi">No Student Ward Linked</p>
                                     <p className="text-xs text-mid">Link a student ward to submit leave notices or track institutional enquiries.</p>
                                     <button
@@ -695,7 +695,7 @@ export default function ParentPortalPage() {
                                 activeWard.email ? (
                                   <ParentReportsNexaTab wardEmail={activeWard.email} wardName={activeWard.name} />
                                 ) : (
-                                  <div className="rounded-[22px] card-surface p-8 text-center space-y-3">
+                                  <div className="rounded-[8px] card-surface p-8 text-center space-y-3">
                                     <p className="font-display text-base font-bold text-hi">No Student Ward Linked</p>
                                     <p className="text-xs text-mid">Link a student ward to export compliance reports and chat with Nexa AI.</p>
                                     <button

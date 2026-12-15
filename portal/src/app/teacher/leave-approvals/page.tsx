@@ -117,7 +117,7 @@ const [submitting, setSubmitting] = useState(false);
       />
 
         {error && (
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-200">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-200">
             <span>{error instanceof Error ? error.message : 'Failed to load leave requests'}</span>
             <button onClick={() => refetch()} className="underline hover:text-white">Retry</button>
           </div>
@@ -146,13 +146,13 @@ const [submitting, setSubmitting] = useState(false);
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search student or reason..."
-                className="w-full rounded-full border border-white/10 bg-white/[0.04] py-2 pl-9 pr-3 text-base sm:text-xs text-hi placeholder-faint focus:border-accent/50 focus:outline-none"
+                className="w-full rounded-[6px] border border-white/10 bg-white/[0.04] py-2 pl-9 pr-3 text-base sm:text-xs text-hi placeholder-faint focus:border-accent/50 focus:outline-none"
               />
             </div>
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="w-full rounded-full border border-white/10 bg-[#101016] px-4 py-2 text-base sm:text-xs text-hi focus:border-accent/50 focus:outline-none"
+              className="w-full rounded-[6px] border border-white/10 bg-[#101016] px-4 py-2 text-base sm:text-xs text-hi focus:border-accent/50 focus:outline-none"
               aria-label="Filter by leave category"
             >
               <option value="">All Categories</option>
@@ -167,14 +167,14 @@ const [submitting, setSubmitting] = useState(false);
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
               aria-label="From date"
-              className="w-full rounded-full border border-white/10 bg-[#101016] px-4 py-2 text-base sm:text-xs text-hi focus:border-accent/50 focus:outline-none"
+              className="w-full rounded-[6px] border border-white/10 bg-[#101016] px-4 py-2 text-base sm:text-xs text-hi focus:border-accent/50 focus:outline-none"
             />
             <input
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
               aria-label="To date"
-              className="w-full rounded-full border border-white/10 bg-[#101016] px-4 py-2 text-base sm:text-xs text-hi focus:border-accent/50 focus:outline-none"
+              className="w-full rounded-[6px] border border-white/10 bg-[#101016] px-4 py-2 text-base sm:text-xs text-hi focus:border-accent/50 focus:outline-none"
             />
           </div>
 
@@ -199,7 +199,7 @@ const [submitting, setSubmitting] = useState(false);
                                           {l.student_name || l.user_id}
                                         </span>
                                         {l.student_id && (
-                                          <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-[10px] text-mid">
+                                          <span className="rounded-[6px] border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-[10px] text-mid">
                                             {l.student_id}
                                           </span>
                                         )}
@@ -214,13 +214,13 @@ const [submitting, setSubmitting] = useState(false);
 
                                       <p className="text-xs text-mid">
                                         {l.user_id}
-                                        {l.department ? ` • ${l.department}` : ''}
-                                        {l.semester ? ` • Sem ${l.semester}` : ''}
-                                        {l.section ? ` • Sec ${l.section}` : ''}
+                                        {l.department ? ` â€¢ ${l.department}` : ''}
+                                        {l.semester ? ` â€¢ Sem ${l.semester}` : ''}
+                                        {l.section ? ` â€¢ Sec ${l.section}` : ''}
                                       </p>
 
                     <div className="flex flex-wrap items-center gap-3 text-xs text-hi">
-                                            <span className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] px-2.5 py-1">
+                                            <span className="inline-flex items-center gap-1.5 rounded-[6px] border border-white/10 bg-white/[0.03] px-2.5 py-1">
                                               <CalendarDays className="h-3.5 w-3.5 text-accent" />
                                               {l.start_date} &rarr; {l.end_date}
                                             </span>
@@ -229,14 +229,14 @@ const [submitting, setSubmitting] = useState(false);
                                             </span>
                                           </div>
 
-                                          <p className="rounded-xl border border-white/5 bg-black/25 px-3 py-2 text-xs text-hi">
+                                          <p className="rounded-[6px] border border-white/5 bg-black/25 px-3 py-2 text-xs text-hi">
                                             {l.reason}
                                           </p>
 
                                           {l.remarks && (
                                             <p className="text-xs text-faint">
                                               Faculty remarks: <span className="text-mid">{l.remarks}</span>
-                                              {l.reviewed_by ? ` — by ${l.reviewed_by}` : ''}
+                                              {l.reviewed_by ? ` â€” by ${l.reviewed_by}` : ''}
                                             </p>
                                           )}
 
@@ -280,11 +280,11 @@ const [submitting, setSubmitting] = useState(false);
                     <Modal
                       open={Boolean(decisionLeave)}
                       onClose={() => setDecisionLeave(null)}
-                      title={`Confirm Leave Action — ${decisionStatus}`}
+                      title={`Confirm Leave Action â€” ${decisionStatus}`}
                     >
                       <form onSubmit={submitDecision} className="space-y-4">
                         {decisionLeave && (
-                          <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3 text-xs text-mid">
+                          <div className="rounded-[6px] border border-white/10 bg-white/[0.03] p-3 text-xs text-mid">
                             <p className="font-semibold text-hi">{decisionLeave.student_name || decisionLeave.user_id}</p>
                             <p>{decisionLeave.start_date} &rarr; {decisionLeave.end_date} ({decisionLeave.category || 'Leave'})</p>
                           </div>
@@ -299,7 +299,7 @@ const [submitting, setSubmitting] = useState(false);
                             value={remarks}
                             onChange={(e) => setRemarks(e.target.value)}
                             placeholder="Add reason, clarification question, or policy note..."
-                            className="w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-xs text-hi focus:border-accent focus:outline-none"
+                            className="w-full rounded-[6px] border border-white/15 bg-black/40 px-3 py-2 text-xs text-hi focus:border-accent focus:outline-none"
                           />
                         </div>
                       <div className="flex justify-end gap-2">
