@@ -19,8 +19,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _invitationCodeController = TextEditingController();
 
-  String _selectedRole = 'Student';
   bool _agreeToTerms = false;
   bool _isLoading = false;
 
@@ -38,6 +38,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _nameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
+    _invitationCodeController.dispose();
     super.dispose();
   }
 
@@ -162,7 +163,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
         name,
         email,
         password,
-        _selectedRole.toLowerCase(),
+        null,
+        _invitationCodeController.text.trim(),
       );
 
       if (!mounted) return;
@@ -291,47 +293,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
               const SizedBox(height: 14),
             ],
 
-            // Role Selector
-            Text(
-              'Select role',
-              style: AuthDesign.fontPoppins(
-                fontSize: 10.5,
-                fontWeight: FontWeight.w500,
-                color: AuthDesign.textLabel,
-              ),
-            ),
-            const SizedBox(height: 8),
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final double cardWidth = (constraints.maxWidth - 10) / 2;
-                const double cardHeight = 95.0;
-                return Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: [
-                    _RoleCard(
-                      role: 'Student',
-                      icon: Icons.school,
-                      isSelected: _selectedRole == 'Student',
-                      width: cardWidth,
-                      height: cardHeight,
-                      onTap: _isLoading
-                          ? null
-                          : () => setState(() => _selectedRole = 'Student'),
-                    ),
-                    _RoleCard(
-                      role: 'Parent',
-                      icon: Icons.family_restroom,
-                      isSelected: _selectedRole == 'Parent',
-                      width: cardWidth,
-                      height: cardHeight,
-                      onTap: _isLoading
-                          ? null
-                          : () => setState(() => _selectedRole = 'Parent'),
-                    ),
-                  ],
-                );
-              },
+            // Optional Institutional Invitation Code (roles are provisioned by backend)
+            UnderlineTextField(
+              label: 'Invitation Code (Optional)',
+              placeholder: 'Enter invitation code if issued by your institution',
+              controller: _invitationCodeController,
+              enabled: !_isLoading,
             ),
             const SizedBox(height: 12),
 
@@ -390,7 +357,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             const SizedBox(height: 22),
 
             // Social divider and row
-            SocialIconRow(actionPrefix: 'Sign up', role: _selectedRole),
+            const SocialIconRow(actionPrefix: 'Sign up'),
           ],
         ),
       ),

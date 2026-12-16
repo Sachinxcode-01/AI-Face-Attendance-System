@@ -6,7 +6,7 @@ const InvitationSchema = new mongoose.Schema({
   role: {
     type: String,
     required: true,
-    enum: ['student', 'teacher', 'parent', 'admin', 'hod', 'principal', 'management']
+    enum: ['student', 'teacher', 'parent', 'admin', 'hod', 'principal', 'management', 'staff']
   },
   college_id: { type: String, index: true },
   college_name: { type: String },

@@ -20,12 +20,14 @@
 */
 
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:smartface_attendance/app/constants/app_constants.dart';
 import 'package:smartface_attendance/app/config/cache_service.dart';
 
 import 'package:smartface_attendance/core/network/api_service.dart';
+import 'package:smartface_attendance/core/network/secure_token_storage.dart';
 
 // ======================================================
 // State Management: Session Manager
@@ -52,6 +54,15 @@ class SessionManager extends ChangeNotifier {
   static const _keyAvatarUrl = 'sf_avatar_url';
   static const _keyRememberEmail = 'sf_remember_email';
   static const _keyBiometric = 'sf_biometric_registered';
+  static const _keyWorkspaceId = 'sf_workspace_id';
+  static const _keyCollegeId = 'sf_college_id';
+  static const _keyWorkspaces = 'sf_workspaces_json';
+  static const _keyWorkspacePending = 'sf_workspace_pending';
+  static const _keyRequiresSelection = 'sf_requires_workspace_selection';
+  static const _keyAccountState = 'sf_account_state';
+  static const _keyLastWorkspaceId = 'sf_last_workspace_id';
+  static const _keyMfaEnabled = 'sf_mfa_enabled';
+  static const _keyMfaEnrollmentRequired = 'sf_mfa_enrollment_required';
 
   String? _token;
   String? _refreshToken;
@@ -62,6 +73,15 @@ class SessionManager extends ChangeNotifier {
   bool _biometricRegistered = false;
   bool _isLoggedIn = false;
   Map<String, dynamic>? _selectedWard;
+  String? _workspaceId;
+  String? _collegeId;
+  List<Map<String, dynamic>> _workspaces = [];
+  bool _workspacePending = false;
+  bool _requiresWorkspaceSelection = false;
+  String? _accountState;
+  String? _lastWorkspaceId;
+  bool _mfaEnabled = false;
+  bool _mfaEnrollmentRequired = false;
 
   bool _onboardingCompleted = false;
   bool _introImagesCompleted = false;
@@ -111,6 +131,43 @@ class SessionManager extends ChangeNotifier {
 
   /// Indicates whether a user is currently logged in.
   bool get isLoggedIn => _isLoggedIn;
+
+  String? get workspaceId => _workspaceId;
+  String? get collegeId => _collegeId;
+  List<Map<String, dynamic>> get workspaces => List.unmodifiable(_workspaces);
+  bool get workspacePending => _workspacePending;
+  bool get requiresWorkspaceSelection => _requiresWorkspaceSelection;
+  String? get accountState => _accountState;
+  String? get lastWorkspaceId => _lastWorkspaceId;
+  bool get mfaEnabled => _mfaEnabled;
+  bool get mfaEnrollmentRequired => _mfaEnrollmentRequired;
+
+  Map<String, dynamic>? get activeWorkspace {
+    if (_workspaceId == null) return null;
+    for (final ws in _workspaces) {
+      if (ws['id']?.toString() == _workspaceId) return ws;
+    }
+    return null;
+  }
+
+  /// Resolves the authoritative landing route for the current session state.
+  String routeForCurrentSession() {
+    if (!_isLoggedIn) return '/auth/login';
+    if (_accountState != null &&
+        _accountState != 'active' &&
+        _workspaces.isEmpty) {
+      return '/auth/pending-access';
+    }
+    if (_workspacePending || _requiresWorkspaceSelection || _role == null || _role!.isEmpty) {
+      return _workspaces.isNotEmpty ? '/auth/select-workspace' : '/auth/pending-access';
+    }
+    if (!_introCompleted) return '/auth/intro';
+    final roleLower = _role!.toLowerCase();
+    if (!_wizardCompleted && roleLower != 'super_admin' && roleLower != 'admin') {
+      return '/setup/$roleLower';
+    }
+    return userRole.dashboardRoute;
+  }
 
   /// Gets the currently active selected ward details (Parent scope).
   Map<String, dynamic>? get selectedWard => _selectedWard;
@@ -169,6 +226,29 @@ class SessionManager extends ChangeNotifier {
         _avatarUrl = await _storage.read(key: _keyAvatarUrl);
         final bio = await _storage.read(key: _keyBiometric);
         _biometricRegistered = bio == 'true';
+        _workspaceId = await _storage.read(key: _keyWorkspaceId);
+        _collegeId = await _storage.read(key: _keyCollegeId);
+        _workspacePending = (await _storage.read(key: _keyWorkspacePending)) == 'true';
+        _requiresWorkspaceSelection = (await _storage.read(key: _keyRequiresSelection)) == 'true';
+        _accountState = await _storage.read(key: _keyAccountState);
+        _lastWorkspaceId = await _storage.read(key: _keyLastWorkspaceId);
+        _mfaEnabled = (await _storage.read(key: _keyMfaEnabled)) == 'true';
+        _mfaEnrollmentRequired = (await _storage.read(key: _keyMfaEnrollmentRequired)) == 'true';
+        final rawWorkspaces = await _storage.read(key: _keyWorkspaces);
+        if (rawWorkspaces != null && rawWorkspaces.isNotEmpty) {
+          try {
+            final decoded = jsonDecode(rawWorkspaces);
+            if (decoded is List) {
+              _workspaces = decoded
+                  .whereType<Map>()
+                  .map((e) => Map<String, dynamic>.from(e))
+                  .toList();
+            }
+          } catch (_) {
+            _workspaces = [];
+          }
+        }
+        await SecureTokenStorage.saveWorkspaceId(_workspaceId);
         _isLoggedIn = _token != null && _token!.isNotEmpty;
 
         _onboardingCompleted =
@@ -209,6 +289,49 @@ class SessionManager extends ChangeNotifier {
       if (photoUrl != null && photoUrl.isNotEmpty) {
         _avatarUrl = photoUrl;
         await _storage.write(key: _keyAvatarUrl, value: photoUrl);
+      }
+      if (profile.containsKey('workspaces') && profile['workspaces'] is List) {
+        _workspaces = (profile['workspaces'] as List)
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
+        await _storage.write(key: _keyWorkspaces, value: jsonEncode(_workspaces));
+      }
+      if (profile.containsKey('workspace_pending')) {
+        _workspacePending = profile['workspace_pending'] == true;
+        await _storage.write(key: _keyWorkspacePending, value: _workspacePending.toString());
+      }
+      if (profile.containsKey('requires_workspace_selection')) {
+        _requiresWorkspaceSelection = profile['requires_workspace_selection'] == true;
+        await _storage.write(key: _keyRequiresSelection, value: _requiresWorkspaceSelection.toString());
+      }
+      if (profile['active_workspace'] is Map) {
+        final active = Map<String, dynamic>.from(profile['active_workspace'] as Map);
+        _workspaceId = active['id']?.toString();
+        _collegeId = active['institution'] is Map ? active['institution']['id']?.toString() : _collegeId;
+        final activeRole = active['role']?.toString().toLowerCase();
+        if (activeRole != null && activeRole.isNotEmpty && !_workspacePending) {
+          _role = activeRole;
+          await _storage.write(key: _keyRole, value: _role!);
+        }
+        await SecureTokenStorage.saveWorkspaceId(_workspaceId);
+        if (_collegeId != null) await _storage.write(key: _keyCollegeId, value: _collegeId!);
+      }
+      if (profile['account_state'] != null) {
+        _accountState = profile['account_state'].toString();
+        await _storage.write(key: _keyAccountState, value: _accountState!);
+      }
+      if (profile.containsKey('mfa_enabled')) {
+        _mfaEnabled = profile['mfa_enabled'] == true;
+        await _storage.write(key: _keyMfaEnabled, value: _mfaEnabled.toString());
+      }
+      if (profile.containsKey('mfa_enrollment_required')) {
+        _mfaEnrollmentRequired = profile['mfa_enrollment_required'] == true;
+        await _storage.write(key: _keyMfaEnrollmentRequired, value: _mfaEnrollmentRequired.toString());
+      }
+      if (profile['last_workspace_id'] != null) {
+        _lastWorkspaceId = profile['last_workspace_id'].toString();
+        await _storage.write(key: _keyLastWorkspaceId, value: _lastWorkspaceId!);
       }
       notifyListeners();
     } catch (e) {
@@ -252,6 +375,71 @@ class SessionManager extends ChangeNotifier {
   /// - [biometricRegistered]: Biometric status flag
   /// - [introCompleted]: Option to explicitly set introCompleted state
   /// - [wizardCompleted]: Option to explicitly set wizardCompleted state
+  Future<void> applyAuthPayload(
+    Map<String, dynamic> result, {
+    String? fallbackEmail,
+    String? fallbackName,
+  }) async {
+    final token = (result['access_token'] ?? result['token'])?.toString();
+    if (token == null || token.isEmpty) return;
+
+    final bool pending = result['workspace_pending'] == true;
+    final bool reqSelection = result['requires_workspace_selection'] == true;
+    final Map<String, dynamic>? activeWs = result['active_workspace'] is Map
+        ? Map<String, dynamic>.from(result['active_workspace'] as Map)
+        : null;
+    final List<Map<String, dynamic>> wsList = result['workspaces'] is List
+        ? (result['workspaces'] as List)
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList()
+        : _workspaces;
+
+    final String effectiveRole = pending
+        ? ''
+        : (activeWs?['role']?.toString() ??
+              result['active_role']?.toString() ??
+              result['role']?.toString() ??
+              '')
+            .toLowerCase();
+
+    final String resolvedEmail =
+        (result['email'] ?? fallbackEmail ?? _email ?? '').toString();
+    final String? resolvedName =
+        (result['full_name'] ?? result['name'] ?? fallbackName)?.toString();
+    final String? avatarUrl = (result['profilePhotoUrl'] ??
+            result['avatar_url'] ??
+            result['data']?['user']?['profilePhotoUrl'] ??
+            result['data']?['user']?['avatar_url'])
+        ?.toString();
+
+    final String? instId =
+        (activeWs?['institution'] is Map ? activeWs!['institution']['id'] : result['college_id'])
+            ?.toString();
+
+    await saveSession(
+      token: token,
+      refreshToken: result['refresh_token']?.toString(),
+      email: resolvedEmail,
+      role: effectiveRole,
+      name: resolvedName,
+      avatarUrl: avatarUrl,
+      biometricRegistered: result['biometric_registered'] == true,
+      introCompleted: result['introCompleted'] as bool?,
+      wizardCompleted:
+          (result['wizardCompleted'] ?? result['setup_completed']) as bool?,
+      workspaceId: activeWs?['id']?.toString() ?? result['workspace_id']?.toString(),
+      collegeId: instId,
+      workspaces: wsList,
+      workspacePending: pending,
+      requiresWorkspaceSelection: reqSelection,
+      accountState: result['account_state']?.toString(),
+      lastWorkspaceId: result['last_workspace_id']?.toString(),
+      mfaEnabled: result['mfa_enabled'] as bool?,
+      mfaEnrollmentRequired: result['mfa_enrollment_required'] as bool?,
+    );
+  }
+
   Future<void> saveSession({
     required String token,
     String? refreshToken,
@@ -262,6 +450,15 @@ class SessionManager extends ChangeNotifier {
     bool biometricRegistered = false,
     bool? introCompleted,
     bool? wizardCompleted,
+    String? workspaceId,
+    String? collegeId,
+    List<Map<String, dynamic>>? workspaces,
+    bool workspacePending = false,
+    bool requiresWorkspaceSelection = false,
+    String? accountState,
+    String? lastWorkspaceId,
+    bool? mfaEnabled,
+    bool? mfaEnrollmentRequired,
   }) async {
     final epoch = ++_sessionEpoch;
 
@@ -270,14 +467,26 @@ class SessionManager extends ChangeNotifier {
       _refreshToken = refreshToken;
     }
     _email = email;
-    _role = role.toLowerCase();
-    _name = name;
+    _role = workspacePending ? null : (role.isEmpty ? null : role.toLowerCase());
+    _name = name ?? _name;
     if (avatarUrl != null && avatarUrl.isNotEmpty) {
       _avatarUrl = avatarUrl;
     } else if (_avatarUrl == null || _avatarUrl!.isEmpty) {
       _avatarUrl = await _storage.read(key: _keyAvatarUrl);
     }
     _biometricRegistered = biometricRegistered;
+    _workspacePending = workspacePending;
+    _requiresWorkspaceSelection = requiresWorkspaceSelection;
+    if (workspaceId != null) _workspaceId = workspaceId;
+    if (workspacePending) _workspaceId = null;
+    if (collegeId != null) _collegeId = collegeId;
+    if (workspaces != null) _workspaces = workspaces;
+    if (accountState != null) _accountState = accountState;
+    if (lastWorkspaceId != null) _lastWorkspaceId = lastWorkspaceId;
+    if (mfaEnabled != null) _mfaEnabled = mfaEnabled;
+    if (mfaEnrollmentRequired != null) {
+      _mfaEnrollmentRequired = mfaEnrollmentRequired;
+    }
     _isLoggedIn = true;
 
     _onboardingCompleted = true; // Logged in implies onboarding is completed
@@ -298,13 +507,37 @@ class SessionManager extends ChangeNotifier {
         if (refreshToken != null)
           _storage.write(key: _keyRefreshToken, value: refreshToken),
         _storage.write(key: _keyEmail, value: email),
-        _storage.write(key: _keyRole, value: role.toLowerCase()),
+        if (_role != null && _role!.isNotEmpty)
+          _storage.write(key: _keyRole, value: _role!)
+        else
+          _storage.delete(key: _keyRole),
         if (name != null) _storage.write(key: _keyName, value: name),
         if (_avatarUrl != null && _avatarUrl!.isNotEmpty)
           _storage.write(key: _keyAvatarUrl, value: _avatarUrl!),
         _storage.write(
           key: _keyBiometric,
           value: biometricRegistered.toString(),
+        ),
+        SecureTokenStorage.saveWorkspaceId(_workspaceId),
+        if (_collegeId != null && _collegeId!.isNotEmpty)
+          _storage.write(key: _keyCollegeId, value: _collegeId!),
+        _storage.write(key: _keyWorkspaces, value: jsonEncode(_workspaces)),
+        _storage.write(
+          key: _keyWorkspacePending,
+          value: _workspacePending.toString(),
+        ),
+        _storage.write(
+          key: _keyRequiresSelection,
+          value: _requiresWorkspaceSelection.toString(),
+        ),
+        if (_accountState != null)
+          _storage.write(key: _keyAccountState, value: _accountState!),
+        if (_lastWorkspaceId != null)
+          _storage.write(key: _keyLastWorkspaceId, value: _lastWorkspaceId!),
+        _storage.write(key: _keyMfaEnabled, value: _mfaEnabled.toString()),
+        _storage.write(
+          key: _keyMfaEnrollmentRequired,
+          value: _mfaEnrollmentRequired.toString(),
         ),
         CacheService.set(
           'sf_onboarding_completed',
@@ -410,6 +643,15 @@ class SessionManager extends ChangeNotifier {
     _isLoggedIn = false;
     _wizardCompleted = false;
     _selectedWard = null;
+    _workspaceId = null;
+    _collegeId = null;
+    _workspaces = [];
+    _workspacePending = false;
+    _requiresWorkspaceSelection = false;
+    _accountState = null;
+    _lastWorkspaceId = null;
+    _mfaEnabled = false;
+    _mfaEnrollmentRequired = false;
 
     // Device-level onboarding and intro tours are permanently completed for this device.
     // When a user logs out, they must land cleanly on the login screen.
@@ -461,6 +703,16 @@ class SessionManager extends ChangeNotifier {
           _storage.delete(key: _keyName),
           _storage.delete(key: _keyAvatarUrl),
           _storage.delete(key: _keyBiometric),
+          _storage.delete(key: _keyWorkspaceId),
+          _storage.delete(key: _keyCollegeId),
+          _storage.delete(key: _keyWorkspaces),
+          _storage.delete(key: _keyWorkspacePending),
+          _storage.delete(key: _keyRequiresSelection),
+          _storage.delete(key: _keyAccountState),
+          _storage.delete(key: _keyLastWorkspaceId),
+          _storage.delete(key: _keyMfaEnabled),
+          _storage.delete(key: _keyMfaEnrollmentRequired),
+          SecureTokenStorage.saveWorkspaceId(null),
           CacheService.set('sf_onboarding_completed', true, persist: true),
           CacheService.set('sf_intro_images_completed', true, persist: true),
           CacheService.set('sf_intro_completed', true, persist: true),
@@ -483,6 +735,8 @@ class SessionManager extends ChangeNotifier {
   Map<String, String> get authHeaders => {
     'Content-Type': 'application/json',
     'Authorization': 'Bearer ${_token ?? ''}',
+    if (_workspaceId != null && _workspaceId!.isNotEmpty)
+      'X-Workspace-Id': _workspaceId!,
   };
 
   /// Sets the biometric registration status locally and persists it.

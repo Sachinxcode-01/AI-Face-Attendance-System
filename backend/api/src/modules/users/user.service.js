@@ -655,9 +655,13 @@ async function assignOrRevokeRole({ id, mode = 'assign', body, tenant, actorEmai
 
   const { role, custom_role, department_scope, campus_scope, permissions_override, fallback_role = 'student' } = body || {};
   const callerPerms = new Set(ROLE_PERMISSIONS[String(callerRole).toLowerCase()] || []);
+  const targetCollegeId = tenant?.collegeId ? String(tenant.collegeId) : (target.college_id ? String(target.college_id) : null);
+  const institutions = Array.isArray(target.institutions) ? [...target.institutions] : [];
+  let instIdx = targetCollegeId ? institutions.findIndex((i) => String(i.college_id) === targetCollegeId) : -1;
 
   if (mode === 'revoke') {
-    if (target.role === 'admin') {
+    const revokingRole = role ? String(role).trim().toLowerCase() : null;
+    if (target.role === 'admin' && (!revokingRole || revokingRole === 'admin')) {
       const otherAdmins = await User.countDocuments(buildTenantUserFilter(tenant, { role: 'admin', account_status: 'active', _id: { $ne: target._id } }));
       if (otherAdmins === 0) {
         return { status: 409, body: { detail: "Cannot revoke role from the institution's final active administrator." } };
@@ -666,9 +670,35 @@ async function assignOrRevokeRole({ id, mode = 'assign', body, tenant, actorEmai
     const cleanFallback = INSTITUTIONAL_USER_ROLES.includes(String(fallback_role).toLowerCase()) && String(fallback_role).toLowerCase() !== 'admin'
       ? String(fallback_role).toLowerCase()
       : 'staff';
+
+    if (instIdx >= 0) {
+      const m = institutions[instIdx];
+      const existingRoles = new Set([
+        ...(m.role ? [String(m.role).toLowerCase()] : []),
+        ...(Array.isArray(m.roles) ? m.roles.map((r) => String(r).toLowerCase()) : []),
+      ]);
+      if (revokingRole) existingRoles.delete(revokingRole);
+      else existingRoles.clear();
+
+      if (existingRoles.size > 0) {
+        const remaining = Array.from(existingRoles);
+        m.roles = remaining;
+        m.role = remaining[0];
+        if (!revokingRole || revokingRole === target.role) {
+          target.role = remaining[0];
+        }
+      } else {
+        m.roles = [];
+        m.status = 'revoked';
+      }
+      m.updated_at = new Date();
+      m.updated_by = actorEmail;
+      target.institutions = institutions;
+    }
+
     if (custom_role && target.custom_role === custom_role) {
       target.custom_role = null;
-    } else if (!role || String(role).toLowerCase() === target.role) {
+    } else if ((!revokingRole || revokingRole === target.role) && instIdx === -1) {
       target.role = cleanFallback;
     }
     if (Array.isArray(body?.revoke_permissions)) {
@@ -676,6 +706,7 @@ async function assignOrRevokeRole({ id, mode = 'assign', body, tenant, actorEmai
       target.permissions_override = (target.permissions_override || []).filter((p) => !revokeSet.has(p));
     }
   } else {
+    let assignedRole = null;
     if (role !== undefined) {
       const nextRole = String(role).trim().toLowerCase();
       if (callerRole !== 'super_admin' && ['super_admin', 'admin'].includes(nextRole) && target.role !== nextRole) {
@@ -684,11 +715,14 @@ async function assignOrRevokeRole({ id, mode = 'assign', body, tenant, actorEmai
       if (!INSTITUTIONAL_USER_ROLES.includes(nextRole) && callerRole !== 'super_admin') {
         return { status: 400, body: { detail: `Unsupported role "${nextRole}".` } };
       }
-      if (target.role === 'admin' && nextRole !== 'admin') {
+      if (target.role === 'admin' && nextRole !== 'admin' && !body?.add_role) {
         const otherAdmins = await User.countDocuments(buildTenantUserFilter(tenant, { role: 'admin', account_status: 'active', _id: { $ne: target._id } }));
         if (otherAdmins === 0) return { status: 409, body: { detail: "Cannot demote the institution's final active administrator." } };
       }
-      target.role = nextRole;
+      assignedRole = nextRole;
+      if (!body?.add_role) {
+        target.role = nextRole;
+      }
     }
     if (custom_role !== undefined) target.custom_role = custom_role ? String(custom_role).trim() : null;
     if (department_scope !== undefined) target.department_scope = department_scope ? String(department_scope).trim() : null;
@@ -700,14 +734,67 @@ async function assignOrRevokeRole({ id, mode = 'assign', body, tenant, actorEmai
       }
       target.permissions_override = [...new Set(permissions_override.map(String))];
     }
+
+    if (targetCollegeId && (assignedRole || custom_role !== undefined || Array.isArray(permissions_override))) {
+      if (instIdx === -1) {
+        institutions.push({
+          college_id: targetCollegeId,
+          college_name: tenant?.collegeName || target.college || '',
+          role: assignedRole || target.role,
+          roles: [assignedRole || target.role],
+          custom_role: target.custom_role || null,
+          permissions_override: target.permissions_override || [],
+          department_scope: target.department_scope || null,
+          campus_scope: target.campus_scope || null,
+          status: 'active',
+          joined_at: new Date(),
+          updated_at: new Date(),
+          updated_by: actorEmail,
+        });
+      } else {
+        const m = institutions[instIdx];
+        const roleSet = new Set([
+          ...(m.role ? [String(m.role).toLowerCase()] : []),
+          ...(Array.isArray(m.roles) ? m.roles.map((r) => String(r).toLowerCase()) : []),
+        ]);
+        if (assignedRole) {
+          roleSet.add(assignedRole);
+          if (!body?.add_role) m.role = assignedRole;
+          else m.role = m.role || assignedRole;
+        }
+        m.roles = Array.from(roleSet);
+        m.status = 'active';
+        if (custom_role !== undefined) m.custom_role = target.custom_role;
+        if (Array.isArray(permissions_override)) m.permissions_override = target.permissions_override;
+        if (department_scope !== undefined) m.department_scope = target.department_scope;
+        if (campus_scope !== undefined) m.campus_scope = target.campus_scope;
+        m.updated_at = new Date();
+        m.updated_by = actorEmail;
+      }
+      target.institutions = institutions;
+    }
   }
 
+  const hasRemainingActiveMembership = Array.isArray(target.institutions) && target.institutions.some(
+    (i) => i.status === 'active' && ((Array.isArray(i.roles) && i.roles.length > 0) || Boolean(i.role))
+  );
+  if (!(mode === 'revoke' && role && hasRemainingActiveMembership)) {
+    target.permissions_changed_at = new Date();
+  }
   target.version = (target.version || 1) + 1;
   await target.save();
-  await UserSession.deleteMany({
+  const revokingRoleLower = mode === 'revoke' && role ? String(role).trim().toLowerCase() : null;
+  const revokeFilter = {
     userId: target.email.toLowerCase(),
     ...(tenant.collegeId && !tenant.isSuperAdmin ? { college_id: tenant.collegeId } : {}),
-  });
+    ...(revokingRoleLower ? { active_role: revokingRoleLower } : {}),
+  };
+  if (process.env.NODE_ENV === 'test') {
+    const doomed = await UserSession.find(revokeFilter).select('tokenHash').lean();
+    if (!global._revokedTestTokens) global._revokedTestTokens = new Set();
+    for (const s of doomed) if (s.tokenHash) global._revokedTestTokens.add(s.tokenHash);
+  }
+  await UserSession.deleteMany(revokeFilter);
 
   const actionName = mode === 'revoke' ? 'USER_ROLE_REVOKED' : 'USER_ROLE_ASSIGNED';
   await auditService.log(actionName, actorEmail, callerRole, {

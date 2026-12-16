@@ -26,6 +26,7 @@ import 'package:smartface_attendance/app/config/app_state.dart';
 import 'package:smartface_attendance/app/constants/app_constants.dart';
 import 'package:smartface_attendance/features/auth/controllers/session_manager.dart';
 import 'package:smartface_attendance/app/router/route_names.dart';
+import 'package:smartface_attendance/features/auth/widgets/workspace_switcher_sheet.dart';
 import 'package:smartface_attendance/app/theme/theme_controller.dart';
 
 // ======================================================
@@ -217,6 +218,14 @@ class _AdminDashboardState extends State<AdminDashboard>
             ],
           ),
           actions: [
+            IconButton(
+              icon: Icon(
+                Icons.swap_horiz_rounded,
+                color: isDark ? Colors.white : AppColors.textHeading,
+              ),
+              tooltip: 'Switch Workspace',
+              onPressed: () => showWorkspaceSwitcherSheet(context),
+            ),
             // Server Status Pulse
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),

@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { getToken, getStoredUser } from '@/lib/auth';
+import { getToken, getStoredUser, getWorkspaceId } from '@/lib/auth';
+import { useAuth } from '@/contexts/AuthContext';
 import { queryClient } from '@/core/query/queryClient';
 import { studentKeys, teacherKeys } from '@/core/query/queryKeys';
 
@@ -27,6 +28,8 @@ interface UseAttendanceLiveOptions {
 
 export function useAttendanceLive(options: UseAttendanceLiveOptions = {}) {
   const { channel = 'notifications', onEvent, invalidateStudentCache = true } = options;
+  const { activeWorkspace } = useAuth();
+  const workspaceKey = activeWorkspace?.id || getWorkspaceId() || '';
   const [isConnected, setIsConnected] = useState(false);
   const [lastEvent, setLastEvent] = useState<AttendanceEvent | null>(null);
   const [events, setEvents] = useState<AttendanceEvent[]>([]);
@@ -170,7 +173,7 @@ export function useAttendanceLive(options: UseAttendanceLiveOptions = {}) {
         wsRef.current = null;
       }
     };
-  }, [channel, handleIncoming]);
+  }, [channel, handleIncoming, workspaceKey]);
 
   return {
     isConnected,

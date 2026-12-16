@@ -1,12 +1,26 @@
 'use strict';
 
+const { resolveAiGatewayConfig } = require('./ai-gateway');
+
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '';
-const GEMINI_BASE_URL = process.env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta';
+const DEFAULT_GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta';
 const DEFAULT_GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
 const GEMINI_FALLBACK_MODELS = [...new Set([DEFAULT_GEMINI_MODEL, 'gemini-2.0-flash'])];
 
+function getGeminiTransport(env = process.env) {
+  const gateway = resolveAiGatewayConfig(env);
+  const explicitBase = String(env.GEMINI_BASE_URL || '').trim().replace(/\/+$/, '');
+  const baseUrl = explicitBase || (gateway.enabled ? gateway.geminiBaseUrl : DEFAULT_GEMINI_BASE);
+  const headers = {
+    'Content-Type': 'application/json',
+    ...(!explicitBase && gateway.enabled ? gateway.headers : {}),
+  };
+  return { baseUrl, headers };
+}
+
 function isConfigured() {
-  return Boolean(GEMINI_API_KEY && !GEMINI_API_KEY.startsWith('your_'));
+  return Boolean((process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || GEMINI_API_KEY) &&
+    !(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || GEMINI_API_KEY).startsWith('your_'));
 }
 
 function toGeminiPayload(messages, { maxTokens = 450, temperature = 0.25 }) {
@@ -36,10 +50,12 @@ async function generate({ messages, maxTokens = 450, temperature = 0.25, signal 
     throw new Error('GEMINI_NOT_CONFIGURED');
   }
   const payload = toGeminiPayload(messages, { maxTokens, temperature });
+  const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || GEMINI_API_KEY;
+  const { baseUrl, headers } = getGeminiTransport();
   let lastErr = null;
 
   for (const model of GEMINI_FALLBACK_MODELS) {
-    const url = `${GEMINI_BASE_URL}/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
+    const url = `${baseUrl}/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
     const timeoutController = new AbortController();
     const timer = setTimeout(() => timeoutController.abort(), Number(process.env.NEXA_PROVIDER_TIMEOUT_MS || 12000));
     const combinedSignal = signal
@@ -49,7 +65,7 @@ async function generate({ messages, maxTokens = 450, temperature = 0.25, signal 
     try {
       const res = await fetch(url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify(payload),
         signal: combinedSignal,
       });
@@ -93,12 +109,14 @@ async function* generateStream({ messages, maxTokens = 450, temperature = 0.25, 
     throw new Error('GEMINI_NOT_CONFIGURED');
   }
   const payload = toGeminiPayload(messages, { maxTokens, temperature });
+  const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || GEMINI_API_KEY;
+  const { baseUrl, headers } = getGeminiTransport();
   const model = GEMINI_FALLBACK_MODELS[0];
-  const url = `${GEMINI_BASE_URL}/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(GEMINI_API_KEY)}`;
+  const url = `${baseUrl}/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`;
 
   const res = await fetch(url, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify(payload),
     signal,
   });

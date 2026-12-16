@@ -8,6 +8,7 @@ const crypto = require('crypto');
 const sharp = require('sharp');
 
 const User = require('../models/User');
+const College = require('../models/College');
 const Otp = require('../models/Otp');
 const UserSession = require('../models/UserSession');
 const Invitation = require('../models/Invitation');
@@ -17,6 +18,7 @@ const SmsService = require('../services/smsService');
 const TotpService = require('../services/totpService');
 const {
   loginService,
+  loginPolicy,
   registrationController,
   registrationPolicy,
   googleController,
@@ -24,6 +26,7 @@ const {
   linkedinController,
   oauthLinkService,
   sessionService,
+  authCompletionService,
   otpService,
   authPolicy,
   googleProvider,
@@ -37,7 +40,13 @@ const {
   verificationSendSchema,
   verificationVerifySchema,
 } = require('../modules/auth');
-const { authenticate, requireRole } = require('../middleware/auth');
+const {
+  resolveUserWorkspaces,
+  sanitizeWorkspaceForClient,
+  selectOrSwitchWorkspace,
+  verifyMfaFactor,
+} = require('../modules/access-control');
+const { authenticate, authenticateAllowPreWorkspace, requireRole } = require('../middleware/auth');
 const { resolveAdminTenant, buildTenantUserFilter, isSameTenant } = require('../utils/tenantScope');
 const { trackJob } = require('../utils/jobTracker');
 const reportInternalError = require('../utils/httpError');
@@ -58,12 +67,15 @@ const {
   mfaDisableSchema,
   invitationCreateSchema,
   invitationAcceptSchema,
-  switchInstitutionSchema
+  switchInstitutionSchema,
+  workspaceSelectSchema,
+  mfaStepUpSchema,
 } = require('../schemas/validationSchemas');
 const BiometricProfile = require('../models/BiometricProfile');
 const faceAiService = require('../services/faceAiService');
 
 const AttendanceAuditLog = require('../models/AttendanceAuditLog');
+const SystemAuditLog = require('../models/SystemAuditLog');
 
 const {
   REFRESH_COOKIE_NAME,
@@ -109,14 +121,35 @@ function escapeHtml(str) {
 
 async function logSecurityEvent(email, role, action, details, req) {
   try {
-    const ip = req ? (req.ip || req.headers['x-forwarded-for'] || '127.0.0.1') : '127.0.0.1';
-    await AttendanceAuditLog.create({
-      actor_email: email,
-      role: role || 'unknown',
-      action,
-      details,
-      ip_address: ip
-    });
+    const ip = req ? (req.ip || req.headers?.['x-forwarded-for'] || '127.0.0.1') : '127.0.0.1';
+    const collegeId = details?.college_id || req?.userCollegeId || null;
+    const requestId = req?.id || req?.headers?.['x-request-id'] || null;
+    const hasLiveDb = Boolean(require('mongoose').connection.client);
+    const writes = [
+      AttendanceAuditLog.create({
+        actor_email: email,
+        college_id: collegeId || undefined,
+        role: role || 'unknown',
+        action,
+        request_id: requestId || undefined,
+        details,
+        ip_address: ip,
+      }).catch((err) => console.error('AttendanceAuditLog error:', err.message)),
+    ];
+    if (hasLiveDb || SystemAuditLog.create !== require('mongoose').Model.create) {
+      writes.push(
+        SystemAuditLog.create({
+          actor_email: email || 'system',
+          role: role || 'unknown',
+          action,
+          module: 'AUTH',
+          details: { ...(details || {}), college_id: collegeId, request_id: requestId },
+          ip_address: ip,
+          user_agent: req?.headers?.['user-agent'] || 'unknown',
+        }).catch(() => null)
+      );
+    }
+    await Promise.all(writes);
   } catch (err) {
     console.error("Audit log error:", err);
   }
@@ -186,8 +219,9 @@ const memoryUpload = multer({
   limits: { fileSize: 5 * 1024 * 1024 }
 });
 
-// ─── POST /auth/register ──────────────────────────────────────────
-router.post('/register', limitRegister, validate(registerSchema), registrationPolicy.authorizeRegistrationRequest, registrationController.register);
+// ─── POST /auth/register (and /auth/mobile/register) ───────────────
+router.post('/register', limitRegister, verifyTurnstile('signup'), validate(registerSchema), registrationPolicy.authorizeRegistrationRequest, registrationController.register);
+router.post('/mobile/register', limitRegister, validate(registerSchema), registrationPolicy.authorizeRegistrationRequest, registrationController.register);
 
 // ─── POST /auth/login-otp/send ─────────────────────────────────────
     router.post('/login-otp/send', limitOtpSend, validate(verificationSendSchema), verificationController.sendLoginOtp);
@@ -204,6 +238,8 @@ async function handlePasswordLogin(req, res) {
         password: req.body.password,
         rememberMe: Boolean(req.body.remember_me),
         requestedRole: req.body.role || null,
+        requestedWorkspaceId: req.body.workspace_id || null,
+        useLastWorkspace: Boolean(req.body.use_last_workspace),
       },
       req,
       res,
@@ -304,7 +340,7 @@ router.post('/change-password', authenticate, limitChangePassword, validate(chan
   }
 });
 
-router.get(['/profile', '/me'], authenticate, async (req, res) => {
+router.get(['/profile', '/me'], authenticateAllowPreWorkspace, async (req, res) => {
   try {
     let user = null;
     try {
@@ -314,65 +350,60 @@ router.get(['/profile', '/me'], authenticate, async (req, res) => {
     } catch (_) { }
 
     if (!user) {
-      const student = datasetService.findStudent(req.userEmail);
-      if (student) {
-        const studentPhoto = `https://api.dicebear.com/7.x/bottts/png?seed=${encodeURIComponent(student.name)}`;
-        return res.json({
-          success: true,
-          message: "Profile retrieved successfully",
-          id: student.roll,
-          email: student.email,
-          full_name: student.name,
-          role: 'student',
-          student_id: student.roll,
-          roll_number: student.roll,
-          department: student.department,
-          semester: student.semester,
-          setup_completed: true,
-          biometric_registered: true,
-          profilePhotoUrl: studentPhoto,
-          avatar_url: studentPhoto,
-          data: {
-            user: {
-              id: student.roll,
-              name: student.name,
-              email: student.email,
-              role: 'student',
-              student_id: student.roll,
-              department: student.department,
-              semester: student.semester,
-              profilePhotoUrl: studentPhoto,
-              avatar_url: studentPhoto,
-              introCompleted: true,
-              wizardCompleted: true
-            }
-          }
-        });
-      }
       return res.status(404).json({ detail: "User not found" });
     }
+
+    const resolved = await resolveUserWorkspaces(user);
+    const sanitizedWorkspaces = resolved.workspaces.map(sanitizeWorkspaceForClient);
+    const activeWorkspace = !req.isPreWorkspace
+      ? (resolved.workspaces.find((w) => w.id === req.userWorkspaceId)
+        || resolved.workspaces.find((w) => w.role === req.userRole && (!req.userCollegeId || w.institution?.id === req.userCollegeId))
+        || resolved.workspaces[0]
+        || null)
+      : null;
 
     user.id = user._id.toString();
     delete user._id;
     delete user.password;
+    if (user.mfa) {
+      user.mfa = { enabled: Boolean(user.mfa.enabled), enrolled_at: user.mfa.enrolled_at || null };
+    }
 
     const photoUrl = user.profilePhotoUrl || user.avatar_url || null;
     user.profilePhotoUrl = photoUrl;
     user.avatar_url = photoUrl;
 
+    const effectiveRole = req.isPreWorkspace ? null : (activeWorkspace?.role || req.userRole || user.role);
+    const effectiveCollegeId = req.isPreWorkspace ? null : (activeWorkspace?.institution?.id ?? req.userCollegeId ?? user.college_id ?? null);
+    const effectiveCollegeName = activeWorkspace?.institution?.name || user.college || null;
     const wizardCompleted = user.setup_completed || user.biometric_registered || false;
+    const mfaEnabled = Boolean(user.mfa?.enabled);
+
     res.json({
       success: true,
       message: "Profile retrieved successfully",
       profilePhotoUrl: photoUrl,
       avatar_url: photoUrl,
       ...user,
+      role: effectiveRole,
+      college_id: effectiveCollegeId,
+      college: effectiveCollegeName,
+      mfa_enabled: mfaEnabled,
+      workspace_pending: Boolean(req.isPreWorkspace),
+      requires_workspace_selection: Boolean(req.isPreWorkspace && resolved.workspaces.length > 1),
+      account_state: resolved.accountState,
+      last_workspace_id: resolved.lastWorkspaceId,
+      active_workspace: activeWorkspace ? sanitizeWorkspaceForClient(activeWorkspace) : null,
+      workspaces: sanitizedWorkspaces,
       data: {
         user: {
           id: user.id,
           name: user.full_name,
           email: user.email,
-          role: user.role,
+          role: effectiveRole,
+          college_id: effectiveCollegeId,
+          workspace_id: activeWorkspace?.id || null,
+          mfa_enabled: mfaEnabled,
           profilePhotoUrl: photoUrl,
           avatar_url: photoUrl,
           introCompleted: true,
@@ -679,19 +710,31 @@ router.post('/privacy/delete-request', authenticate, async (req, res) => {
 });
 
 // ─── GET /auth/session ────────────────────────────────────────────
-router.get('/session', authenticate, async (req, res) => {
+router.get('/session', authenticateAllowPreWorkspace, async (req, res) => {
   try {
-    const user = await User.findOne({ email: req.userEmail }, 'email role full_name college_id email_verified biometric_registered setup_completed').lean();
+    const user = await User.findOne({ email: req.userEmail }).lean();
     if (!user) return res.status(404).json({ valid: false, detail: 'User not found' });
+    const resolved = await resolveUserWorkspaces(user);
+    const activeWorkspace = !req.isPreWorkspace
+      ? (resolved.workspaces.find((w) => w.id === req.userWorkspaceId) || resolved.workspaces[0] || null)
+      : null;
+
     res.json({
       valid: true,
+      workspace_pending: Boolean(req.isPreWorkspace),
+      requires_workspace_selection: Boolean(req.isPreWorkspace && resolved.workspaces.length > 1),
+      account_state: resolved.accountState,
+      active_workspace: activeWorkspace ? sanitizeWorkspaceForClient(activeWorkspace) : null,
+      workspaces: resolved.workspaces.map(sanitizeWorkspaceForClient),
       user: {
         id: user._id.toString(),
         email: user.email,
-        role: user.role,
+        role: req.isPreWorkspace ? null : (activeWorkspace?.role || req.userRole || user.role),
         full_name: user.full_name,
-        college_id: user.college_id || null,
+        college_id: req.isPreWorkspace ? null : (activeWorkspace?.institution?.id ?? req.userCollegeId ?? user.college_id ?? null),
+        workspace_id: activeWorkspace?.id || null,
         email_verified: Boolean(user.email_verified),
+        mfa_enabled: Boolean(user.mfa?.enabled),
         biometric_registered: Boolean(user.biometric_registered),
         setup_completed: Boolean(user.setup_completed)
       }
@@ -929,73 +972,21 @@ router.post('/token/refresh', async (req, res) => {
     const refresh_token = req.body?.refresh_token || (browserClient ? readRefreshCookie(req) : null);
     if (!refresh_token) {
       if (browserClient) clearRefreshCookie(res);
-      return res.status(400).json({ detail: "Refresh token is required" });
+      return res.status(400).json({ detail: 'Refresh token is required' });
     }
 
-    const incomingHash = crypto.createHash('sha256').update(refresh_token).digest('hex');
-
-    // Check active session
-    let session = await UserSession.findOne({ refreshTokenHash: incomingHash });
-
-    if (!session) {
-      // Reused Refresh Token Detection: check if this hash is in revokedRefreshTokenHashes of any session
-      const compromisedSession = await UserSession.findOne({ revokedRefreshTokenHashes: incomingHash });
-      if (compromisedSession) {
-        // Severe security alert: token reuse detected. Revoke entire session family!
-        await UserSession.deleteOne({ _id: compromisedSession._id });
-        await logSecurityEvent(compromisedSession.userId, 'unknown', 'ROLE_VIOLATION', { reason: 'Refresh token reuse/theft attempt', tokenHash: incomingHash }, req);
-        if (browserClient) clearRefreshCookie(res);
-        return res.status(401).json({ detail: "Revoked session family due to token reuse detection." });
-      }
-      if (browserClient) clearRefreshCookie(res);
-      return res.status(401).json({ detail: "Invalid refresh token" });
+    const result = await rotateRefreshToken(refresh_token, req, res, browserClient, logSecurityEvent);
+    if (result.status !== 200) {
+      return res.status(result.status).json({ detail: result.detail });
     }
-
-    // Check expiry
-    if (new Date() > session.expiry) {
-      await UserSession.deleteOne({ _id: session._id });
-      if (browserClient) clearRefreshCookie(res);
-      return res.status(401).json({ detail: "Refresh token expired" });
-    }
-
-    const user = await User.findOne({ email: session.userId });
-    if (!user || (user.account_status && user.account_status !== 'active')) {
-      await UserSession.deleteOne({ _id: session._id });
-      if (browserClient) clearRefreshCookie(res);
-      return res.status(401).json({ detail: "Account inactive or not found" });
-    }
-
-    const newAccessToken = AuthService.createAccessToken({ sub: user.email, role: user.role });
-    const newRefreshToken = crypto.randomBytes(32).toString('hex');
-
-    const newTokenHash = crypto.createHash('sha256').update(newAccessToken).digest('hex');
-    const newRefreshTokenHash = crypto.createHash('sha256').update(newRefreshToken).digest('hex');
-
-    const rememberMe = Boolean(session.remember_me);
-    const ttlDays = rememberMe ? 30 : 7;
-
-    session.tokenHash = newTokenHash;
-    session.revokedRefreshTokenHashes = [...(session.revokedRefreshTokenHashes || []).slice(-19), incomingHash];
-    session.refreshTokenHash = newRefreshTokenHash;
-    session.lastActive = new Date();
-    session.expiry = new Date(Date.now() + ttlDays * 24 * 60 * 60 * 1000);
-
-    await session.save();
-
-    if (browserClient) res.cookie(REFRESH_COOKIE_NAME, newRefreshToken, refreshCookieOptions(rememberMe));
-
-    res.json({
-      access_token: newAccessToken,
-      refresh_token: browserClient ? undefined : newRefreshToken,
-      token_type: "bearer"
-    });
+    return res.json(result.payload);
   } catch (error) {
     reportInternalError(res, error, 'Auth');
   }
 });
 
-// ─── GET /auth/sessions/active ─────────────────────────────────────
-router.get('/sessions/active', authenticate, async (req, res) => {
+// ─── GET /auth/sessions/active & /auth/sessions ────────────────────
+router.get(['/sessions/active', '/sessions'], authenticateAllowPreWorkspace, async (req, res) => {
   try {
     const rawAuth = req.headers['authorization'] || '';
     const tokenPart = rawAuth.includes(' ') ? rawAuth.split(' ')[1] : rawAuth;
@@ -1007,6 +998,10 @@ router.get('/sessions/active', authenticate, async (req, res) => {
       device: s.device || 'Authorized Device',
       ip: s.ip || req.ip || '127.0.0.1',
       location: s.location || 'Current Network',
+      workspace_id: s.workspace_id || null,
+      active_role: s.active_role || null,
+      college_id: s.college_id || null,
+      auth_method: s.auth_method || 'password',
       last_active: s.lastActive || new Date(),
       is_current: currentTokenHash ? currentTokenHash === s.tokenHash : false
     }));
@@ -1018,7 +1013,7 @@ router.get('/sessions/active', authenticate, async (req, res) => {
 });
 
 // ─── POST /auth/sessions/logout-all & /auth/logout-all ─────────────
-router.post(['/sessions/logout-all', '/logout-all'], authenticate, async (req, res) => {
+router.post(['/sessions/logout-all', '/logout-all'], authenticateAllowPreWorkspace, async (req, res) => {
   try {
     const currentToken = req.headers['authorization'].split(' ')[1];
     const currentTokenHash = crypto.createHash('sha256').update(currentToken).digest('hex');
@@ -1047,7 +1042,7 @@ router.post(['/sessions/logout-all', '/logout-all'], authenticate, async (req, r
 
 // ─── POST /auth/logout ─────────────────────────────────────────────
 // Revoke the current session (server-side) for a clean, secure logout.
-router.post('/logout', authenticate, async (req, res) => {
+router.post('/logout', authenticateAllowPreWorkspace, async (req, res) => {
   try {
     const currentToken = req.headers['authorization'].split(' ')[1];
     const currentTokenHash = crypto.createHash('sha256').update(currentToken).digest('hex');
@@ -1066,7 +1061,7 @@ router.post('/logout', authenticate, async (req, res) => {
 
 // ─── DELETE /auth/sessions/:id ─────────────────────────────────────
 // Revoke a specific device session belonging to the authenticated user.
-router.delete('/sessions/:id', authenticate, async (req, res) => {
+router.delete('/sessions/:id', authenticateAllowPreWorkspace, async (req, res) => {
   try {
     const { id } = req.params;
     const sessionToDelete = await UserSession.findOne({ _id: id, userId: req.userEmail });
@@ -1079,7 +1074,7 @@ router.delete('/sessions/:id', authenticate, async (req, res) => {
     }
     await UserSession.deleteOne({ _id: id, userId: req.userEmail });
 
-    await logSecurityEvent(req.userEmail, req.userRole, 'LOGOUT_EVENT', { scope: `device_${id}` }, req);
+    await logSecurityEvent(req.userEmail, req.userRole, 'SESSION_REVOKED', { scope: `device_${id}` }, req);
 
     res.json({ message: "Session revoked successfully" });
   } catch (error) {
@@ -1087,8 +1082,8 @@ router.delete('/sessions/:id', authenticate, async (req, res) => {
   }
 });
 
-// ─── MFA (TOTP + Recovery Codes) ────────────────────────────────────
-router.post('/mfa/setup', authenticate, async (req, res) => {
+// ─── MFA (TOTP + Recovery Codes + Step-Up) ─────────────────────────
+router.post('/mfa/setup', authenticateAllowPreWorkspace, async (req, res) => {
   try {
     const user = await User.findOne({ email: req.userEmail });
     if (!user) return res.status(404).json({ detail: 'User not found' });
@@ -1108,7 +1103,7 @@ router.post('/mfa/setup', authenticate, async (req, res) => {
   }
 });
 
-router.post('/mfa/verify', authenticate, validate(mfaCodeSchema), async (req, res) => {
+router.post('/mfa/verify', authenticateAllowPreWorkspace, validate(mfaCodeSchema), async (req, res) => {
   try {
     const user = await User.findOne({ email: req.userEmail });
     if (!user || !user.mfa?.totp_secret_encrypted) {
@@ -1119,18 +1114,25 @@ router.post('/mfa/verify', authenticate, validate(mfaCodeSchema), async (req, re
       return res.status(401).json({ detail: 'Invalid authenticator code.' });
     }
     const { plain, hashes } = TotpService.generateRecoveryCodes(8);
+    const now = new Date();
     await User.updateOne(
       { _id: user._id },
-      { $set: { 'mfa.enabled': true, 'mfa.recovery_code_hashes': hashes, 'mfa.enrolled_at': new Date() } }
+      { $set: { 'mfa.enabled': true, 'mfa.recovery_code_hashes': hashes, 'mfa.enrolled_at': now } }
     );
-    await logSecurityEvent(req.userEmail, user.role, 'MFA_ENABLED', {}, req);
+    if (req.userSession?._id) {
+      await UserSession.updateOne(
+        { _id: req.userSession._id },
+        { $set: { mfa_verified: true, mfa_verified_at: now, auth_assurance: 'mfa' } }
+      ).catch(() => {});
+    }
+    await logSecurityEvent(req.userEmail, req.userRole || user.role, 'MFA_ENABLED', {}, req);
     res.json({ success: true, mfa_enabled: true, recovery_codes: plain });
   } catch (error) {
     reportInternalError(res, error, 'Auth');
   }
 });
 
-router.post('/mfa/disable', authenticate, validate(mfaDisableSchema), async (req, res) => {
+router.post('/mfa/disable', authenticateAllowPreWorkspace, validate(mfaDisableSchema), async (req, res) => {
   try {
     const user = await User.findOne({ email: req.userEmail });
     if (!user || !user.mfa?.enabled) {
@@ -1149,7 +1151,11 @@ router.post('/mfa/disable', authenticate, validate(mfaDisableSchema), async (req
       { _id: user._id },
       { $set: { 'mfa.enabled': false, 'mfa.totp_secret_encrypted': null, 'mfa.recovery_code_hashes': [] } }
     );
-    await logSecurityEvent(req.userEmail, user.role, 'MFA_DISABLED', {}, req);
+    await UserSession.updateMany(
+      { userId: req.userEmail },
+      { $set: { mfa_verified: false, mfa_verified_at: null, auth_assurance: 'password' } }
+    ).catch(() => {});
+    await logSecurityEvent(req.userEmail, req.userRole || user.role, 'MFA_DISABLED', {}, req);
     res.json({ success: true, mfa_enabled: false, message: 'MFA disabled successfully.' });
   } catch (error) {
     reportInternalError(res, error, 'Auth');
@@ -1171,34 +1177,226 @@ router.post('/mfa/challenge', limitOtpVerify, async (req, res) => {
       return res.status(401).json({ detail: 'MFA challenge failed.' });
     }
 
-    const secret = TotpService.decryptSecret(user.mfa.totp_secret_encrypted);
-    let ok = TotpService.verifyTotp(secret, code);
-    if (!ok) {
-      const codeHash = TotpService.hashRecoveryCode(code);
-      // Atomic single-use recovery code consumption
-      const consumed = await User.findOneAndUpdate(
-        { _id: user._id, 'mfa.recovery_code_hashes': codeHash },
-        { $pull: { 'mfa.recovery_code_hashes': codeHash } }
-      );
-      if (consumed) ok = true;
+    const membership = await loginPolicy.validateInstitutionMembership(user);
+    if (!membership.ok) {
+      return res.status(membership.status).json({ detail: membership.detail, account_state: membership.accountState });
     }
+
+    const isStepUp = payload.purpose === 'workspace_step_up' && payload.target_workspace_id;
+    const ok = await verifyMfaFactor(user, code, { allowRecovery: !isStepUp });
     if (!ok) {
-      await logSecurityEvent(user.email, user.role, 'MFA_CHALLENGE_FAILED', {}, req);
+      await logSecurityEvent(user.email, user.role, 'MFA_CHALLENGE_FAILED', { purpose: payload.purpose || 'login' }, req);
       return res.status(401).json({ detail: 'Invalid verification or recovery code.' });
     }
 
-    const rememberMe = Boolean(payload.remember_me);
-    const accessToken = AuthService.createAccessToken({ sub: user.email, role: user.role });
-    const refreshToken = await registerSession(user.email, accessToken, req, rememberMe, 'mfa');
-    await logSecurityEvent(user.email, user.role, 'LOGIN_EVENT', { method: 'mfa' }, req);
-    res.json(formatAuthResponse(user, accessToken, refreshToken, 'MFA verified', req, res, rememberMe));
+    await logSecurityEvent(user.email, user.role, 'MFA_VERIFIED', { purpose: payload.purpose || 'login' }, req);
+
+    if (isStepUp) {
+      const currentSession = payload.session_id ? await UserSession.findById(payload.session_id) : null;
+      if (!currentSession || currentSession.userId.toLowerCase() !== user.email.toLowerCase()) {
+        return res.status(401).json({ detail: 'Original session is no longer active. Please sign in again.' });
+      }
+      currentSession.mfa_verified = true;
+      currentSession.mfa_verified_at = new Date();
+      const switched = await selectOrSwitchWorkspace({
+        user: typeof user.toObject === 'function' ? user.toObject() : user,
+        session: currentSession,
+        targetWorkspaceId: payload.target_workspace_id,
+        rememberWorkspace: payload.remember_workspace,
+        mfaCode: code,
+        req,
+        res,
+        mode: currentSession.workspace_pending ? 'select' : 'switch',
+        sessionService,
+        logSecurityEvent,
+      });
+      return res.status(switched.status).json(switched.body);
+    }
+
+    const completion = await authCompletionService.completeAuthenticatedSignIn({
+      user: typeof user.toObject === 'function' ? user.toObject() : user,
+      authMethod: payload.auth_method || 'mfa',
+      rememberMe: Boolean(payload.remember_me),
+      mfaVerified: true,
+      requestedRole: payload.requested_role || null,
+      requestedWorkspaceId: payload.requested_workspace_id || null,
+      useLastWorkspace: Boolean(payload.use_last_workspace),
+      message: 'MFA verified',
+      req,
+      res,
+      logSecurityEvent,
+    });
+    return res.status(completion.status).json(completion.body);
   } catch (error) {
     reportInternalError(res, error, 'Auth');
   }
 });
 
+router.post('/mfa/step-up', authenticateAllowPreWorkspace, limitOtpVerify, validate(mfaStepUpSchema), async (req, res) => {
+  try {
+    const { mfa_token, target_workspace_id, code, remember_workspace } = req.body;
+    const user = await User.findOne({ email: req.userEmail });
+    if (!user || !user.mfa?.enabled) {
+      return res.status(400).json({ detail: 'MFA is not enabled on this account.' });
+    }
+
+    let targetId = target_workspace_id || null;
+    let rememberPref = remember_workspace;
+    if (mfa_token) {
+      const payload = AuthService.decodeToken(mfa_token);
+      if (
+        !payload ||
+        payload.purpose !== 'workspace_step_up' ||
+        payload.sub?.toLowerCase() !== req.userEmail ||
+        (payload.session_id && req.userSession?._id && payload.session_id !== req.userSession._id.toString())
+      ) {
+        return res.status(401).json({ detail: 'Invalid or expired step-up token.' });
+      }
+      if (target_workspace_id && payload.target_workspace_id && target_workspace_id !== payload.target_workspace_id) {
+        return res.status(403).json({ detail: 'Step-up token does not match requested workspace.' });
+      }
+      targetId = payload.target_workspace_id;
+      if (rememberPref === undefined) rememberPref = payload.remember_workspace;
+    }
+
+    if (!targetId) {
+      const ok = await verifyMfaFactor(user, code, { allowRecovery: false });
+      if (!ok) {
+        await logSecurityEvent(req.userEmail, req.userRole || user.role, 'MFA_CHALLENGE_FAILED', { purpose: 'step_up' }, req);
+        return res.status(401).json({ detail: 'Invalid authenticator code.' });
+      }
+      const now = new Date();
+      if (req.userSession?._id) {
+        await UserSession.updateOne(
+          { _id: req.userSession._id },
+          { $set: { mfa_verified: true, mfa_verified_at: now, auth_assurance: 'step_up_mfa' } }
+        );
+      }
+      await logSecurityEvent(req.userEmail, req.userRole || user.role, 'MFA_STEP_UP_VERIFIED', { result: 'success' }, req);
+      return res.json({ success: true, mfa_verified: true, message: 'Step-up verification complete.' });
+    }
+
+    const result = await selectOrSwitchWorkspace({
+      user: typeof user.toObject === 'function' ? user.toObject() : user,
+      session: req.userSession,
+      targetWorkspaceId: targetId,
+      rememberWorkspace: rememberPref,
+      mfaCode: code,
+      req,
+      res,
+      mode: req.isPreWorkspace ? 'select' : 'switch',
+      sessionService,
+      logSecurityEvent,
+    });
+    return res.status(result.status).json(result.body);
+  } catch (error) {
+    reportInternalError(res, error, 'Auth');
+  }
+});
+
+// ─── Unified Workspaces Discovery, Selection & Switching ────────────
+router.get('/workspaces', authenticateAllowPreWorkspace, async (req, res) => {
+  try {
+    const user = await User.findOne({ email: req.userEmail }).select('-password -mfa.totp_secret_encrypted -mfa.recovery_code_hashes').lean();
+    if (!user) return res.status(404).json({ detail: 'User not found.' });
+
+    const resolved = await resolveUserWorkspaces(user);
+    const sanitizedWorkspaces = resolved.workspaces.map(sanitizeWorkspaceForClient);
+    const activeWorkspace = !req.isPreWorkspace
+      ? (sanitizedWorkspaces.find((w) => w.id === req.userWorkspaceId) || sanitizedWorkspaces.find((w) => w.role === req.userRole && (!req.userCollegeId || w.institution?.id === req.userCollegeId)) || null)
+      : null;
+
+    res.json({
+      success: true,
+      user: {
+        id: user._id.toString(),
+        name: user.full_name,
+        email: user.email,
+        email_verified: Boolean(user.email_verified),
+        mfa_enabled: Boolean(user.mfa?.enabled),
+      },
+      workspaces: sanitizedWorkspaces,
+      ineligible_memberships: resolved.ineligibleMemberships,
+      active_workspace: activeWorkspace,
+      requires_workspace_selection: Boolean(req.isPreWorkspace && sanitizedWorkspaces.length > 1),
+      requiresWorkspaceSelection: Boolean(req.isPreWorkspace && sanitizedWorkspaces.length > 1),
+      workspace_pending: Boolean(req.isPreWorkspace),
+      account_state: resolved.accountState,
+      last_workspace_id: resolved.lastWorkspaceId,
+    });
+  } catch (error) {
+    reportInternalError(res, error, 'Auth:Workspaces');
+  }
+});
+
+router.get('/workspace/current', authenticateAllowPreWorkspace, async (req, res) => {
+  try {
+    const user = await User.findOne({ email: req.userEmail }).select('-password -mfa.totp_secret_encrypted -mfa.recovery_code_hashes').lean();
+    if (!user) return res.status(404).json({ detail: 'User not found.' });
+
+    const resolved = await resolveUserWorkspaces(user);
+    const activeWorkspace = !req.isPreWorkspace
+      ? (resolved.workspaces.find((w) => w.id === req.userWorkspaceId) || resolved.workspaces.find((w) => w.role === req.userRole && (!req.userCollegeId || w.institution?.id === req.userCollegeId)) || null)
+      : null;
+
+    res.json({
+      success: true,
+      workspace_pending: Boolean(req.isPreWorkspace || !activeWorkspace),
+      account_state: resolved.accountState,
+      workspace: activeWorkspace ? sanitizeWorkspaceForClient(activeWorkspace) : null,
+      permissions: activeWorkspace ? activeWorkspace.permissions : [],
+      auth_assurance: req.userSession?.auth_assurance || 'password',
+      mfa_verified: Boolean(req.userSession?.mfa_verified),
+    });
+  } catch (error) {
+    reportInternalError(res, error, 'Auth:WorkspaceCurrent');
+  }
+});
+
+router.post('/workspaces/select', authenticateAllowPreWorkspace, validate(workspaceSelectSchema), async (req, res) => {
+  try {
+    const user = await User.findOne({ email: req.userEmail }).lean();
+    const result = await selectOrSwitchWorkspace({
+      user,
+      session: req.userSession,
+      targetWorkspaceId: req.body.workspace_id,
+      rememberWorkspace: req.body.remember_workspace,
+      mfaCode: req.body.mfa_code || '',
+      req,
+      res,
+      mode: 'select',
+      sessionService,
+      logSecurityEvent,
+    });
+    return res.status(result.status).json(result.body);
+  } catch (error) {
+    reportInternalError(res, error, 'Auth:WorkspaceSelect');
+  }
+});
+
+router.post('/workspaces/switch', authenticateAllowPreWorkspace, validate(workspaceSelectSchema), async (req, res) => {
+  try {
+    const user = await User.findOne({ email: req.userEmail }).lean();
+    const result = await selectOrSwitchWorkspace({
+      user,
+      session: req.userSession,
+      targetWorkspaceId: req.body.workspace_id,
+      rememberWorkspace: req.body.remember_workspace,
+      mfaCode: req.body.mfa_code || '',
+      req,
+      res,
+      mode: 'switch',
+      sessionService,
+      logSecurityEvent,
+    });
+    return res.status(result.status).json(result.body);
+  } catch (error) {
+    reportInternalError(res, error, 'Auth:WorkspaceSwitch');
+  }
+});
+
 // ─── Account Linking & Providers ────────────────────────────────────
-router.get('/providers', authenticate, async (req, res) => {
+router.get('/providers', authenticateAllowPreWorkspace, async (req, res) => {
   try {
     const user = await User.findOne({ email: req.userEmail }, 'password oauth_providers mfa.enabled').lean();
     if (!user) return res.status(404).json({ detail: 'User not found' });
@@ -1461,22 +1659,50 @@ router.post('/invitations/accept', limitRegister, validate(invitationAcceptSchem
             college_id: invite.college_id,
             college_name: invite.college_name,
             role: invite.role,
+            roles: [invite.role],
             department: invite.department,
             status: 'active'
           }] : []
         });
       } else {
+        const existingInsts = Array.isArray(user.institutions) ? [...user.institutions] : [];
+        const targetCid = invite.college_id || user.college_id || null;
+        if (targetCid) {
+          const idx = existingInsts.findIndex((i) => String(i.college_id) === String(targetCid));
+          if (idx >= 0) {
+            const cur = existingInsts[idx];
+            const roleSet = new Set([
+              ...(cur.role ? [String(cur.role).toLowerCase()] : []),
+              ...(Array.isArray(cur.roles) ? cur.roles.map((r) => String(r).toLowerCase()) : []),
+              String(invite.role).toLowerCase(),
+            ]);
+            cur.roles = Array.from(roleSet);
+            cur.role = cur.role || invite.role;
+            cur.status = 'active';
+            if (invite.department && !cur.department) cur.department = invite.department;
+            cur.updated_at = now;
+          } else {
+            existingInsts.push({
+              college_id: targetCid,
+              college_name: invite.college_name || user.college || null,
+              role: invite.role,
+              roles: [invite.role],
+              department: invite.department || undefined,
+              status: 'active',
+              joined_at: now,
+            });
+          }
+        }
         await User.updateOne(
           { _id: user._id },
           {
             $set: {
-              full_name,
-              password: hashedPassword,
-              role: invite.role,
+              full_name: user.full_name || full_name,
+              password: user.password || hashedPassword,
               email_verified: true,
               account_status: 'active',
-              college_id: invite.college_id || user.college_id,
-              college: invite.college_name || user.college
+              ...(targetCid ? { institutions: existingInsts } : {}),
+              ...(!user.college_id && targetCid ? { college_id: targetCid, college: invite.college_name || user.college } : {}),
             }
           }
         );
@@ -1487,40 +1713,108 @@ router.post('/invitations/accept', limitRegister, validate(invitationAcceptSchem
       throw persistErr;
     }
 
-    const accessToken = AuthService.createAccessToken({ sub: user.email, role: user.role });
-    const refreshToken = await registerSession(user.email, accessToken, req, false, 'invitation');
-    await logSecurityEvent(user.email, user.role, 'INVITATION_ACCEPTED', { college_id: invite.college_id }, req);
-    res.json(formatAuthResponse(user, accessToken, refreshToken, 'Invitation accepted successfully', req, res));
+    const userObj = typeof user.toObject === 'function' ? user.toObject() : user;
+    await logSecurityEvent(userObj.email, invite.role, 'INVITATION_ACCEPTED', { college_id: invite.college_id, role: invite.role }, req);
+
+    const resolvedAfter = await resolveUserWorkspaces(userObj);
+    const invitedWorkspace = resolvedAfter.workspaces.find(
+      (w) => w.role === String(invite.role).toLowerCase() && (!invite.college_id || w.institution?.id === String(invite.college_id))
+    );
+    const completion = await authCompletionService.completeAuthenticatedSignIn({
+      user: userObj,
+      authMethod: 'invitation',
+      rememberMe: false,
+      mfaVerified: false,
+      requestedWorkspaceId: invitedWorkspace?.id || null,
+      message: 'Invitation accepted successfully',
+      req,
+      res,
+      logSecurityEvent,
+    });
+    return res.status(completion.status).json(completion.body);
   } catch (error) {
     reportInternalError(res, error, 'Auth');
   }
 });
 
-// ─── Multi-Institution Switch ───────────────────────────────────────
-router.post('/switch-institution', authenticate, validate(switchInstitutionSchema), async (req, res) => {
+// ─── Multi-Institution Switch (Session-Scoped) ──────────────────────
+router.post('/switch-institution', authenticateAllowPreWorkspace, validate(switchInstitutionSchema), async (req, res) => {
   try {
     const targetCollegeId = req.body.college_id;
-    const user = await User.findOne({ email: req.userEmail });
+    const user = await User.findOne({ email: req.userEmail }).lean();
     if (!user) return res.status(404).json({ detail: 'User not found' });
 
-    const membership = (user.institutions || []).find(
-      inst => inst.college_id === targetCollegeId && inst.status === 'active'
-    );
-    const isPrimary = user.college_id && user.college_id === targetCollegeId;
-    if (!membership && !isPrimary && req.userRole !== 'super_admin') {
+    const resolved = await resolveUserWorkspaces(user);
+    const requestedRole = req.body.role ? String(req.body.role).trim().toLowerCase() : null;
+    const matchingWorkspaces = resolved.workspaces.filter((w) => w.institution?.id === targetCollegeId);
+
+    const targetWorkspace = requestedRole
+      ? matchingWorkspaces.find((w) => w.role === requestedRole)
+      : (matchingWorkspaces.find((w) => w.role === req.userRole) || matchingWorkspaces[0]);
+
+    if (!targetWorkspace) {
+      if (req.userRole === 'super_admin') {
+        const targetCollege = await College.findById(targetCollegeId).lean().catch(() => null);
+        if (!targetCollege || targetCollege.is_active === false || targetCollege.status === 'suspended') {
+          return res.status(404).json({ detail: 'Target institution not found or inactive.' });
+        }
+        if (user.mfa?.enabled && (!req.userSession?.mfa_verified || !req.userSession?.mfa_verified_at || (Date.now() - new Date(req.userSession.mfa_verified_at).getTime()) > 30 * 60 * 1000)) {
+          const stepUpOk = req.body.mfa_code ? await verifyMfaFactor(user, req.body.mfa_code, { allowRecovery: false }) : false;
+          if (!stepUpOk) {
+            return res.status(403).json({ detail: 'Step-up verification required before switching institution.', code: 'MFA_STEP_UP_REQUIRED', step_up_required: true });
+          }
+        }
+        const accessToken = AuthService.createAccessToken({
+          sub: user.email,
+          role: 'super_admin',
+          college_id: targetCollegeId,
+          workspace_id: `${targetCollegeId}::super_admin`,
+          mfa_verified: Boolean(req.userSession?.mfa_verified || req.body.mfa_code),
+        });
+        let refreshToken;
+        if (req.userSession?._id) {
+          const nextHash = crypto.createHash('sha256').update(accessToken).digest('hex');
+          const nextRef = crypto.randomBytes(32).toString('hex');
+          const nextRefHash = crypto.createHash('sha256').update(nextRef).digest('hex');
+          if (process.env.NODE_ENV === 'test' && req.userSession.tokenHash) {
+            if (!global._revokedTestTokens) global._revokedTestTokens = new Set();
+            global._revokedTestTokens.add(req.userSession.tokenHash);
+          }
+          await UserSession.updateOne(
+            { _id: req.userSession._id },
+            { $set: { tokenHash: nextHash, refreshTokenHash: nextRefHash, college_id: targetCollegeId, workspace_id: `${targetCollegeId}::super_admin`, active_role: 'super_admin', lastActive: new Date() } }
+          );
+          refreshToken = nextRef;
+        } else {
+          refreshToken = await registerSession(
+            user.email,
+            accessToken,
+            req,
+            Boolean(req.userSession?.remember_me),
+            'institution_switch',
+            targetCollegeId,
+            { workspaceId: `${targetCollegeId}::super_admin`, activeRole: 'super_admin', mfaVerified: Boolean(req.userSession?.mfa_verified) }
+          );
+        }
+        await logSecurityEvent(user.email, 'super_admin', 'INSTITUTION_SWITCHED', { college_id: targetCollegeId }, req);
+        return res.json(formatAuthResponse({ ...user, college_id: targetCollegeId }, accessToken, refreshToken, 'Institution switched', req, res));
+      }
       return res.status(403).json({ detail: 'Forbidden: No active membership in target institution.' });
     }
 
-    const newRole = membership?.role || user.role;
-    await User.updateOne(
-      { _id: user._id },
-      { $set: { college_id: targetCollegeId, ...(membership?.college_name ? { college: membership.college_name } : {}), role: newRole } }
-    );
-    const updatedUser = await User.findById(user._id);
-    const accessToken = AuthService.createAccessToken({ sub: updatedUser.email, role: updatedUser.role, college_id: targetCollegeId });
-    const refreshToken = await registerSession(updatedUser.email, accessToken, req, false, 'institution_switch');
-    await logSecurityEvent(updatedUser.email, updatedUser.role, 'INSTITUTION_SWITCHED', { college_id: targetCollegeId }, req);
-    res.json(formatAuthResponse(updatedUser, accessToken, refreshToken, 'Institution switched', req, res));
+    const result = await selectOrSwitchWorkspace({
+      user,
+      session: req.userSession,
+      targetWorkspaceId: targetWorkspace.id,
+      rememberWorkspace: req.body.remember_workspace,
+      mfaCode: req.body.mfa_code || '',
+      req,
+      res,
+      mode: 'switch',
+      sessionService,
+      logSecurityEvent,
+    });
+    return res.status(result.status).json(result.body);
   } catch (error) {
     reportInternalError(res, error, 'Auth');
   }

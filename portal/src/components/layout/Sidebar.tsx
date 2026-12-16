@@ -33,6 +33,7 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 import { getRoleRedirectPath } from '@/lib/auth';
 import { Avatar } from '@/components/ui/Avatar';
+import { WorkspaceSwitcher } from '@/components/auth/WorkspaceSwitcher';
 
 interface NavItem {
   label: string;
@@ -236,8 +237,9 @@ export function Sidebar({ collapsed: controlledCollapsed, onToggleCollapse }: Si
           })}
         </nav>
 
-        {/* User */}
-        <div className="border-t border-white/5 p-3">
+        {/* User & Workspace Switcher */}
+        <div className="border-t border-white/5 p-3 space-y-2">
+          <WorkspaceSwitcher variant="sidebar" collapsed={isCollapsed} />
           <div className={`flex rounded-[8px] bg-white/[0.03] border border-white/[0.07] ${isCollapsed ? 'flex-col items-center gap-2 p-2' : 'items-center gap-3 p-3'}`}>
             <Avatar src={user?.avatar} name={user?.name ?? 'User'} size="sm" />
             {!isCollapsed && (

@@ -53,7 +53,7 @@ const mfaDisableSchema = z.object({
 
 const invitationCreateSchema = z.object({
   email: z.string().email('Invalid email address').max(254).toLowerCase().trim(),
-  role: z.enum(['student', 'teacher', 'parent', 'admin', 'hod', 'principal', 'management']),
+  role: z.enum(['student', 'teacher', 'parent', 'admin', 'hod', 'principal', 'management', 'staff']),
   department: z.string().max(120).trim().optional(),
   expires_hours: z.number().int().min(1).max(336).optional().default(72)
 }).passthrough();
@@ -66,6 +66,19 @@ const invitationAcceptSchema = z.object({
 
 const switchInstitutionSchema = z.object({
   college_id: z.string().min(1, 'Institution ID is required').max(120).trim()
+}).passthrough();
+
+const workspaceSelectSchema = z.object({
+  workspace_id: z.string().min(3, 'Workspace ID is required').max(200).trim(),
+  remember_workspace: z.boolean().optional(),
+  mfa_code: z.string().max(16).trim().optional(),
+}).passthrough();
+
+const mfaStepUpSchema = z.object({
+  mfa_token: z.string().min(10).max(4096).trim().optional(),
+  target_workspace_id: z.string().min(3).max(200).trim().optional(),
+  code: z.string().min(6, 'Verification code is required').max(16).trim(),
+  remember_workspace: z.boolean().optional(),
 }).passthrough();
 
 const demoRequestSchema = z.object({
@@ -121,6 +134,8 @@ module.exports = {
   invitationCreateSchema,
   invitationAcceptSchema,
   switchInstitutionSchema,
+  workspaceSelectSchema,
+  mfaStepUpSchema,
   attendanceMarkSchema,
   sessionCreateSchema,
   leaveApplySchema,

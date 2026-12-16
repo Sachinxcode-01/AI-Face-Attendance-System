@@ -39,6 +39,7 @@ function AcceptInvitationContent() {
       });
       if (res?.access_token) {
         loginWithToken({
+          ...res,
           access_token: res.access_token,
           role: res.role,
           full_name: res.full_name,

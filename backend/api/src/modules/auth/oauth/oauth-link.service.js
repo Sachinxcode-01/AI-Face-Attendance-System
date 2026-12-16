@@ -8,6 +8,8 @@ const AuthService = require('../../../services/authService');
 const TotpService = require('../../../services/totpService');
 const loginPolicy = require('../policies/login.policy');
 const sessionService = require('../sessions/session.service');
+const { completeAuthenticatedSignIn } = require('../sessions/auth-completion.service');
+const { resolveUserWorkspaces, sanitizeWorkspaceForClient } = require('../../access-control');
 const otpService = require('../verification/otp.service');
 
 const ALLOWED_PROVIDERS = new Set(['google', 'github', 'linkedin']);
@@ -210,7 +212,7 @@ async function exchangeOAuthHandoff({ handoffToken, req, res }) {
 
   const userQuery = User.findOne({ email });
   const user = typeof userQuery?.select === 'function'
-    ? await userQuery.select('email full_name role account_status college_id institutions avatar_url profilePhotoUrl mfa.enabled biometric_registered setup_completed email_verified').lean()
+    ? await userQuery.select('email full_name role account_status college_id college department campus institutions custom_role permissions_override last_workspace_id remember_workspace_enabled avatar_url profilePhotoUrl mfa.enabled biometric_registered setup_completed email_verified').lean()
     : await userQuery;
   if (!user) {
     return { status: 404, body: { detail: 'User not found.' } };
@@ -228,27 +230,57 @@ async function exchangeOAuthHandoff({ handoffToken, req, res }) {
   if (!roleResolution.ok) {
     return { status: roleResolution.status, body: { detail: roleResolution.detail } };
   }
-  const authoritativeRole = roleResolution.role;
 
-  const newAccessToken = AuthService.createAccessToken({ sub: user.email, role: authoritativeRole });
+  const resolved = await resolveUserWorkspaces(user);
+  const sanitizedWorkspaces = resolved.workspaces.map(sanitizeWorkspaceForClient);
+  const workspacePending = Boolean(claimedSession.workspace_pending) || resolved.workspaces.length === 0 || (resolved.workspaces.length > 1 && !claimedSession.workspace_id);
+  const selectedWorkspace = !workspacePending
+    ? (resolved.workspaces.find((w) => w.id === claimedSession.workspace_id) || resolved.workspaces[0] || null)
+    : null;
+
+  const newAccessToken = AuthService.createAccessToken({
+    sub: user.email,
+    role: selectedWorkspace ? selectedWorkspace.role : undefined,
+    college_id: selectedWorkspace ? (selectedWorkspace.institution?.id || null) : undefined,
+    workspace_id: selectedWorkspace ? selectedWorkspace.id : undefined,
+    workspace_pending: workspacePending || undefined,
+    mfa_verified: Boolean(claimedSession.mfa_verified),
+  });
   const newRefreshToken = crypto.randomBytes(32).toString('hex');
   claimedSession.tokenHash = crypto.createHash('sha256').update(newAccessToken).digest('hex');
   claimedSession.refreshTokenHash = crypto.createHash('sha256').update(newRefreshToken).digest('hex');
+  claimedSession.workspace_pending = workspacePending;
+  claimedSession.workspace_id = selectedWorkspace ? selectedWorkspace.id : undefined;
+  claimedSession.active_role = selectedWorkspace ? selectedWorkspace.role : undefined;
+  claimedSession.college_id = selectedWorkspace ? (selectedWorkspace.institution?.id || undefined) : undefined;
   claimedSession.lastActive = new Date();
   if (typeof claimedSession.save === 'function') {
     await claimedSession.save();
   }
 
   const methodLabel = PROVIDER_LABELS[claimedSession.auth_method] || 'SSO';
+  const responseUser = selectedWorkspace
+    ? { ...user, role: selectedWorkspace.role, college_id: selectedWorkspace.institution?.id || null }
+    : user;
+
   return {
     status: 200,
     body: sessionService.formatAuthResponse(
-      { ...user, role: authoritativeRole },
+      responseUser,
       newAccessToken,
       newRefreshToken,
       `${methodLabel} login successful`,
       req,
-      res
+      res,
+      false,
+      {
+        activeWorkspace: selectedWorkspace ? sanitizeWorkspaceForClient(selectedWorkspace) : null,
+        workspaces: sanitizedWorkspaces,
+        requiresWorkspaceSelection: resolved.workspaces.length > 1 && workspacePending,
+        workspacePending,
+        accountState: resolved.accountState,
+        lastWorkspaceId: resolved.lastWorkspaceId,
+      }
     ),
   };
 }
@@ -338,15 +370,6 @@ async function completeLinkAndSignIn({ link_token, current_password, otp_code, m
   if (!roleResolution.ok) {
     return { status: roleResolution.status, body: { detail: roleResolution.detail } };
   }
-  const authoritativeRole = roleResolution.role;
-
-  const accessToken = AuthService.createAccessToken({ sub: user.email, role: authoritativeRole });
-  const refreshToken = await sessionService.registerSession(user.email, accessToken, req, false, provider);
-
-  if (logSecurityEvent) {
-    await logSecurityEvent(user.email, authoritativeRole, 'PROVIDER_LINKED', { provider, flow: 'web_signin' }, req);
-    await logSecurityEvent(user.email, authoritativeRole, 'LOGIN_EVENT', { method: `${provider}_linked` }, req);
-  }
 
   const userObj = typeof user.toObject === 'function' ? user.toObject() : { ...user };
   if (payload.avatar_url && !userObj.profilePhotoUrl && !userObj.avatar_url) {
@@ -354,16 +377,24 @@ async function completeLinkAndSignIn({ link_token, current_password, otp_code, m
     userObj.profilePhotoUrl = payload.avatar_url;
   }
 
+  if (logSecurityEvent) {
+    await logSecurityEvent(user.email, roleResolution.role, 'PROVIDER_LINKED', { provider, flow: 'web_signin' }, req);
+  }
+
+  const completion = await completeAuthenticatedSignIn({
+    user: { ...userObj, email_verified: true },
+    authMethod: provider,
+    rememberMe: false,
+    mfaVerified: Boolean(user.mfa?.enabled),
+    message: `${PROVIDER_LABELS[provider]} linked and signed in`,
+    req,
+    res,
+    logSecurityEvent,
+  });
+
   return {
-    status: 200,
-    body: sessionService.formatAuthResponse(
-      { ...userObj, role: authoritativeRole, email_verified: true },
-      accessToken,
-      refreshToken,
-      `${PROVIDER_LABELS[provider]} linked and signed in`,
-      req,
-      res
-    ),
+    status: completion.status,
+    body: completion.body,
   };
 }
 

@@ -45,6 +45,7 @@ import 'package:smartface_attendance/shared/widgets/college_search_picker.dart';
 // ======================================================
 import 'package:smartface_attendance/app/router/app_router.dart';
 import 'package:smartface_attendance/app/router/route_names.dart';
+import 'package:smartface_attendance/features/auth/widgets/workspace_switcher_sheet.dart';
 import 'package:smartface_attendance/core/di/service_locator.dart';
 import 'package:smartface_attendance/features/auth/controllers/session_manager.dart';
 import 'package:smartface_attendance/app/constants/app_constants.dart';
@@ -1715,6 +1716,18 @@ class _ProfileScreenState extends State<ProfileScreen>
                   ).animate().fadeIn(delay: 850.ms).slideX(begin: 0.05),
 
                   const SizedBox(height: 16),
+
+                  // ── Switch Workspace ───────────────────────────────
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: () => showWorkspaceSwitcherSheet(context),
+                      icon: const Icon(Icons.swap_horiz_rounded),
+                      label: const Text('SWITCH WORKSPACE'),
+                    ),
+                  ),
+
+                  const SizedBox(height: 12),
 
                   // ── Logout ────────────────────────────────────────
                   SizedBox(

@@ -2,6 +2,7 @@
 
 const SITEVERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 const SITEVERIFY_TIMEOUT_MS = 10_000;
+let warnedMissingConfig = false;
 
 function parseAllowedHostnames(raw = process.env.TURNSTILE_HOSTNAMES) {
   return new Set(
@@ -45,9 +46,15 @@ function verifyTurnstile(expectedAction = 'login') {
     const expectedHostnames = parseAllowedHostnames();
     const token = req.body?.['cf-turnstile-response'];
 
+    if (!secret || expectedHostnames.size === 0) {
+      if (!warnedMissingConfig) {
+        warnedMissingConfig = true;
+        console.error('[Turnstile] Misconfigured: TURNSTILE_SECRET or TURNSTILE_HOSTNAMES is empty; rejecting protected auth requests.');
+      }
+      return denyTurnstile(res);
+    }
+
     if (
-      !secret ||
-      expectedHostnames.size === 0 ||
       typeof token !== 'string' ||
       token.length === 0 ||
       token.length > 2048

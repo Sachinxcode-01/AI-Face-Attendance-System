@@ -8,6 +8,7 @@ import { AuthFormSkeleton, AuthScreenLayout } from '@/components/auth/AuthScreen
 import { Button } from '@/components/ui/Button';
 import { api } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
+import type { WorkspaceSummary } from '@/lib/types';
 
 function OAuthCallbackContent() {
   const searchParams = useSearchParams();
@@ -25,11 +26,17 @@ function OAuthCallbackContent() {
       try {
         let accessToken = '';
         let exchangeData: {
-          role?: string;
+          role?: string | null;
           full_name?: string;
           email?: string;
+          user_id?: string;
           profilePhotoUrl?: string;
           avatar_url?: string;
+          workspace_pending?: boolean;
+          requires_workspace_selection?: boolean;
+          workspaces?: WorkspaceSummary[];
+          active_workspace?: WorkspaceSummary | null;
+          account_state?: string | null;
         } | null = null;
 
         const rawHash = typeof window !== 'undefined' ? window.location.hash : '';
@@ -55,13 +62,21 @@ function OAuthCallbackContent() {
         const profile = await api.auth.profile().catch(() => null);
         if (cancelled) return;
 
+        const isPending = Boolean(profile?.workspace_pending ?? exchangeData?.workspace_pending);
         loginWithToken({
+          ...(exchangeData || {}),
+          ...(profile || {}),
           access_token: accessToken,
-          role: profile?.role || exchangeData?.role || 'student',
+          role: isPending ? null : (profile?.active_workspace?.role || profile?.role || exchangeData?.role || null),
           full_name: profile?.full_name || profile?.name || exchangeData?.full_name,
           email: profile?.email || exchangeData?.email,
-          user_id: profile?.id || profile?._id,
+          user_id: profile?.id || profile?._id || exchangeData?.user_id,
           profilePhotoUrl: profile?.profilePhotoUrl || profile?.avatar_url || exchangeData?.profilePhotoUrl || exchangeData?.avatar_url,
+          workspace_pending: isPending,
+          requires_workspace_selection: Boolean(profile?.requires_workspace_selection ?? exchangeData?.requires_workspace_selection),
+          workspaces: profile?.workspaces || exchangeData?.workspaces,
+          active_workspace: profile?.active_workspace || exchangeData?.active_workspace,
+          account_state: profile?.account_state || exchangeData?.account_state,
         });
       } catch (err: any) {
         if (!cancelled) {

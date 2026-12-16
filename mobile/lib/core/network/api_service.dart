@@ -399,9 +399,8 @@ class ApiService {
             body: jsonEncode({
               'email': email,
               'name': name,
-              'role': role,
-              'avatar_url': avatarUrl,
-              'idToken': idToken,
+              if (avatarUrl != null) 'avatar_url': avatarUrl,
+              if (idToken != null) 'idToken': idToken,
             }),
           )
           .timeout(const Duration(seconds: 15));
@@ -412,15 +411,15 @@ class ApiService {
   }
 
   static Future<Map<String, dynamic>> githubLogin(
-    String code,
-    String role,
-  ) async {
+    String code, [
+    String? role,
+  ]) async {
     try {
       final response = await client
           .post(
             Uri.parse('$baseUrl/auth/github'),
             headers: {'Content-Type': 'application/json'},
-            body: jsonEncode({'code': code, 'role': role}),
+            body: jsonEncode({'code': code}),
           )
           .timeout(const Duration(seconds: 15));
       return normalizeAuthResponse(_processResponse(response));
@@ -432,19 +431,124 @@ class ApiService {
   static Future<Map<String, dynamic>> register(
     String name,
     String email,
-    String password,
-    String role,
-  ) async {
+    String password, [
+    String? role,
+    String? invitationCode,
+  ]) async {
     try {
       final response = await client
           .post(
-            Uri.parse('$baseUrl/auth/register'),
+            Uri.parse('$baseUrl/auth/mobile/register'),
             headers: {'Content-Type': 'application/json'},
             body: jsonEncode({
               'full_name': name,
               'email': email,
               'password': password,
-              'role': role.toLowerCase(),
+              if (invitationCode != null && invitationCode.trim().isNotEmpty)
+                'invitation_code': invitationCode.trim(),
+            }),
+          )
+          .timeout(const Duration(seconds: 15));
+      return normalizeAuthResponse(_processResponse(response));
+    } catch (e) {
+      return _classifyNetworkError(e);
+    }
+  }
+
+  static Future<Map<String, dynamic>> getWorkspaces() async {
+    try {
+      final response = await client
+          .get(Uri.parse('$baseUrl/auth/workspaces'))
+          .timeout(const Duration(seconds: 15));
+      return Map<String, dynamic>.from(_processResponse(response) as Map);
+    } catch (e) {
+      return _classifyNetworkError(e);
+    }
+  }
+
+  static Future<Map<String, dynamic>> selectWorkspace(
+    String workspaceId, {
+    bool rememberWorkspace = true,
+    String? mfaCode,
+  }) async {
+    try {
+      final response = await client
+          .post(
+            Uri.parse('$baseUrl/auth/workspaces/select'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'workspace_id': workspaceId,
+              'remember_workspace': rememberWorkspace,
+              if (mfaCode != null && mfaCode.trim().isNotEmpty)
+                'mfa_code': mfaCode.trim(),
+            }),
+          )
+          .timeout(const Duration(seconds: 15));
+      return normalizeAuthResponse(_processResponse(response));
+    } catch (e) {
+      return _classifyNetworkError(e);
+    }
+  }
+
+  static Future<Map<String, dynamic>> switchWorkspace(
+    String workspaceId, {
+    bool rememberWorkspace = true,
+    String? mfaCode,
+  }) async {
+    try {
+      final response = await client
+          .post(
+            Uri.parse('$baseUrl/auth/workspaces/switch'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'workspace_id': workspaceId,
+              'remember_workspace': rememberWorkspace,
+              if (mfaCode != null && mfaCode.trim().isNotEmpty)
+                'mfa_code': mfaCode.trim(),
+            }),
+          )
+          .timeout(const Duration(seconds: 15));
+      return normalizeAuthResponse(_processResponse(response));
+    } catch (e) {
+      return _classifyNetworkError(e);
+    }
+  }
+
+  static Future<Map<String, dynamic>> verifyMfaChallenge(
+    String mfaToken,
+    String code,
+  ) async {
+    try {
+      final response = await client
+          .post(
+            Uri.parse('$baseUrl/auth/mfa/challenge'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({'mfa_token': mfaToken, 'code': code.trim()}),
+          )
+          .timeout(const Duration(seconds: 15));
+      return normalizeAuthResponse(_processResponse(response));
+    } catch (e) {
+      return _classifyNetworkError(e);
+    }
+  }
+
+  static Future<Map<String, dynamic>> verifyMfaStepUp({
+    String? mfaToken,
+    String? targetWorkspaceId,
+    required String code,
+    bool rememberWorkspace = true,
+  }) async {
+    try {
+      final response = await client
+          .post(
+            Uri.parse('$baseUrl/auth/mfa/step-up'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              if (mfaToken != null && mfaToken.isNotEmpty) 'mfa_token': mfaToken,
+              if (targetWorkspaceId != null && targetWorkspaceId.isNotEmpty)
+                'target_workspace_id': targetWorkspaceId,
+              'code': code.trim(),
+              'remember_workspace': rememberWorkspace,
             }),
           )
           .timeout(const Duration(seconds: 15));
@@ -1651,24 +1755,45 @@ class ApiService {
 
 class InterceptingClient extends http.BaseClient {
   final http.Client _inner;
-  bool _isRefreshing = false;
+  Completer<bool>? _refreshCompleter;
 
   InterceptingClient(this._inner);
 
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
-    // Intercept and inject Authorization header if access token exists
+    // Intercept and inject Authorization and active workspace header
     final token = await SecureTokenStorage.getAccessToken();
     if (token != null &&
         token.isNotEmpty &&
         !request.headers.containsKey('Authorization')) {
       request.headers['Authorization'] = 'Bearer $token';
     }
+    if (!request.url.path.contains('/auth/')) {
+      final workspaceId = await SecureTokenStorage.getWorkspaceId();
+      if (workspaceId != null &&
+          workspaceId.isNotEmpty &&
+          !request.headers.containsKey('X-Workspace-Id')) {
+        request.headers['X-Workspace-Id'] = workspaceId;
+      }
+    }
 
     var response = await _inner.send(request);
 
-    if (response.statusCode == 401 && !_isRefreshing) {
-      _isRefreshing = true;
+    if (response.statusCode == 401 &&
+        !request.url.path.endsWith('/auth/token/refresh')) {
+      if (_refreshCompleter != null) {
+        final ok = await _refreshCompleter!.future;
+        if (ok) {
+          final updated = await SecureTokenStorage.getAccessToken();
+          if (updated != null && updated.isNotEmpty) {
+            return await _inner.send(_cloneRequest(request, updated));
+          }
+        }
+        return response;
+      }
+
+      _refreshCompleter = Completer<bool>();
+      var refreshed = false;
       try {
         final refreshToken = await SecureTokenStorage.getRefreshToken();
         if (refreshToken != null && refreshToken.isNotEmpty) {
@@ -1682,29 +1807,47 @@ class InterceptingClient extends http.BaseClient {
           );
 
           if (refreshRes.statusCode == 200) {
-            final data = jsonDecode(refreshRes.body);
-            final newAccessToken = data['access_token'] as String;
-            final newRefreshToken = data['refresh_token'] as String;
+            final raw = jsonDecode(refreshRes.body) as Map<String, dynamic>;
+            final data =
+                raw['data'] is Map ? raw['data'] as Map<String, dynamic> : raw;
+            final newAccessToken =
+                (data['access_token'] ?? data['accessToken'] ?? raw['access_token'])
+                    ?.toString();
+            final newRefreshToken =
+                (data['refresh_token'] ??
+                        data['refreshToken'] ??
+                        raw['refresh_token'] ??
+                        refreshToken)
+                    .toString();
 
-            await SecureTokenStorage.saveTokens(
-              accessToken: newAccessToken,
-              refreshToken: newRefreshToken,
-            );
+            if (newAccessToken != null && newAccessToken.isNotEmpty) {
+              await SecureTokenStorage.saveTokens(
+                accessToken: newAccessToken,
+                refreshToken: newRefreshToken,
+              );
 
-            ApiService.onTokenRefreshed?.call(newAccessToken);
+              ApiService.onTokenRefreshed?.call(newAccessToken);
+              refreshed = true;
+              _refreshCompleter!.complete(true);
+              _refreshCompleter = null;
 
-            final newRequest = _cloneRequest(request, newAccessToken);
-            _isRefreshing = false;
-            return await _inner.send(newRequest);
+              final newRequest = _cloneRequest(request, newAccessToken);
+              return await _inner.send(newRequest);
+            }
           }
         }
       } catch (e) {
         debugPrint('[InterceptingClient] Error refreshing token: $e');
       }
 
-      _isRefreshing = false;
-      await SecureTokenStorage.clearTokens();
-      ApiService.onSessionExpired?.call();
+      if (_refreshCompleter != null && !_refreshCompleter!.isCompleted) {
+        _refreshCompleter!.complete(refreshed);
+      }
+      _refreshCompleter = null;
+      if (!refreshed) {
+        await SecureTokenStorage.clearTokens();
+        ApiService.onSessionExpired?.call();
+      }
     }
 
     return response;
@@ -1825,6 +1968,32 @@ Map<String, dynamic> normalizeAuthResponse(Map<String, dynamic> json) {
     if (json.containsKey('full_name') || json.containsKey('name')) {
       normalized['full_name'] = json['full_name'] ?? json['name'];
       normalized['name'] = json['full_name'] ?? json['name'];
+    }
+  }
+
+  for (final key in const [
+    'workspaces',
+    'active_workspace',
+    'workspace_id',
+    'active_role',
+    'college_id',
+    'workspace_pending',
+    'requires_workspace_selection',
+    'account_state',
+    'last_workspace_id',
+    'mfa_required',
+    'mfa_token',
+    'mfa_enabled',
+    'mfa_enrollment_required',
+    'step_up_required',
+    'target_workspace_id',
+    'error_code',
+  ]) {
+    if (json.containsKey(key)) {
+      normalized[key] = json[key];
+    } else if (json['data'] is Map &&
+        (json['data'] as Map).containsKey(key)) {
+      normalized[key] = (json['data'] as Map)[key];
     }
   }
 

@@ -39,6 +39,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smartface_attendance/app/router/route_names.dart';
+import 'package:smartface_attendance/features/auth/widgets/workspace_switcher_sheet.dart';
 import 'package:smartface_attendance/app/router/app_router.dart';
 import 'package:smartface_attendance/core/di/service_locator.dart';
 import 'package:smartface_attendance/shared/widgets/avatar_picker_sheet.dart';
@@ -1286,8 +1287,17 @@ class _StudentProfileScreenState extends State<StudentProfileScreen>
                       // ── Save Button (shown in edit mode) ───────────────
                       if (_isEditing) _buildSaveButton(),
 
-                      // ── Logout Button (shown in read-only mode) ───────────
+                      // ── Workspace & Logout (shown in read-only mode) ──────
                       if (!_isEditing) ...[
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            onPressed: () => showWorkspaceSwitcherSheet(context),
+                            icon: const Icon(Icons.swap_horiz_rounded),
+                            label: const Text('SWITCH WORKSPACE'),
+                          ),
+                        ),
                         const SizedBox(height: 10),
                         SizedBox(
                           width: double.infinity,

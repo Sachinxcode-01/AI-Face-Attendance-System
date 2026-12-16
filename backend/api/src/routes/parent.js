@@ -67,12 +67,14 @@ router.get('/relationships', authenticate, requireRole(['parent', 'student', 'ad
     const cleanEmail = String(req.userEmail || '').trim().toLowerCase();
     let filter = {};
     if (role === 'parent') {
-      filter = { parent_email: cleanEmail };
+      filter = req.userCollegeId
+        ? { parent_email: cleanEmail, college_id: { $in: [String(req.userCollegeId), null, ''] } }
+        : { parent_email: cleanEmail };
     } else if (role === 'student') {
       filter = { student_email: cleanEmail };
     } else if (role !== 'super_admin') {
-      const actor = await User.findOne({ email: cleanEmail }, 'college_id').lean();
-      if (actor?.college_id) filter = { college_id: actor.college_id };
+      const tenantCid = req.userCollegeId || (await User.findOne({ email: cleanEmail }, 'college_id').lean())?.college_id;
+      if (tenantCid) filter = { college_id: tenantCid };
     }
 
     const rels = await GuardianRelationship.find(filter).sort({ updated_at: -1 }).limit(100).lean();
@@ -240,7 +242,8 @@ router.post('/link-student', authenticate, requireRole(['parent', 'admin', 'supe
     }
 
     const parentUser = await User.findOne({ email: cleanParent }, 'college_id').lean();
-    if (!isAdmin && parentUser?.college_id && student.college_id && parentUser.college_id !== student.college_id) {
+    const effectiveParentCid = req.userCollegeId || parentUser?.college_id || null;
+    if (!isAdmin && effectiveParentCid && student.college_id && effectiveParentCid !== student.college_id) {
       return res.status(202).json({
         success: true,
         status: 'pending_verification',
@@ -354,8 +357,8 @@ router.post('/relationships/:id/approve', authenticate, requireRole(['student', 
       return res.status(403).json({ detail: 'Forbidden: you can only approve requests for your own account.' });
     }
     if (role === 'admin') {
-      const actor = await User.findOne({ email: actorEmail }, 'college_id').lean();
-      if (actor?.college_id && rel.college_id && actor.college_id !== rel.college_id) {
+      const tenantCid = req.userCollegeId || (await User.findOne({ email: actorEmail }, 'college_id').lean())?.college_id;
+      if (tenantCid && rel.college_id && tenantCid !== rel.college_id) {
         return res.status(403).json({ detail: 'Cross-institution approval denied.' });
       }
     }

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Navbar } from '@/components/layout/Navbar';
+import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import {
   HeartHandshake,
   Bell,
@@ -276,10 +276,8 @@ export default function ParentPortalPage() {
   ];
 
   return (
-    <div className="theme-vercel min-h-screen bg-[#050507] text-[#B6B6C2]">
-      <Navbar currentRole="parent" />
-
-      <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <DashboardLayout>
+      <main className="space-y-8">
         {isOffline && (
           <div className="rounded-[6px] border border-amber/40 bg-amber/10 px-4 py-2.5 text-xs text-amber flex items-center gap-2">
             <WifiOff className="h-4 w-4" />
@@ -713,6 +711,6 @@ export default function ParentPortalPage() {
                                 <ParentProfileTab onRelationshipChanged={() => fetchWards()} />
                               )}
                             </main>
-                          </div>
+                          </DashboardLayout>
                         );
 }

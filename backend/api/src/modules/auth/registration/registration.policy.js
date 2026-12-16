@@ -4,9 +4,13 @@ const { authenticate } = require('../../../middleware/auth');
 const { PUBLIC_SELF_REGISTER_ROLES } = require('../policies/authPolicy');
 
 const authorizeRegistrationRequest = (req, res, next) => {
-  const requestedRole = String(req.body?.role || '').toLowerCase();
+  const requestedRole = String(req.body?.role || 'student').toLowerCase();
   if (requestedRole === 'super_admin') {
     return res.status(403).json({ detail: 'Super Admin accounts cannot be created via public registration.' });
+  }
+  const hasInvitationCode = typeof req.body?.invitation_code === 'string' && req.body.invitation_code.trim().length >= 16;
+  if (hasInvitationCode) {
+    return next();
   }
   if (PUBLIC_SELF_REGISTER_ROLES.has(requestedRole)) {
     return next();

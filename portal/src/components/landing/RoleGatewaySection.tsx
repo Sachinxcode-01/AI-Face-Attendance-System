@@ -275,16 +275,16 @@ export function RoleGatewaySection() {
 
                     <div className="mt-2.5 flex items-center justify-between px-1 text-[11px]">
                       <Link
-                        href={`/auth/login?role=${portal.role}`}
+                        href="/auth/login"
                         className="text-mid hover:text-hi transition-colors"
                       >
-                        Sign in →
+                        Unified Sign in →
                       </Link>
                       <Link
-                        href={`/auth/register?role=${portal.role}`}
+                        href="/auth/register"
                         className="text-accent hover:text-accent2 transition-colors"
                       >
-                        Sign up →
+                        Create account →
                       </Link>
                     </div>
                   </div>

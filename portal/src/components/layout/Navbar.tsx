@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { ScanFace, LogOut } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Avatar } from '@/components/ui/Avatar';
+import { WorkspaceSwitcher } from '@/components/auth/WorkspaceSwitcher';
 
 interface NavbarProps {
   currentRole?: 'student' | 'teacher' | 'admin' | 'parent' | 'super_admin';
@@ -84,6 +85,8 @@ export function Navbar({ currentRole = 'student' }: NavbarProps) {
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
             <span className="font-mono text-[10.5px]">ArcFace 512d Online</span>
           </div>
+
+          <WorkspaceSwitcher variant="compact" />
 
           {/* User Profile Pill */}
           <div className="flex items-center gap-2 rounded-[8px] border border-white/10 bg-white/[0.03] pl-2 pr-2.5 sm:pr-3 py-1">

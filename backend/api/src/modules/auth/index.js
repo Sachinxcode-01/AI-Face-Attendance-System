@@ -10,6 +10,7 @@ const registrationService = require('./registration/registration.service');
 const registrationPolicy = require('./registration/registration.policy');
 const { registerSchema } = require('./registration/registration.schema');
 const sessionService = require('./sessions/session.service');
+const authCompletionService = require('./sessions/auth-completion.service');
 const otpService = require('./verification/otp.service');
 const authPolicy = require('./policies/authPolicy');
 const googleProvider = require('./oauth/google.provider');
@@ -44,6 +45,7 @@ module.exports = {
   registrationPolicy,
   registerSchema,
   sessionService,
+  authCompletionService,
   otpService,
   authPolicy,
   googleProvider,

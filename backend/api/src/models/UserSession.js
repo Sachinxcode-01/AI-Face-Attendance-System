@@ -3,6 +3,13 @@ const mongoose = require('mongoose');
 const UserSessionSchema = new mongoose.Schema({
   userId: { type: String, required: true, index: true },
   college_id: { type: String, index: true },
+  workspace_id: { type: String, index: true },
+  active_role: { type: String, index: true },
+  membership_id: { type: String },
+  workspace_pending: { type: Boolean, default: false },
+  mfa_verified: { type: Boolean, default: false },
+  mfa_verified_at: { type: Date, default: null },
+  auth_assurance: { type: String, default: 'password' },
   device: { type: String, required: true },
   ip: { type: String, required: true },
   location: { type: String, default: "Unknown Location" },

@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Avatar } from '@/components/ui/Avatar';
+import { WorkspaceSwitcher } from '@/components/auth/WorkspaceSwitcher';
 import { STUDENT_NAV_GROUPS } from './studentNavConfig';
 
 interface StudentSidebarProps {
@@ -199,7 +200,8 @@ export function StudentSidebar({
       </nav>
 
       {/* Account Footer */}
-      <div className="shrink-0 border-t border-white/[0.06] p-2.5">
+      <div className="shrink-0 border-t border-white/[0.06] p-2.5 space-y-2">
+        <WorkspaceSwitcher variant="sidebar" collapsed={collapsed} />
         <div
           className={`flex items-center rounded-[8px] border border-white/[0.06] bg-white/[0.025] ${
             collapsed ? 'flex-col gap-2 p-2' : 'gap-2.5 p-2.5'

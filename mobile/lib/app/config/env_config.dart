@@ -44,9 +44,16 @@ class EnvConfig {
 
   /// Dynamically updates the API URL and associated WebSocket URL in memory.
   static void updateApiUrl(String newUrl) {
-    _apiUrl = newUrl.trim();
+    final trimmed = newUrl.trim();
+    if (trimmed.isEmpty) return;
     try {
-      final uri = Uri.parse(_apiUrl!);
+      final uri = Uri.parse(trimmed);
+      // Enforce HTTPS in release builds to prevent downgrade or cleartext credential exposure.
+      if (kReleaseMode && uri.scheme != 'https') {
+        debugPrint('[EnvConfig] Refused non-HTTPS API override in release mode.');
+        return;
+      }
+      _apiUrl = trimmed;
       final wsScheme = uri.scheme == 'https' ? 'wss' : 'ws';
       final portStr = uri.hasPort ? ':${uri.port}' : '';
       _wsUrl = '$wsScheme://${uri.host}$portStr';
@@ -84,20 +91,22 @@ class EnvConfig {
       _apiUrl = _getOrThrow('API_URL');
       _wsUrl = _getOrThrow('WS_URL');
 
-      // Check for user-saved local override in SharedPreferences
-      try {
-        final prefs = await SharedPreferences.getInstance();
-        final savedApi =
-            prefs.getString('saved_api_url') ??
-            prefs.getString('sf_custom_api_url');
-        if (savedApi != null && savedApi.trim().isNotEmpty) {
-          updateApiUrl(savedApi.trim());
-          debugPrint(
-            '[EnvConfig] ⚙️ Overridden API_URL from SharedPreferences: $_apiUrl',
-          );
+      // Only allow persisted custom server overrides in debug/profile builds.
+      if (!kReleaseMode) {
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          final savedApi =
+              prefs.getString('saved_api_url') ??
+              prefs.getString('sf_custom_api_url');
+          if (savedApi != null && savedApi.trim().isNotEmpty) {
+            updateApiUrl(savedApi.trim());
+            debugPrint(
+              '[EnvConfig] ⚙️ Overridden API_URL from SharedPreferences: $_apiUrl',
+            );
+          }
+        } catch (prefErr) {
+          debugPrint('[EnvConfig] Note: Could not read saved_api_url ($prefErr)');
         }
-      } catch (prefErr) {
-        debugPrint('[EnvConfig] Note: Could not read saved_api_url ($prefErr)');
       }
 
       // GitHub & Google OAuth Client IDs (Optional read to prevent boot crashes if not set)

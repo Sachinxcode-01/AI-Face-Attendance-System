@@ -25,64 +25,18 @@ class AuthRepository {
     String password,
   ) async {
     final result = await _authService.loginWithPassword(email, password);
-    if (result.containsKey('token') || result.containsKey('access_token')) {
-      final String token =
-          (result['token'] ?? result['access_token']) as String;
-      final String name = result['name'] as String? ?? 'User';
-      final String role = result['role'] as String? ?? 'student';
-      final String? avatarUrl =
-          (result['profilePhotoUrl'] ??
-                  result['avatar_url'] ??
-                  result['data']?['user']?['profilePhotoUrl'] ??
-                  result['data']?['user']?['avatar_url'])
-              as String?;
-      final bool bioRegistered = result['biometric_registered'] ?? false;
-      final bool introCompleted = result['introCompleted'] ?? false;
-      final bool wizardCompleted = result['wizardCompleted'] ?? bioRegistered;
-      final String? refreshToken = result['refresh_token'] as String?;
-      await _sessionManager.saveSession(
-        token: token,
-        refreshToken: refreshToken,
-        email: email,
-        name: name,
-        role: role,
-        avatarUrl: avatarUrl,
-        biometricRegistered: bioRegistered,
-        introCompleted: introCompleted,
-        wizardCompleted: wizardCompleted,
-      );
+    if (result['mfa_required'] != true &&
+        (result.containsKey('token') || result.containsKey('access_token'))) {
+      await _sessionManager.applyAuthPayload(result, fallbackEmail: email);
     }
     return result;
   }
 
   Future<Map<String, dynamic>> verifyLoginOtp(String email, String otp) async {
     final result = await _authService.verifyLoginOtp(email, otp);
-    if (result.containsKey('token') || result.containsKey('access_token')) {
-      final String token =
-          (result['token'] ?? result['access_token']) as String;
-      final String name = result['name'] as String? ?? 'User';
-      final String role = result['role'] as String? ?? 'student';
-      final String? avatarUrl =
-          (result['profilePhotoUrl'] ??
-                  result['avatar_url'] ??
-                  result['data']?['user']?['profilePhotoUrl'] ??
-                  result['data']?['user']?['avatar_url'])
-              as String?;
-      final bool bioRegistered = result['biometric_registered'] ?? false;
-      final bool introCompleted = result['introCompleted'] ?? false;
-      final bool wizardCompleted = result['wizardCompleted'] ?? bioRegistered;
-      final String? refreshToken = result['refresh_token'] as String?;
-      await _sessionManager.saveSession(
-        token: token,
-        refreshToken: refreshToken,
-        email: email,
-        name: name,
-        role: role,
-        avatarUrl: avatarUrl,
-        biometricRegistered: bioRegistered,
-        introCompleted: introCompleted,
-        wizardCompleted: wizardCompleted,
-      );
+    if (result['mfa_required'] != true &&
+        (result.containsKey('token') || result.containsKey('access_token'))) {
+      await _sessionManager.applyAuthPayload(result, fallbackEmail: email);
     }
     return result;
   }
@@ -101,31 +55,12 @@ class AuthRepository {
       avatarUrl: avatarUrl,
       idToken: idToken,
     );
-    if (result.containsKey('token') || result.containsKey('access_token')) {
-      final String token =
-          (result['token'] ?? result['access_token']) as String;
-      final String userRole = result['role'] as String? ?? role;
-      final String? fetchedAvatar =
-          (result['profilePhotoUrl'] ??
-                  result['avatar_url'] ??
-                  result['data']?['user']?['profilePhotoUrl'] ??
-                  result['data']?['user']?['avatar_url'] ??
-                  avatarUrl)
-              as String?;
-      final bool bioRegistered = result['biometric_registered'] ?? false;
-      final bool introCompleted = result['introCompleted'] ?? false;
-      final bool wizardCompleted = result['wizardCompleted'] ?? bioRegistered;
-      final String? refreshToken = result['refresh_token'] as String?;
-      await _sessionManager.saveSession(
-        token: token,
-        refreshToken: refreshToken,
-        email: email,
-        name: name,
-        role: userRole,
-        avatarUrl: fetchedAvatar,
-        biometricRegistered: bioRegistered,
-        introCompleted: introCompleted,
-        wizardCompleted: wizardCompleted,
+    if (result['mfa_required'] != true &&
+        (result.containsKey('token') || result.containsKey('access_token'))) {
+      await _sessionManager.applyAuthPayload(
+        result,
+        fallbackEmail: email,
+        fallbackName: name,
       );
     }
     return result;
@@ -133,33 +68,9 @@ class AuthRepository {
 
   Future<Map<String, dynamic>> githubLogin(String code, String role) async {
     final result = await _authService.githubLogin(code, role);
-    if (result.containsKey('token') || result.containsKey('access_token')) {
-      final String token =
-          (result['token'] ?? result['access_token']) as String;
-      final String email = result['email'] as String? ?? '';
-      final String name = result['full_name'] ?? result['name'] ?? 'User';
-      final String userRole = result['role'] as String? ?? role;
-      final String? avatarUrl =
-          (result['profilePhotoUrl'] ??
-                  result['avatar_url'] ??
-                  result['data']?['user']?['profilePhotoUrl'] ??
-                  result['data']?['user']?['avatar_url'])
-              as String?;
-      final bool bioRegistered = result['biometric_registered'] ?? false;
-      final bool introCompleted = result['introCompleted'] ?? false;
-      final bool wizardCompleted = result['wizardCompleted'] ?? bioRegistered;
-      final String? refreshToken = result['refresh_token'] as String?;
-      await _sessionManager.saveSession(
-        token: token,
-        refreshToken: refreshToken,
-        email: email,
-        name: name,
-        role: userRole,
-        avatarUrl: avatarUrl,
-        biometricRegistered: bioRegistered,
-        introCompleted: introCompleted,
-        wizardCompleted: wizardCompleted,
-      );
+    if (result['mfa_required'] != true &&
+        (result.containsKey('token') || result.containsKey('access_token'))) {
+      await _sessionManager.applyAuthPayload(result);
     }
     return result;
   }
@@ -168,9 +79,16 @@ class AuthRepository {
     String name,
     String email,
     String password,
-    String role,
-  ) async {
-    return await _authService.register(name, email, password, role);
+    String role, {
+    String? invitationCode,
+  }) async {
+    return await _authService.register(
+      name,
+      email,
+      password,
+      role,
+      invitationCode: invitationCode,
+    );
   }
 
   Future<Map<String, dynamic>> sendLoginOtp(String email) async {

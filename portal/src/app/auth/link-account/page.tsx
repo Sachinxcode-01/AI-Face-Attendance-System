@@ -150,13 +150,21 @@ function LinkAccountContent() {
       }
       localStorage.setItem('sf_token', res.access_token);
       const profile = await api.auth.profile().catch(() => null);
+      const isPending = Boolean(profile?.workspace_pending ?? res?.workspace_pending);
       loginWithToken({
+        ...res,
+        ...(profile || {}),
         access_token: res.access_token,
-        role: profile?.role || res.role || 'student',
+        role: isPending ? null : (profile?.active_workspace?.role || profile?.role || res.role || null),
         full_name: profile?.full_name || profile?.name || res.full_name,
         email: profile?.email || res.email || claims.email,
-        user_id: profile?.id || profile?._id,
+        user_id: profile?.id || profile?._id || res.user_id,
         profilePhotoUrl: profile?.profilePhotoUrl || profile?.avatar_url || res.profilePhotoUrl || res.avatar_url,
+        workspace_pending: isPending,
+        requires_workspace_selection: Boolean(profile?.requires_workspace_selection ?? res?.requires_workspace_selection),
+        workspaces: profile?.workspaces || res?.workspaces,
+        active_workspace: profile?.active_workspace || res?.active_workspace,
+        account_state: profile?.account_state || res?.account_state,
       });
     } catch (err: any) {
       setError(err?.message || `Unable to link ${providerLabel}. Please verify your credentials.`);

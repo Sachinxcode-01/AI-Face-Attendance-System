@@ -2,6 +2,7 @@
 
 const mongoose = require('mongoose');
 const College = require('../../../models/College');
+const { resolveUserWorkspaces } = require('../../access-control');
 
 const AUTHORIZED_ROLES = new Set([
   'student',
@@ -17,9 +18,14 @@ const AUTHORIZED_ROLES = new Set([
 
 async function validateAccountEligibility(user) {
   if (user.account_status && user.account_status !== 'active') {
+    const status = String(user.account_status).toLowerCase();
+    const accountState = status === 'pending' && !user.email_verified
+      ? 'email_verification_required'
+      : (status === 'suspended' ? 'account_suspended' : 'account_restricted');
     return {
       ok: false,
       status: 403,
+      accountState,
       detail: 'Your account is inactive or suspended. Contact your administrator.',
     };
   }
@@ -32,33 +38,30 @@ async function validateInstitutionMembership(user) {
     return { ok: true };
   }
 
-  const institutions = Array.isArray(user.institutions) ? user.institutions : [];
-  if (user.college_id && institutions.length > 0) {
-    const primaryMembership = institutions.find((inst) => inst.college_id === user.college_id);
-    if (primaryMembership && primaryMembership.status && primaryMembership.status !== 'active') {
-      return {
-        ok: false,
-        status: 403,
-        detail: `Your institutional membership is currently ${primaryMembership.status}. Contact your administrator.`,
-      };
-    }
+  const resolved = await resolveUserWorkspaces(user);
+  if (resolved.workspaces.length > 0) {
+    return { ok: true, resolved };
   }
 
-  if (user.college_id && mongoose.Types.ObjectId.isValid(user.college_id)) {
-    const collegeQuery = College.findById(user.college_id);
-    const college = typeof collegeQuery?.select === 'function'
-      ? await collegeQuery.select('is_active lifecycle_status').lean()
-      : await collegeQuery;
-    if (college && (college.is_active === false || college.lifecycle_status === 'suspended' || college.lifecycle_status === 'offboarded')) {
+  if (resolved.ineligibleMemberships.length > 0) {
+    const first = resolved.ineligibleMemberships[0];
+    if (first.status === 'institution_suspended') {
       return {
         ok: false,
         status: 403,
+        accountState: 'institution_suspended',
         detail: 'Your institution is currently suspended or inactive. Contact your administrator.',
       };
     }
+    return {
+      ok: false,
+      status: 403,
+      accountState: resolved.accountState,
+      detail: `Your institutional membership is currently ${first.status}. Contact your administrator.`,
+    };
   }
 
-  return { ok: true };
+  return { ok: true, resolved };
 }
 
 function resolveAuthoritativeRole(user, requestedRole = null) {
@@ -73,9 +76,14 @@ function resolveAuthoritativeRole(user, requestedRole = null) {
 
   if (requestedRole) {
     const cleanRequested = String(requestedRole).trim().toLowerCase();
-    const activeMembershipRoles = (user.institutions || [])
-      .filter((inst) => inst.status === 'active' && inst.role)
-      .map((inst) => String(inst.role).toLowerCase());
+    const activeMembershipRoles = [];
+    for (const inst of (user.institutions || [])) {
+      if (inst.status !== 'active') continue;
+      if (inst.role) activeMembershipRoles.push(String(inst.role).toLowerCase());
+      if (Array.isArray(inst.roles)) {
+        for (const r of inst.roles) activeMembershipRoles.push(String(r).toLowerCase());
+      }
+    }
     if (cleanRequested !== userRole && !activeMembershipRoles.includes(cleanRequested)) {
       return {
         ok: false,

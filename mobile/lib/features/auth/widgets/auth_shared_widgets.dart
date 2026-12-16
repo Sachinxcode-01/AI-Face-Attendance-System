@@ -547,16 +547,20 @@ class _SocialIconRowState extends State<SocialIconRow> {
       final auth = await account.authentication;
       final idToken = auth.idToken;
 
-      final roleStr = widget.role ?? 'Student';
       final result = await ApiService.googleLogin(
         account.email,
         account.displayName ?? 'Google User',
-        roleStr.toLowerCase(),
+        '',
         avatarUrl: account.photoUrl,
         idToken: idToken,
       );
 
       if (!mounted) return;
+
+      if (result['mfa_required'] == true && result['mfa_token'] != null) {
+        context.go('/auth/mfa', extra: result['mfa_token'].toString());
+        return;
+      }
 
       if (result.containsKey('access_token')) {
         await _completeSocialLogin(result, account.email);
@@ -641,10 +645,14 @@ class _SocialIconRowState extends State<SocialIconRow> {
         return;
       }
 
-      final roleStr = widget.role ?? 'Student';
-      final result = await ApiService.githubLogin(code, roleStr.toLowerCase());
+      final result = await ApiService.githubLogin(code);
 
       if (!mounted) return;
+
+      if (result['mfa_required'] == true && result['mfa_token'] != null) {
+        context.go('/auth/mfa', extra: result['mfa_token'].toString());
+        return;
+      }
 
       if (result.containsKey('access_token')) {
         await _completeSocialLogin(
@@ -671,51 +679,12 @@ class _SocialIconRowState extends State<SocialIconRow> {
     String defaultEmail,
   ) async {
     final session = context.read<SessionManager>();
-    final bool introCompleted = result['introCompleted'] ?? false;
-    final bool wizardCompleted =
-        result['wizardCompleted'] ?? result['biometric_registered'] ?? false;
-    final bool bioRegistered = result['biometric_registered'] ?? false;
-    final String role = result['role'] ?? 'student';
-    final String name = result['full_name'] ?? result['name'] ?? 'User';
-    final String email = result['email'] ?? defaultEmail;
-
-    await session.saveSession(
-      token: result['access_token'],
-      refreshToken: result['refresh_token'] as String?,
-      email: email,
-      role: role,
-      name: name,
-      biometricRegistered: bioRegistered,
-      introCompleted: introCompleted,
-      wizardCompleted: wizardCompleted,
-    );
+    await session.applyAuthPayload(result, fallbackEmail: defaultEmail);
+    final name = session.name ?? 'User';
 
     if (!mounted) return;
     AppToast.show(context, message: 'Welcome, $name!', type: ToastType.success);
-
-    // Redirect based on onboarding/intro and setup completion (matches RouteGuards handleRedirect)
-    final roleLower = role.toLowerCase();
-    if (!introCompleted) {
-      context.go('/auth/intro');
-    } else if (!wizardCompleted) {
-      context.go('/setup/$roleLower');
-    } else {
-      if (roleLower == 'admin') {
-        context.go('/admin/dashboard');
-      } else if (roleLower == 'teacher' ||
-          roleLower == 'faculty' ||
-          roleLower == 'lecturer') {
-        context.go('/teacher/dashboard');
-      } else if (roleLower == 'parent') {
-        context.go('/parent/dashboard');
-      } else if (roleLower == 'hod' ||
-          roleLower == 'principal' ||
-          roleLower == 'management') {
-        context.go('/management/dashboard');
-      } else {
-        context.go('/student/dashboard');
-      }
-    }
+    context.go(session.routeForCurrentSession());
   }
 
   Future<String?> _showGithubCodeDialog(BuildContext context) async {

@@ -111,6 +111,11 @@ const UserSchema = new mongoose.Schema({
     college_id: { type: String },
     college_name: { type: String },
     role: { type: String },
+    roles: { type: [String], default: [] },
+    custom_role: { type: String, default: null },
+    permissions_override: { type: [String], default: [] },
+    department_scope: { type: String, default: null },
+    campus_scope: { type: String, default: null },
     department: { type: String },
     course: { type: String },
     section: { type: String },
@@ -128,6 +133,8 @@ const UserSchema = new mongoose.Schema({
     updated_at: { type: Date },
     updated_by: { type: String }
   }],
+  last_workspace_id: { type: String, default: null },
+  remember_workspace_enabled: { type: Boolean, default: true },
   password_changed_at: { type: Date },
   last_login_at: { type: Date },
   created_at: { type: Date, default: Date.now }

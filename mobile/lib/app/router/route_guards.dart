@@ -30,8 +30,11 @@ class RouteGuards {
         path == AppRoutes.registerPath ||
         path == AppRoutes.forgotPasswordPath ||
         path == AppRoutes.otpPath ||
+        path == AppRoutes.mfaChallengePath ||
         path == AppRoutes.splashPath ||
         path == AppRoutes.introImagesPath ||
+        path == '/auth/callback' ||
+        path == '/callback' ||
         path == '/reset-password';
 
     // 1. Unauthenticated users must only access guest routes; otherwise redirect to Login.
@@ -46,7 +49,29 @@ class RouteGuards {
       return AppRoutes.loginPath;
     }
 
-    // 2. Authenticated users: evaluate flow completion
+    // 1b. Account pending / pre-workspace selection MUST resolve before dashboards
+    if (session.accountState != null &&
+        session.accountState != 'active' &&
+        session.workspaces.isEmpty) {
+      if (path != AppRoutes.pendingAccessPath) {
+        return AppRoutes.pendingAccessPath;
+      }
+      return null;
+    }
+
+    if (session.workspacePending ||
+        session.requiresWorkspaceSelection ||
+        role == UserRole.unknown) {
+      final target = session.workspaces.isNotEmpty
+          ? AppRoutes.selectWorkspacePath
+          : AppRoutes.pendingAccessPath;
+      if (path != target) {
+        return target;
+      }
+      return null;
+    }
+
+    // 2. Authenticated users with active workspace: evaluate flow completion
     final roleLower = session.role?.toLowerCase() ?? 'student';
 
     if (!session.introCompleted) {
@@ -57,7 +82,9 @@ class RouteGuards {
       return null;
     }
 
-    if (!session.wizardCompleted) {
+    if (!session.wizardCompleted &&
+        role != UserRole.admin &&
+        role != UserRole.superAdmin) {
       final isOnSetupRoute =
           path == AppRoutes.setupWizardPath || path.startsWith('/setup/');
       if (!isOnSetupRoute) {
@@ -69,12 +96,15 @@ class RouteGuards {
       return null;
     }
 
-    // 3. User has completed all steps. Prevent accessing auth/setup pages.
+    // 3. User has completed all steps. Prevent accessing auth/setup/pending pages
+    //    (allow explicit workspace selection screen only when user has multiple workspaces).
     final isFlowSetupRoute =
         isGuestOnlyRoute ||
+        path == AppRoutes.pendingAccessPath ||
         path == AppRoutes.introPath ||
         path == AppRoutes.setupWizardPath ||
-        path.startsWith('/setup/');
+        path.startsWith('/setup/') ||
+        (path == AppRoutes.selectWorkspacePath && session.workspaces.length <= 1);
 
     if (isFlowSetupRoute) {
       final dashboard = _getDashboardPathForRole(role);
@@ -100,7 +130,9 @@ class RouteGuards {
       return AppRoutes.unauthorizedPath;
     }
 
-    if (path.startsWith('/admin') && role != UserRole.admin) {
+    if (path.startsWith('/admin') &&
+        role != UserRole.admin &&
+        role != UserRole.superAdmin) {
       debugPrint('[RouteGuard] Blocked non-admin user ($role) from "$path"');
       return AppRoutes.unauthorizedPath;
     }
@@ -109,13 +141,15 @@ class RouteGuards {
         role != UserRole.hod &&
         role != UserRole.principal &&
         role != UserRole.management &&
-        role != UserRole.admin) {
+        role != UserRole.admin &&
+        role != UserRole.superAdmin) {
       debugPrint('[RouteGuard] Blocked user ($role) from "$path"');
       return AppRoutes.unauthorizedPath;
     }
 
     if (path == AppRoutes.analyticsDashboardPath &&
         ![
+          UserRole.superAdmin,
           UserRole.admin,
           UserRole.teacher,
           UserRole.hod,
@@ -132,6 +166,7 @@ class RouteGuards {
   /// Maps a concrete user role to their landing dashboard page.
   static String _getDashboardPathForRole(UserRole role) {
     switch (role) {
+      case UserRole.superAdmin:
       case UserRole.admin:
         return AppRoutes.adminHomePath;
       case UserRole.teacher:

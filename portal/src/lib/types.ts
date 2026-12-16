@@ -1,10 +1,37 @@
-export type UserRole = 'student' | 'teacher' | 'admin' | 'parent' | 'super_admin';
+export type UserRole = 'student' | 'teacher' | 'admin' | 'parent' | 'super_admin' | 'hod' | 'principal' | 'management' | 'staff';
+
+export interface WorkspaceInstitution {
+  id: string | null;
+  code: string | null;
+  name: string;
+  logo_url?: string | null;
+}
+
+export interface WorkspaceSummary {
+  id: string;
+  membership_id: string;
+  role: UserRole;
+  label: string;
+  short_label: string;
+  description: string;
+  portal_path: string;
+  mobile_path?: string;
+  mobile_supported?: boolean;
+  scope: 'platform' | 'institution';
+  institution: WorkspaceInstitution;
+  department?: string | null;
+  campus?: string | null;
+  status: string;
+  requires_mfa: boolean;
+  mfa_enrolled: boolean;
+  is_last_used?: boolean;
+}
 
 export interface UserProfile {
   id: string;
   name: string;
   email: string;
-  role: UserRole;
+  role: UserRole | null;
   avatar: string;
   department?: string;
   rollNo?: string;
@@ -15,9 +42,12 @@ export interface UserProfile {
   semester?: string;
   section?: string;
   college?: string;
-  college_id?: string;
+  college_id?: string | null;
+  workspace_id?: string | null;
   academic_year?: string;
   email_verified?: boolean;
+  mfa_enabled?: boolean;
+  mfa_enrollment_required?: boolean;
   biometric_registered?: boolean;
   setup_completed?: boolean;
   streakDays?: number;

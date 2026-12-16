@@ -57,7 +57,7 @@ class AuthService {
   ) async {
     try {
       final response = await _api.post(
-        '/auth/mobile/login-password',
+        '/auth/login',
         body: {'email': email, 'password': password},
       );
       return normalizeAuthResponse(jsonDecode(response.body));
@@ -79,9 +79,8 @@ class AuthService {
         body: {
           'email': email,
           'name': name,
-          'role': role,
-          'avatar_url': avatarUrl,
-          'idToken': idToken,
+          if (avatarUrl != null) 'avatar_url': avatarUrl,
+          if (idToken != null) 'idToken': idToken,
         },
       );
       return normalizeAuthResponse(jsonDecode(response.body));
@@ -94,7 +93,7 @@ class AuthService {
     try {
       final response = await _api.post(
         '/auth/github',
-        body: {'code': code, 'role': role},
+        body: {'code': code},
       );
       return normalizeAuthResponse(jsonDecode(response.body));
     } catch (_) {
@@ -106,16 +105,18 @@ class AuthService {
     String name,
     String email,
     String password,
-    String role,
-  ) async {
+    String role, {
+    String? invitationCode,
+  }) async {
     try {
       final response = await _api.post(
-        '/auth/register',
+        '/auth/mobile/register',
         body: {
           'full_name': name,
           'email': email,
           'password': password,
-          'role': role.toLowerCase(),
+          if (invitationCode != null && invitationCode.trim().isNotEmpty)
+            'invitation_code': invitationCode.trim(),
         },
       );
       return normalizeAuthResponse(jsonDecode(response.body));

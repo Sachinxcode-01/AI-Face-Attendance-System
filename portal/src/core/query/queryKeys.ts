@@ -1,12 +1,19 @@
 'use client';
 
+import { getWorkspaceId } from '@/lib/auth';
+
+function wsScope(workspaceId?: string | null): string {
+  return workspaceId || getWorkspaceId() || 'default';
+}
+
 /**
  * Centralized, tenant- & user-scoped React Query key factory.
- * Every student query key includes the normalized user email so cached data
- * never leaks across students, institutions, or authentication sessions.
+ * Every student and teacher query key includes the normalized user email and
+ * active workspace ID so cached data never leaks across workspaces, roles, or institutions.
  */
 export const studentKeys = {
-  all: (email?: string | null) => ['student', (email || 'anon').toLowerCase()] as const,
+  all: (email?: string | null, workspaceId?: string | null) =>
+    ['student', (email || 'anon').toLowerCase(), wsScope(workspaceId)] as const,
   dashboard: (email?: string | null) => [...studentKeys.all(email), 'dashboard'] as const,
   attendance: (email?: string | null, filters?: Record<string, string | number>) =>
     [...studentKeys.all(email), 'attendance', filters ?? {}] as const,
@@ -44,7 +51,8 @@ export const studentKeys = {
 };
 
 export const teacherKeys = {
-  all: (email?: string | null) => ['teacher', (email || 'anon').toLowerCase()] as const,
+  all: (email?: string | null, workspaceId?: string | null) =>
+    ['teacher', (email || 'anon').toLowerCase(), wsScope(workspaceId)] as const,
   dashboard: (email?: string | null) => [...teacherKeys.all(email), 'dashboard'] as const,
   sessions: (email?: string | null) => [...teacherKeys.all(email), 'sessions'] as const,
   sessionRoster: (email?: string | null, sessionId?: string | null) =>

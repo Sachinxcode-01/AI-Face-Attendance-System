@@ -30,6 +30,7 @@ import 'package:smartface_attendance/app/constants/app_constants.dart';
 import 'package:smartface_attendance/features/auth/controllers/session_manager.dart';
 import 'package:smartface_attendance/app/theme/theme_controller.dart';
 import 'package:smartface_attendance/app/router/route_names.dart';
+import 'package:smartface_attendance/features/auth/widgets/workspace_switcher_sheet.dart';
 import 'package:smartface_attendance/core/network/api_service.dart';
 import 'package:smartface_attendance/core/di/service_locator.dart';
 import 'package:smartface_attendance/core/services/notification_service.dart';
@@ -331,6 +332,11 @@ class _TeacherDashboardState extends State<TeacherDashboard>
         ],
       ),
       actions: [
+        IconButton(
+          onPressed: () => showWorkspaceSwitcherSheet(context),
+          icon: const Icon(Icons.swap_horiz_rounded),
+          tooltip: 'Switch Workspace',
+        ),
         IconButton(
           onPressed: () => context.push(AppRoutes.teacherAiCopilotPath),
           icon: const Icon(Icons.auto_awesome_rounded, color: AppColors.purple),

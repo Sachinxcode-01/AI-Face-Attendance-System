@@ -1,19 +1,30 @@
 'use strict';
 
 const Groq = require('groq-sdk');
+const { resolveAiGatewayConfig } = require('./ai-gateway');
 
 const GROQ_API_KEY = process.env.GROQ_API_KEY || '';
 const DEFAULT_FAST_MODEL = process.env.GROQ_FAST_MODEL || 'llama-3.1-8b-instant';
 const DEFAULT_REASONING_MODEL = process.env.GROQ_MODEL || 'llama-3.3-70b-versatile';
 
-let groqClient = null;
-if (GROQ_API_KEY && !GROQ_API_KEY.startsWith('your_')) {
-  groqClient = new Groq({
-    apiKey: GROQ_API_KEY,
-    timeout: Number(process.env.NEXA_PROVIDER_TIMEOUT_MS || 12000),
+function createGroqClient(env = process.env) {
+  const apiKey = env.GROQ_API_KEY || '';
+  if (!apiKey || apiKey.startsWith('your_')) return null;
+
+  const gateway = resolveAiGatewayConfig(env);
+  const options = {
+    apiKey,
+    timeout: Number(env.NEXA_PROVIDER_TIMEOUT_MS || 12000),
     maxRetries: 1,
-  });
+  };
+  if (gateway.enabled) {
+    options.baseURL = gateway.groqBaseUrl;
+    options.defaultHeaders = gateway.headers;
+  }
+  return new Groq(options);
 }
+
+const groqClient = createGroqClient();
 
 function isConfigured() {
   return Boolean(groqClient);
@@ -115,4 +126,5 @@ module.exports = {
   isConfigured,
   generate,
   generateStream,
+  createGroqClient,
 };

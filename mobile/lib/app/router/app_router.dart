@@ -35,6 +35,9 @@ import 'package:smartface_attendance/features/auth/screens/register_screen.dart'
 import 'package:smartface_attendance/features/auth/screens/forgot_password_screen.dart';
 import 'package:smartface_attendance/features/auth/screens/otp_screen.dart';
 import 'package:smartface_attendance/features/auth/screens/setup_wizard_screen.dart';
+import 'package:smartface_attendance/features/auth/screens/mfa_challenge_screen.dart';
+import 'package:smartface_attendance/features/auth/screens/workspace_selection_screen.dart';
+import 'package:smartface_attendance/features/auth/screens/pending_access_screen.dart';
 
 // Student Screens
 import 'package:smartface_attendance/features/student/screens/student_home_screen.dart';
@@ -245,6 +248,26 @@ final GoRouter appRouter = GoRouter(
       redirect: (context, state) => AppRoutes.setupWizardPath,
     ),
     GoRoute(
+      path: '/setup/super_admin',
+      redirect: (context, state) => AppRoutes.adminHomePath,
+    ),
+    GoRoute(
+      path: '/setup/hod',
+      redirect: (context, state) => AppRoutes.setupWizardPath,
+    ),
+    GoRoute(
+      path: '/setup/principal',
+      redirect: (context, state) => AppRoutes.setupWizardPath,
+    ),
+    GoRoute(
+      path: '/setup/management',
+      redirect: (context, state) => AppRoutes.setupWizardPath,
+    ),
+    GoRoute(
+      path: '/setup/staff',
+      redirect: (context, state) => AppRoutes.setupWizardPath,
+    ),
+    GoRoute(
       path: '/student/home',
       redirect: (context, state) => AppRoutes.studentHomePath,
     ),
@@ -370,6 +393,57 @@ final GoRouter appRouter = GoRouter(
         state: state,
         child: const SetupWizardScreen(),
       ),
+    ),
+    GoRoute(
+      path: AppRoutes.mfaChallengePath,
+      name: AppRoutes.mfaChallengeName,
+      pageBuilder: (context, state) {
+        final token = state.extra as String? ??
+            state.uri.queryParameters['mfa_token'];
+        return buildPageWithTransition(
+          context: context,
+          state: state,
+          child: MfaChallengeScreen(mfaToken: token),
+        );
+      },
+    ),
+    GoRoute(
+      path: AppRoutes.selectWorkspacePath,
+      name: AppRoutes.selectWorkspaceName,
+      pageBuilder: (context, state) => buildPageWithTransition(
+        context: context,
+        state: state,
+        child: const WorkspaceSelectionScreen(),
+      ),
+    ),
+    GoRoute(
+      path: AppRoutes.pendingAccessPath,
+      name: AppRoutes.pendingAccessName,
+      pageBuilder: (context, state) => buildPageWithTransition(
+        context: context,
+        state: state,
+        child: const PendingAccessScreen(),
+      ),
+    ),
+    GoRoute(
+      path: '/auth/callback',
+      redirect: (context, state) {
+        final mfa = state.uri.queryParameters['mfa_token'];
+        if (mfa != null && mfa.isNotEmpty) {
+          return '${AppRoutes.mfaChallengePath}?mfa_token=${Uri.encodeComponent(mfa)}';
+        }
+        return AppRoutes.loginPath;
+      },
+    ),
+    GoRoute(
+      path: '/callback',
+      redirect: (context, state) {
+        final mfa = state.uri.queryParameters['mfa_token'];
+        if (mfa != null && mfa.isNotEmpty) {
+          return '${AppRoutes.mfaChallengePath}?mfa_token=${Uri.encodeComponent(mfa)}';
+        }
+        return AppRoutes.loginPath;
+      },
     ),
 
     // â”€â”€ UNAUTHORIZED ROLE RESOLVER â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -1247,6 +1321,7 @@ class UnauthorizedScreen extends StatelessWidget {
                   if (session.isLoggedIn) {
                     final role = session.userRole;
                     switch (role) {
+                      case UserRole.superAdmin:
                       case UserRole.admin:
                         context.go(AppRoutes.adminHomePath);
                         break;

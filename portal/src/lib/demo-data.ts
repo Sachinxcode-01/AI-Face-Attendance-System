@@ -16,7 +16,7 @@ import {
   SystemService,
 } from './types';
 
-export const DEMO_PROFILES: Record<UserRole, UserProfile> = {
+export const DEMO_PROFILES: Partial<Record<UserRole, UserProfile>> = {
   student: {
     id: 'usr_std_01',
     name: 'Bob Dylan',

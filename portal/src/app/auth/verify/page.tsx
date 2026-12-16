@@ -57,8 +57,16 @@ function VerifyContent() {
         }
       } else {
         const res = await api.auth.verifyOtp(trimmedEmail, otpCode);
+        if (res && res.mfa_required && res.mfa_token) {
+          try {
+            window.sessionStorage.setItem('sf_mfa_token', res.mfa_token);
+          } catch { }
+          window.location.assign('/auth/mfa');
+          return;
+        }
         if (res && res.access_token) {
           loginWithToken({
+            ...res,
             access_token: res.access_token,
             role: res.role,
             full_name: res.full_name,

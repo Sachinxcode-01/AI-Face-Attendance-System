@@ -13,10 +13,25 @@ const ROLE_PATHS: Record<string, string> = {
   admin: '/admin',
   parent: '/parent',
   super_admin: '/admin',
+  hod: '/admin',
+  principal: '/admin',
+  management: '/admin',
+  staff: '/student',
 };
 
+const PENDING_ACCESS_STATES = new Set([
+  'email_verification_required',
+  'invitation_required',
+  'institutional_approval_pending',
+  'membership_suspended',
+  'institution_suspended',
+  'membership_revoked',
+  'account_restricted',
+  'no_active_workspace',
+]);
+
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const { authed, role, loading } = useAuth();
+  const { authed, role, loading, workspacePending, requiresWorkspaceSelection, workspaces, accountState } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const contentRef = useRef<HTMLDivElement>(null);
@@ -25,13 +40,23 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (loading) return;
     if (!authed) {
-      router.replace('/auth/login');
+      const next = pathname && pathname.startsWith('/') ? `?next=${encodeURIComponent(pathname)}` : '';
+      router.replace(`/auth/login${next}`);
       return;
     }
-    if (role && !pathname.startsWith(ROLE_PATHS[role])) {
-      router.replace(role === 'super_admin' ? '/admin/super-admin' : ROLE_PATHS[role]);
+    if (accountState && PENDING_ACCESS_STATES.has(accountState) && workspaces.length === 0) {
+      router.replace('/auth/pending-access');
+      return;
     }
-  }, [authed, role, loading, pathname, router]);
+    if (workspacePending || requiresWorkspaceSelection || !role) {
+      router.replace(workspaces.length > 0 ? '/auth/select-workspace' : '/auth/pending-access');
+      return;
+    }
+    const targetPrefix = ROLE_PATHS[role];
+    if (targetPrefix && !pathname.startsWith(targetPrefix)) {
+      router.replace(role === 'super_admin' ? '/admin/super-admin' : targetPrefix);
+    }
+  }, [authed, role, loading, workspacePending, requiresWorkspaceSelection, workspaces.length, accountState, pathname, router]);
 
   // GSAP page transition on route change (honoring prefers-reduced-motion)
   useEffect(() => {

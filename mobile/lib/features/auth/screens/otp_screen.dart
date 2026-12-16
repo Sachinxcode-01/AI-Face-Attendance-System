@@ -167,6 +167,11 @@ class _OTPScreenState extends State<OTPScreen> {
       final result = await ApiService.verifyLoginOtp(email, otp);
       if (!mounted) return;
 
+      if (result['mfa_required'] == true && result['mfa_token'] != null) {
+        context.go('/auth/mfa', extra: result['mfa_token'].toString());
+        return;
+      }
+
       final token = result['access_token'] ?? result['token'];
       if (token != null && token.toString().isNotEmpty) {
         setState(() {
@@ -174,26 +179,8 @@ class _OTPScreenState extends State<OTPScreen> {
         });
         HapticFeedback.heavyImpact();
 
-        final bool introCompleted = result['introCompleted'] ?? false;
-        final bool wizardCompleted =
-            result['wizardCompleted'] ??
-            result['biometric_registered'] ??
-            false;
-        final bool bioRegistered = result['biometric_registered'] ?? false;
-        final String role = result['role'] ?? 'student';
-        final String name = result['full_name'] ?? result['name'] ?? 'User';
-
         final session = context.read<SessionManager>();
-        await session.saveSession(
-          token: token.toString(),
-          refreshToken: result['refresh_token'] as String?,
-          email: email,
-          role: role,
-          name: name,
-          biometricRegistered: bioRegistered,
-          introCompleted: introCompleted,
-          wizardCompleted: wizardCompleted,
-        );
+        await session.applyAuthPayload(result, fallbackEmail: email);
 
         if (!mounted) return;
 
@@ -207,29 +194,7 @@ class _OTPScreenState extends State<OTPScreen> {
         await Future.delayed(const Duration(milliseconds: 600));
         if (!mounted) return;
 
-        // Redirect based on onboarding/intro and setup completion (matches RouteGuards handleRedirect)
-        final roleLower = role.toLowerCase();
-        if (!introCompleted) {
-          context.go('/auth/intro');
-        } else if (!wizardCompleted) {
-          context.go('/setup/$roleLower');
-        } else {
-          if (roleLower == 'admin') {
-            context.go('/admin/dashboard');
-          } else if (roleLower == 'teacher' ||
-              roleLower == 'faculty' ||
-              roleLower == 'lecturer') {
-            context.go('/teacher/dashboard');
-          } else if (roleLower == 'parent') {
-            context.go('/parent/dashboard');
-          } else if (roleLower == 'hod' ||
-              roleLower == 'principal' ||
-              roleLower == 'management') {
-            context.go('/management/dashboard');
-          } else {
-            context.go('/student/dashboard');
-          }
-        }
+        context.go(session.routeForCurrentSession());
       } else {
         setState(() {
           _errorTrigger++;

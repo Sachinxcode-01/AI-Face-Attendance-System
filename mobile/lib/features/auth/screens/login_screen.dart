@@ -342,6 +342,18 @@ class _LoginScreenState extends State<LoginScreen> {
       final result = await ApiService.loginWithPassword(email, password);
       if (!mounted) return;
 
+      if (result['mfa_required'] == true && result['mfa_token'] != null) {
+        final session = _getSession();
+        if (_rememberMe) {
+          await session.saveRememberedEmail(email);
+        } else {
+          await session.clearRememberedEmail();
+        }
+        if (!mounted) return;
+        context.go('/auth/mfa', extra: result['mfa_token'].toString());
+        return;
+      }
+
       final token = result['access_token'] ?? result['token'];
       if (token != null && token.toString().isNotEmpty) {
         HapticFeedback.heavyImpact();
@@ -353,57 +365,18 @@ class _LoginScreenState extends State<LoginScreen> {
           await session.clearRememberedEmail();
         }
 
-        final bool introCompleted = result['introCompleted'] ?? false;
-        final bool wizardCompleted =
-            result['wizardCompleted'] ??
-            result['biometric_registered'] ??
-            false;
-        final bool bioRegistered = result['biometric_registered'] ?? false;
-        final String role = result['role'] ?? 'student';
-        final String name = result['full_name'] ?? result['name'] ?? 'User';
-
-        await session.saveSession(
-          token: token.toString(),
-          refreshToken: result['refresh_token'] as String?,
-          email: email,
-          role: role,
-          name: name,
-          biometricRegistered: bioRegistered,
-          introCompleted: introCompleted,
-          wizardCompleted: wizardCompleted,
-        );
+        await session.applyAuthPayload(result, fallbackEmail: email);
+        final displayName = session.name ?? 'User';
 
         if (!mounted) return;
 
         AppToast.show(
           context,
-          message: 'Welcome back, $name!',
+          message: 'Welcome back, $displayName!',
           type: ToastType.success,
         );
 
-        // Redirect based on onboarding/intro and setup completion (matches RouteGuards handleRedirect)
-        final roleLower = role.toLowerCase();
-        if (!introCompleted) {
-          context.go('/auth/intro');
-        } else if (!wizardCompleted) {
-          context.go('/setup/$roleLower');
-        } else {
-          if (roleLower == 'admin') {
-            context.go('/admin/dashboard');
-          } else if (roleLower == 'teacher' ||
-              roleLower == 'faculty' ||
-              roleLower == 'lecturer') {
-            context.go('/teacher/dashboard');
-          } else if (roleLower == 'parent') {
-            context.go('/parent/dashboard');
-          } else if (roleLower == 'hod' ||
-              roleLower == 'principal' ||
-              roleLower == 'management') {
-            context.go('/management/dashboard');
-          } else {
-            context.go('/student/dashboard');
-          }
-        }
+        context.go(session.routeForCurrentSession());
       } else {
         final msg =
             result['detail'] ??

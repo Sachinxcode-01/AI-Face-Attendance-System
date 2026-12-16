@@ -8,7 +8,8 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { api } from '@/lib/api';
-import { Download } from 'lucide-react';
+import { AccountSecurityCard } from '@/components/auth/AccountSecurityCard';
+import { Download, ShieldCheck } from 'lucide-react';
 
 export default function AdminSecurityPage() {
   const [logs, setLogs] = useState<any[]>([]);
@@ -22,6 +23,7 @@ export default function AdminSecurityPage() {
   const [notes, setNotes] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [showAccountSecurity, setShowAccountSecurity] = useState(false);
   const [filterReady, setFilterReady] = useState(false);
   const logsReqIdRef = useRef(0);
 
@@ -93,12 +95,21 @@ export default function AdminSecurityPage() {
         subtitle="Human-reviewed security incident lifecycle. Failed facial matches never automatically classify individuals as offenders."
         actions={
           <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" onClick={() => setShowAccountSecurity((v) => !v)}>
+              <ShieldCheck className="h-4 w-4" /> {showAccountSecurity ? 'Hide My MFA & Account' : 'My MFA & Account'}
+            </Button>
             <Button variant="secondary" onClick={handleExport}>
               <Download className="h-4 w-4" /> Export Report
             </Button>
           </div>
         }
       />
+
+      {showAccountSecurity && (
+        <div className="mb-6">
+          <AccountSecurityCard />
+        </div>
+      )}
 
       {error && <div className="mb-4 rounded-[6px] border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-300">{error}</div>}
       {notice && <div className="mb-4 rounded-[6px] border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-300">{notice}</div>}

@@ -38,6 +38,15 @@ class AppRoutes {
   static const String setupWizardName = 'setupWizard';
   static const String setupWizardPath = '/auth/setup';
 
+  static const String mfaChallengeName = 'mfaChallenge';
+  static const String mfaChallengePath = '/auth/mfa';
+
+  static const String selectWorkspaceName = 'selectWorkspace';
+  static const String selectWorkspacePath = '/auth/select-workspace';
+
+  static const String pendingAccessName = 'pendingAccess';
+  static const String pendingAccessPath = '/auth/pending-access';
+
   static const String unauthorizedName = 'unauthorized';
   static const String unauthorizedPath = '/unauthorized';
 

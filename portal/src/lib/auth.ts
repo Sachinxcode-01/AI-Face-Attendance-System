@@ -1,22 +1,93 @@
 'use client';
 
-import { UserProfile, UserRole } from './types';
+import { UserProfile, UserRole, WorkspaceSummary } from './types';
 
 const TOKEN_KEY = 'sf_token';
 const ROLE_KEY = 'sf_role';
 const USER_KEY = 'sf_user';
+const WORKSPACE_ID_KEY = 'sf_workspace_id';
+const WORKSPACE_PENDING_KEY = 'sf_workspace_pending';
+const WORKSPACES_KEY = 'sf_workspaces';
+const ACTIVE_WORKSPACE_KEY = 'sf_active_workspace';
+const ACCOUNT_STATE_KEY = 'sf_account_state';
 
-const VALID_ROLES = new Set<string>(['student', 'teacher', 'admin', 'parent', 'super_admin']);
+const VALID_ROLES = new Set<string>([
+  'student',
+  'teacher',
+  'admin',
+  'parent',
+  'super_admin',
+  'hod',
+  'principal',
+  'management',
+  'staff',
+]);
 
-export function setAuthCookies(token: string, role: UserRole, user: UserProfile, rememberMe = false) {
+export interface AuthSessionExtras {
+  workspacePending?: boolean;
+  activeWorkspace?: WorkspaceSummary | null;
+  workspaces?: WorkspaceSummary[];
+  accountState?: string | null;
+}
+
+export function setAuthCookies(
+  token: string,
+  role: UserRole | null,
+  user: UserProfile,
+  rememberMe = false,
+  extras?: AuthSessionExtras
+) {
   const secureFlag = typeof window !== 'undefined' && window.location.protocol === 'https:' ? '; Secure' : '';
   const maxAge = rememberMe ? 2592000 : 86400;
+  const workspacePending = Boolean(extras?.workspacePending || !role);
+  const effectiveRole = workspacePending ? '' : (role || '');
+  const workspaceId = extras?.activeWorkspace?.id || user.workspace_id || '';
+  const accountState = extras?.accountState || '';
+
   document.cookie = `${TOKEN_KEY}=${token}; path=/; max-age=${maxAge}; SameSite=Lax${secureFlag}`;
-  document.cookie = `${ROLE_KEY}=${role}; path=/; max-age=${maxAge}; SameSite=Lax${secureFlag}`;
+  if (effectiveRole) {
+    document.cookie = `${ROLE_KEY}=${effectiveRole}; path=/; max-age=${maxAge}; SameSite=Lax${secureFlag}`;
+  } else {
+    document.cookie = `${ROLE_KEY}=; path=/; max-age=0`;
+  }
+  if (workspacePending) {
+    document.cookie = `${WORKSPACE_PENDING_KEY}=1; path=/; max-age=${maxAge}; SameSite=Lax${secureFlag}`;
+  } else {
+    document.cookie = `${WORKSPACE_PENDING_KEY}=; path=/; max-age=0`;
+  }
+  if (workspaceId) {
+    document.cookie = `${WORKSPACE_ID_KEY}=${encodeURIComponent(workspaceId)}; path=/; max-age=${maxAge}; SameSite=Lax${secureFlag}`;
+  } else {
+    document.cookie = `${WORKSPACE_ID_KEY}=; path=/; max-age=0`;
+  }
+  if (accountState) {
+    document.cookie = `${ACCOUNT_STATE_KEY}=${encodeURIComponent(accountState)}; path=/; max-age=${maxAge}; SameSite=Lax${secureFlag}`;
+  } else {
+    document.cookie = `${ACCOUNT_STATE_KEY}=; path=/; max-age=0`;
+  }
+
   document.cookie = `${USER_KEY}=${encodeURIComponent(JSON.stringify(user))}; path=/; max-age=${maxAge}; SameSite=Lax${secureFlag}`;
   localStorage.setItem(TOKEN_KEY, token);
-  localStorage.setItem(ROLE_KEY, role);
+  if (effectiveRole) localStorage.setItem(ROLE_KEY, effectiveRole);
+  else localStorage.removeItem(ROLE_KEY);
   localStorage.setItem(USER_KEY, JSON.stringify(user));
+
+  if (workspacePending) localStorage.setItem(WORKSPACE_PENDING_KEY, '1');
+  else localStorage.removeItem(WORKSPACE_PENDING_KEY);
+
+  if (workspaceId) localStorage.setItem(WORKSPACE_ID_KEY, workspaceId);
+  else localStorage.removeItem(WORKSPACE_ID_KEY);
+
+  if (extras?.activeWorkspace) {
+    localStorage.setItem(ACTIVE_WORKSPACE_KEY, JSON.stringify(extras.activeWorkspace));
+  } else if (extras && extras.activeWorkspace === null) {
+    localStorage.removeItem(ACTIVE_WORKSPACE_KEY);
+  }
+  if (extras?.workspaces) {
+    localStorage.setItem(WORKSPACES_KEY, JSON.stringify(extras.workspaces));
+  }
+  if (accountState) localStorage.setItem(ACCOUNT_STATE_KEY, accountState);
+  else if (extras && extras.accountState === null) localStorage.removeItem(ACCOUNT_STATE_KEY);
 }
 
 export function getSafeRedirectPath(from: string | null | undefined, fallback: string): string {
@@ -40,7 +111,16 @@ export function isValidUserRole(role: string | null | undefined): role is UserRo
 }
 
 export function clearAuth() {
-  [TOKEN_KEY, ROLE_KEY, USER_KEY].forEach((k) => {
+  [
+    TOKEN_KEY,
+    ROLE_KEY,
+    USER_KEY,
+    WORKSPACE_ID_KEY,
+    WORKSPACE_PENDING_KEY,
+    WORKSPACES_KEY,
+    ACTIVE_WORKSPACE_KEY,
+    ACCOUNT_STATE_KEY,
+  ].forEach((k) => {
     document.cookie = `${k}=; path=/; max-age=0`;
     localStorage.removeItem(k);
   });
@@ -55,6 +135,32 @@ export function getRole(): UserRole | null {
   if (typeof document === 'undefined') return null;
   const r = localStorage.getItem(ROLE_KEY);
   return (r as UserRole) || null;
+}
+
+export function getWorkspaceId(): string | null {
+  if (typeof document === 'undefined') return null;
+  return localStorage.getItem(WORKSPACE_ID_KEY);
+}
+
+export function getStoredWorkspaces(): WorkspaceSummary[] {
+  if (typeof document === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(WORKSPACES_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function getStoredActiveWorkspace(): WorkspaceSummary | null {
+  if (typeof document === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(ACTIVE_WORKSPACE_KEY);
+    return raw ? (JSON.parse(raw) as WorkspaceSummary) : null;
+  } catch {
+    return null;
+  }
 }
 
 export function getStoredUser(): UserProfile | null {
@@ -95,7 +201,7 @@ export function decodeTokenRole(): UserRole | null {
   if (!token) return null;
   try {
     const payload = JSON.parse(atob(token.split('.')[1]));
-    return payload.role as UserRole;
+    return (payload.role as UserRole) || null;
   } catch {
     return null;
   }
@@ -104,5 +210,7 @@ export function decodeTokenRole(): UserRole | null {
 export function getRoleRedirectPath(role: UserRole | string | null | undefined): string {
   const normalized = typeof role === 'string' ? role.toLowerCase() : '';
   if (normalized === 'super_admin') return '/admin/super-admin';
-  return isValidUserRole(normalized) ? `/${normalized}` : '/student';
+  if (normalized === 'hod' || normalized === 'principal' || normalized === 'management') return '/admin';
+  if (normalized === 'staff') return '/student';
+  return isValidUserRole(normalized) ? `/${normalized}` : '/auth/select-workspace';
 }

@@ -45,6 +45,7 @@ function MfaChallengeContent() {
         window.sessionStorage.removeItem('sf_mfa_token');
       } catch { }
       loginWithToken({
+        ...res,
         access_token: res.access_token,
         role: res.role,
         full_name: res.full_name,

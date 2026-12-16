@@ -10,6 +10,7 @@
 |--------------------------------------------------------------------------
 */
 
+import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter/widgets.dart';
 import 'package:workmanager/workmanager.dart';
 import 'package:hive_flutter/hive_flutter.dart';
@@ -33,8 +34,10 @@ void callbackDispatcher() {
       // Initialize bindings
       WidgetsFlutterBinding.ensureInitialized();
 
-      // Load environment configuration
-      await EnvConfig.load();
+      // Load environment configuration matching build mode
+      await EnvConfig.load(
+        environment: kReleaseMode ? 'production' : 'development',
+      );
 
       // Initialize Hive
       await Hive.initFlutter();

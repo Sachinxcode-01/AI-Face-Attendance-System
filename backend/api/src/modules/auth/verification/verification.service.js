@@ -6,7 +6,8 @@ const { trackJob } = require('../../../utils/jobTracker');
 const User = require('../../../models/User');
 const AuthService = require('../../../services/authService');
 const otpService = require('./otp.service');
-const sessionService = require('../sessions/session.service');
+const loginPolicy = require('../policies/login.policy');
+const { completeAuthenticatedSignIn } = require('../sessions/auth-completion.service');
 const { getPurposePolicy, canActivateOnEmailVerify } = require('./verification.policy');
 const { logVerificationEvent, dispatchVerificationOtp } = require('./verification.events');
 
@@ -92,46 +93,35 @@ async function verifyLoginOtp({ email, otp, req, res, requestId, logSecurityEven
   if (!user) {
     return { status: 401, body: { detail: 'Account not found.' } };
   }
-  if (user.account_status && user.account_status !== 'active') {
-    return {
-      status: 403,
-      body: { detail: 'Your account is inactive or suspended. Contact your administrator.' },
-    };
+  const eligibility = await loginPolicy.validateAccountEligibility(user);
+  if (!eligibility.ok) {
+    return { status: eligibility.status, body: { detail: eligibility.detail, account_state: eligibility.accountState } };
+  }
+  const membership = await loginPolicy.validateInstitutionMembership(user);
+  if (!membership.ok) {
+    return { status: membership.status, body: { detail: membership.detail, account_state: membership.accountState } };
   }
 
-  if (user.mfa && user.mfa.enabled) {
-    const mfaToken = AuthService.createAccessToken({ sub: email, role: user.role, mfa_pending: true }, 5);
-    return {
-      status: 200,
-      body: {
-        success: true,
-        mfa_required: true,
-        mfa_token: mfaToken,
-        message: 'Additional verification is required.',
-      },
-    };
-  }
-
-  const role = user.role || result.role;
-  const token = AuthService.createAccessToken({ sub: email, role });
-  const refreshToken = await sessionService.registerSession(email, token, req, false, 'otp');
   await User.updateOne({ _id: user._id }, { $set: { last_login_at: new Date(), email_verified: true } }).catch(() => {});
 
-  if (logSecurityEvent) {
-    await logSecurityEvent(
-      email,
-      role,
-      'LOGIN_EVENT',
-      { method: 'otp', device: req.headers['user-agent'], requestId },
-      req
-    );
+  const completion = await completeAuthenticatedSignIn({
+    user,
+    authMethod: 'otp',
+    rememberMe: false,
+    mfaVerified: false,
+    message: 'OTP verified successfully',
+    req,
+    res,
+    logSecurityEvent,
+  });
+
+  if (completion.status === 200) {
+    logVerificationEvent('otp_verified', { email, purpose: 'login', requestId, outcome: completion.mfaRequired ? 'mfa_required' : 'success' });
   }
 
-  logVerificationEvent('otp_verified', { email, purpose: 'login', requestId, outcome: 'success' });
-
   return {
-    status: 200,
-    body: sessionService.formatAuthResponse(user, token, refreshToken, 'OTP verified successfully', req, res),
+    status: completion.status,
+    body: completion.body,
   };
 }
 

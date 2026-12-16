@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Avatar } from '@/components/ui/Avatar';
+import { WorkspaceSwitcher } from '@/components/auth/WorkspaceSwitcher';
 import { resolveStudentRouteMeta } from './studentNavConfig';
 
 interface StudentTopBarProps {
@@ -142,6 +143,8 @@ export function StudentTopBar({
             </span>
           )}
         </Link>
+
+        <WorkspaceSwitcher variant="compact" />
 
         <Link
           href="/student/checkin"

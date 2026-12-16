@@ -30,27 +30,28 @@ async function resolveAdminTenant(req) {
 
   const user = await User.findOne(
     { email: String(req.userEmail || '').toLowerCase() },
-    'email college college_id department role'
+    'email college college_id department role institutions'
   ).lean();
 
+  const effectiveCollegeId = req.userCollegeId || user?.college_id || null;
   let collegeDoc = null;
-  if (user?.college_id) {
-    if (mongoose.Types.ObjectId.isValid(user.college_id)) {
-      collegeDoc = await College.findById(user.college_id).lean();
+  if (effectiveCollegeId) {
+    if (mongoose.Types.ObjectId.isValid(effectiveCollegeId)) {
+      collegeDoc = await College.findById(effectiveCollegeId).lean();
     } else {
       collegeDoc = await College.findOne({
-        $or: [{ code: String(user.college_id).toUpperCase() }, { name: user.college_id }],
+        $or: [{ code: String(effectiveCollegeId).toUpperCase() }, { name: effectiveCollegeId }],
       }).lean();
     }
   }
-  if (!collegeDoc && user?.college) {
+  if (!collegeDoc && !req.userCollegeId && user?.college) {
     collegeDoc = await College.findOne({
       $or: [{ name: user.college }, { code: String(user.college).toUpperCase() }],
     }).lean();
   }
 
-  const collegeId = collegeDoc?._id?.toString() || (user?.college_id ? String(user.college_id) : null);
-  const collegeName = collegeDoc?.name || user?.college || null;
+  const collegeId = collegeDoc?._id?.toString() || (effectiveCollegeId ? String(effectiveCollegeId) : null);
+  const collegeName = collegeDoc?.name || (!req.userCollegeId ? user?.college : null) || null;
   const collegeCode = collegeDoc?.code || null;
 
   return {
@@ -73,7 +74,10 @@ function buildTenantUserFilter(tenant, extra = {}) {
     return filter;
   }
   const orClauses = [];
-  if (tenant.collegeId) orClauses.push({ college_id: tenant.collegeId });
+  if (tenant.collegeId) {
+    orClauses.push({ college_id: tenant.collegeId });
+    orClauses.push({ institutions: { $elemMatch: { college_id: tenant.collegeId, status: { $ne: 'revoked' } } } });
+  }
   if (tenant.collegeName) orClauses.push({ college: tenant.collegeName });
   if (orClauses.length > 0) {
     filter.$and = filter.$and || [];
@@ -96,6 +100,12 @@ function isSameTenant(tenant, target) {
   const targetCid = target.college_id ? String(target.college_id) : null;
   const targetCname = target.college ? String(target.college) : null;
   if (tenant.collegeId && targetCid && targetCid === tenant.collegeId) return true;
+  if (tenant.collegeId && Array.isArray(target.institutions)) {
+    const hasInst = target.institutions.some(
+      (inst) => inst && String(inst.college_id) === tenant.collegeId && inst.status !== 'revoked'
+    );
+    if (hasInst) return true;
+  }
   if (tenant.collegeName && targetCname && targetCname.toLowerCase() === tenant.collegeName.toLowerCase()) return true;
   return false;
 }

@@ -306,8 +306,11 @@ extension UserRoleExt on UserRole {
       case 'admin':
         return UserRole.admin;
       case 'teacher':
+      case 'faculty':
+      case 'lecturer':
         return UserRole.teacher;
       case 'student':
+      case 'staff':
         return UserRole.student;
       case 'parent':
         return UserRole.parent;

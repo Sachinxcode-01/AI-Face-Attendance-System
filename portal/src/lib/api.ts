@@ -1,4 +1,4 @@
-import { getToken, setAuthCookies, getRole, getStoredUser, clearAuth } from './auth';
+import { getToken, setAuthCookies, getRole, getStoredUser, getWorkspaceId, clearAuth } from './auth';
 
 export const BASE_URL =
   (typeof process !== 'undefined' && process.env?.NEXT_PUBLIC_API_URL) ||
@@ -6,9 +6,13 @@ export const BASE_URL =
 
 export class ApiError extends Error {
   status: number;
-  constructor(message: string, status: number) {
+  code?: string;
+  data?: Record<string, unknown>;
+  constructor(message: string, status: number, code?: string, data?: Record<string, unknown>) {
     super(message);
     this.status = status;
+    this.code = code;
+    this.data = data;
   }
 }
 
@@ -34,9 +38,23 @@ async function refreshAccessToken(): Promise<string | null> {
       if (!res.ok) return null;
       const data = await res.json();
       if (data?.access_token) {
-        const role = getRole() || 'student';
-        const user = getStoredUser() || { id: 'me', name: 'User', email: '', role, avatar: '' };
-        setAuthCookies(data.access_token, role, user);
+        const role = data.role || getRole() || null;
+        const storedUser = getStoredUser();
+        const user = storedUser || { id: 'me', name: 'User', email: '', role, avatar: '' };
+        const updatedUser = {
+          ...user,
+          role,
+          college_id: data.college_id ?? storedUser?.college_id,
+          workspace_id: data.workspace_id ?? storedUser?.workspace_id,
+        };
+        const activeWs = Array.isArray(data.workspaces)
+          ? data.workspaces.find((w: any) => w.id === data.workspace_id) || null
+          : null;
+        setAuthCookies(data.access_token, role, updatedUser, false, {
+          workspacePending: Boolean(data.workspace_pending),
+          activeWorkspace: activeWs,
+          workspaces: Array.isArray(data.workspaces) ? data.workspaces : undefined,
+        });
         return data.access_token as string;
       }
       return null;
@@ -52,7 +70,8 @@ async function refreshAccessToken(): Promise<string | null> {
 /**
  * Thin fetch wrapper around the Node/Express gateway API (port 8000).
  * Supports request timeouts, safe retries with backoff for idempotent GETs,
- * Bearer token injection, 401 refresh-token rotation, and clean error reporting.
+ * Bearer token injection, workspace context enforcement, 401 refresh-token rotation,
+ * and clean error reporting.
  */
 export async function apiFetch<T = unknown>(
   path: string,
@@ -63,6 +82,10 @@ export async function apiFetch<T = unknown>(
   const token = getToken();
   const headers = new Headers(options.headers);
   if (token) headers.set('Authorization', `Bearer ${token}`);
+  const activeWsId = getWorkspaceId();
+  if (activeWsId && !path.startsWith('/auth/') && !headers.has('X-Workspace-Id')) {
+    headers.set('X-Workspace-Id', activeWsId);
+  }
   if (!(options.body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
@@ -113,14 +136,20 @@ export async function apiFetch<T = unknown>(
 
   if (!res.ok) {
     let detail = 'Request failed. Please try again.';
+    let code: string | undefined;
+    let bodyObj: Record<string, unknown> | undefined;
     try {
       const body = await res.json();
-      if (body && typeof body.detail === 'string') detail = body.detail;
-      else if (body && typeof body.message === 'string') detail = body.message;
+      if (body && typeof body === 'object') {
+        bodyObj = body as Record<string, unknown>;
+        if (typeof body.code === 'string') code = body.code;
+        if (typeof body.detail === 'string') detail = body.detail;
+        else if (typeof body.message === 'string') detail = body.message;
+      }
     } catch {
       /* keep generic message — never leak raw server errors */
     }
-    throw new ApiError(detail, res.status);
+    throw new ApiError(detail, res.status, code, bodyObj);
   }
 
   if (res.status === 204) return undefined as T;
@@ -157,36 +186,69 @@ export async function apiDownload(path: string, fallbackFilename: string): Promi
 
 export const api = {
   auth: {
-    login: (email: string, password: string, remember_me = false, turnstileToken?: string) =>
-      apiFetch<{
-        access_token?: string;
-        mfa_required?: boolean;
-        mfa_token?: string;
-        role?: string;
-        full_name?: string;
-        user_id?: string;
-        email?: string;
-        profilePhotoUrl?: string;
-      }>('/auth/login-password', {
+    login: (email: string, password: string, remember_me = false, turnstileToken?: string, use_last_workspace = false) =>
+      apiFetch<any>('/auth/login-password', {
         method: 'POST',
         body: JSON.stringify({
           email,
           password,
           remember_me,
+          ...(use_last_workspace ? { use_last_workspace: true } : {}),
           ...(turnstileToken ? { 'cf-turnstile-response': turnstileToken } : {}),
         }),
       }),
     logout: () => apiFetch<{ message: string }>('/auth/logout', { method: 'POST' }),
     logoutAll: () => apiFetch<{ message: string }>('/auth/logout-all', { method: 'POST' }),
-    session: () => apiFetch<{ valid: boolean; user: Record<string, unknown> }>('/auth/session'),
-    mfaChallenge: (mfa_token: string, code: string) =>
+    sessions: () => apiFetch<any[]>('/auth/sessions'),
+    revokeSession: (id: string) => apiFetch<{ message: string }>(`/auth/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+    session: () => apiFetch<{ valid: boolean; workspace_pending?: boolean; requires_workspace_selection?: boolean; account_state?: string; active_workspace?: any; workspaces?: any[]; user: Record<string, unknown> }>('/auth/session'),
+    workspaces: () =>
       apiFetch<{
-        access_token: string;
-        role: string;
-        full_name?: string;
-        email?: string;
-        profilePhotoUrl?: string;
-      }>('/auth/mfa/challenge', {
+        success: boolean;
+        user: { id: string; name: string; email: string; email_verified: boolean; mfa_enabled: boolean };
+        workspaces: any[];
+        ineligible_memberships?: any[];
+        active_workspace: any | null;
+        requires_workspace_selection: boolean;
+        workspace_pending: boolean;
+        account_state: string;
+        last_workspace_id: string | null;
+      }>('/auth/workspaces'),
+    currentWorkspace: () =>
+      apiFetch<{
+        success: boolean;
+        workspace_pending: boolean;
+        account_state: string;
+        workspace: any | null;
+        permissions: string[];
+        auth_assurance: string;
+        mfa_verified: boolean;
+      }>('/auth/workspace/current'),
+    selectWorkspace: (workspace_id: string, remember_workspace?: boolean, mfa_code?: string) =>
+      apiFetch<any>('/auth/workspaces/select', {
+        method: 'POST',
+        body: JSON.stringify({
+          workspace_id,
+          ...(typeof remember_workspace === 'boolean' ? { remember_workspace } : {}),
+          ...(mfa_code ? { mfa_code } : {}),
+        }),
+      }),
+    switchWorkspace: (workspace_id: string, remember_workspace?: boolean, mfa_code?: string) =>
+      apiFetch<any>('/auth/workspaces/switch', {
+        method: 'POST',
+        body: JSON.stringify({
+          workspace_id,
+          ...(typeof remember_workspace === 'boolean' ? { remember_workspace } : {}),
+          ...(mfa_code ? { mfa_code } : {}),
+        }),
+      }),
+    mfaStepUp: (data: { mfa_token?: string; target_workspace_id?: string; code: string; remember_workspace?: boolean }) =>
+      apiFetch<any>('/auth/mfa/step-up', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    mfaChallenge: (mfa_token: string, code: string) =>
+      apiFetch<any>('/auth/mfa/challenge', {
         method: 'POST',
         body: JSON.stringify({ mfa_token, code }),
       }),
@@ -230,26 +292,12 @@ export const api = {
         body: JSON.stringify(data),
       }),
     completeOAuthLink: (data: { link_token: string; current_password?: string; otp_code?: string; mfa_code?: string }) =>
-      apiFetch<{
-        access_token: string;
-        role: string;
-        full_name?: string;
-        email?: string;
-        profilePhotoUrl?: string;
-        avatar_url?: string;
-      }>('/auth/providers/complete-link', {
+      apiFetch<any>('/auth/providers/complete-link', {
         method: 'POST',
         body: JSON.stringify(data),
       }),
     exchangeOAuthHandoff: (handoff_token: string) =>
-      apiFetch<{
-        access_token: string;
-        role?: string;
-        full_name?: string;
-        email?: string;
-        profilePhotoUrl?: string;
-        avatar_url?: string;
-      }>('/auth/oauth/exchange', {
+      apiFetch<any>('/auth/oauth/exchange', {
         method: 'POST',
         body: JSON.stringify({ handoff_token }),
       }),
@@ -258,7 +306,7 @@ export const api = {
         method: 'DELETE',
       }),
     refreshSession: () =>
-      apiFetch<{ access_token: string }>('/auth/token/refresh', {
+      apiFetch<any>('/auth/token/refresh', {
         method: 'POST',
         body: JSON.stringify({}),
       }),
@@ -266,19 +314,14 @@ export const api = {
       email: string;
       password: string;
       full_name: string;
-      role: string;
+      role?: string;
       confirm_password?: string;
+      invitation_code?: string;
       terms_accepted?: boolean;
       privacy_acknowledged?: boolean;
+      'cf-turnstile-response'?: string;
     }) =>
-      apiFetch<{
-        access_token: string;
-        role: string;
-        full_name?: string;
-        user_id?: string;
-        email?: string;
-        profilePhotoUrl?: string;
-      }>('/auth/register', {
+      apiFetch<any>('/auth/register', {
         method: 'POST',
         body: JSON.stringify(data),
       }),
@@ -329,14 +372,7 @@ export const api = {
         body: JSON.stringify({ email }),
       }),
     verifyOtp: (email: string, otp: string) =>
-      apiFetch<{
-        access_token: string;
-        role: string;
-        full_name?: string;
-        user_id?: string;
-        email?: string;
-        profilePhotoUrl?: string;
-      }>('/auth/login-otp/verify', {
+      apiFetch<any>('/auth/login-otp/verify', {
         method: 'POST',
         body: JSON.stringify({ email, otp }),
       }),

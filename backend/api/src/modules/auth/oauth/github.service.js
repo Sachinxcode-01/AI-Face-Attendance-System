@@ -2,11 +2,10 @@
 
 const mongoose = require('mongoose');
 const User = require('../../../models/User');
-const AuthService = require('../../../services/authService');
 const EmailService = require('../../../services/emailService');
 const { trackJob } = require('../../../utils/jobTracker');
 const loginPolicy = require('../policies/login.policy');
-const sessionService = require('../sessions/session.service');
+const { completeAuthenticatedSignIn } = require('../sessions/auth-completion.service');
 
 function maskEmail(email) {
   const s = String(email || '');
@@ -40,7 +39,7 @@ async function authenticateGithubIdentity(gh, req, res, { mode = 'api', logSecur
     'oauth_providers.provider_user_id': providerId,
   });
   let user = typeof byProviderQuery?.select === 'function'
-    ? await byProviderQuery.select('email full_name role account_status college_id institutions avatar_url profilePhotoUrl mfa.enabled biometric_registered setup_completed email_verified').lean()
+    ? await byProviderQuery.select('email full_name role account_status college_id college department campus institutions custom_role permissions_override last_workspace_id remember_workspace_enabled avatar_url profilePhotoUrl mfa.enabled biometric_registered setup_completed email_verified').lean()
     : await byProviderQuery;
 
   if (!user) {
@@ -136,26 +135,29 @@ async function authenticateGithubIdentity(gh, req, res, { mode = 'api', logSecur
   if (!roleResolution.ok) {
     return { ok: false, status: roleResolution.status, errorCode: 'oauth_failed', detail: roleResolution.detail };
   }
-  const authoritativeRole = roleResolution.role;
 
-  if (user.mfa && user.mfa.enabled) {
-    const mfaToken = AuthService.createAccessToken(
-      { sub: user.email, role: authoritativeRole, mfa_pending: true },
-      5
-    );
+  const completion = await completeAuthenticatedSignIn({
+    user,
+    authMethod: 'github',
+    rememberMe: false,
+    mfaVerified: false,
+    message: 'GitHub login successful',
+    req,
+    res,
+    logSecurityEvent,
+  });
+
+  if (completion.mfaRequired) {
     logGithubEvent('github_oauth_mfa_required', req, { email: user.email, mode });
-    return { ok: true, mfaRequired: true, mfaToken };
+    return { ok: true, mfaRequired: true, mfaToken: completion.mfaToken };
   }
-
-  const accessToken = AuthService.createAccessToken({ sub: user.email, role: authoritativeRole });
-  const refreshToken = await sessionService.registerSession(user.email, accessToken, req, false, 'github');
-  if (logSecurityEvent) {
-    await logSecurityEvent(user.email, authoritativeRole, 'LOGIN_EVENT', { method: mode === 'web' ? 'github_web' : 'github' }, req);
+  if (completion.status !== 200) {
+    return { ok: false, status: completion.status, errorCode: 'oauth_failed', detail: completion.body?.detail || 'GitHub sign-in failed.' };
   }
 
   logGithubEvent('github_oauth_success', req, {
     email: user.email,
-    role: authoritativeRole,
+    role: completion.body?.role || null,
     mode,
     latencyMs: Date.now() - startedAt,
   });
@@ -164,9 +166,9 @@ async function authenticateGithubIdentity(gh, req, res, { mode = 'api', logSecur
     ok: true,
     mfaRequired: false,
     userEmail: user.email,
-    accessToken,
-    refreshToken,
-    body: sessionService.formatAuthResponse({ ...user, role: authoritativeRole }, accessToken, refreshToken, 'GitHub login successful', req, res),
+    accessToken: completion.accessToken,
+    refreshToken: completion.refreshToken,
+    body: completion.body,
   };
 }
 

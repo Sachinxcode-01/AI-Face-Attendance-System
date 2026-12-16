@@ -13,6 +13,7 @@
 
 import 'dart:async';
 import 'dart:ui';
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -206,6 +207,7 @@ class _ServerSettingsScreenState extends State<ServerSettingsScreen> {
   }
 
   Future<void> _switchRoleSandbox(UserRole role) async {
+    if (!kDebugMode) return;
     final session = context.read<SessionManager>();
     await session.saveSession(
       token: session.token ?? 'mock_sandbox_jwt_token',
@@ -665,27 +667,29 @@ class _ServerSettingsScreenState extends State<ServerSettingsScreen> {
             ],
           ),
         ),
-        const SizedBox(height: AppSpacing.xl),
-        _buildSectionHeader('DEVELOPER SANDBOX ROLE picker'),
-        const SizedBox(height: AppSpacing.sm),
-        Text(
-          'Hot-swap the active authenticated user role inside the security token environment. Instantly evaluates navigation routing guards.',
-          style: AppText.caption(
-            color: isDark ? Colors.white38 : Colors.black45,
+        if (kDebugMode) ...[
+          const SizedBox(height: AppSpacing.xl),
+          _buildSectionHeader('DEVELOPER SANDBOX ROLE picker'),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            'Debug-only local role preview. Real workspace switching validates memberships with the backend.',
+            style: AppText.caption(
+              color: isDark ? Colors.white38 : Colors.black45,
+            ),
           ),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        GlassContainer(
-          padding: const EdgeInsets.all(AppSpacing.sm),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _buildRoleSandboxButton(UserRole.student, session.userRole),
-              _buildRoleSandboxButton(UserRole.teacher, session.userRole),
-              _buildRoleSandboxButton(UserRole.admin, session.userRole),
-            ],
+          const SizedBox(height: AppSpacing.md),
+          GlassContainer(
+            padding: const EdgeInsets.all(AppSpacing.sm),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _buildRoleSandboxButton(UserRole.student, session.userRole),
+                _buildRoleSandboxButton(UserRole.teacher, session.userRole),
+                _buildRoleSandboxButton(UserRole.admin, session.userRole),
+              ],
+            ),
           ),
-        ),
+        ],
       ],
     );
   }

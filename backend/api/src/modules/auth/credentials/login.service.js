@@ -2,17 +2,22 @@
 
 const mongoose = require('mongoose');
 const User = require('../../../models/User');
-const UserSession = require('../../../models/UserSession');
-const AuthService = require('../../../services/authService');
 const EmailService = require('../../../services/emailService');
 const { trackJob } = require('../../../utils/jobTracker');
 const passwordService = require('./password.service');
 const loginPolicy = require('../policies/login.policy');
-const sessionService = require('../sessions/session.service');
+const { completeAuthenticatedSignIn } = require('../sessions/auth-completion.service');
 
 const GENERIC_AUTH_ERROR = 'Unable to sign in. Check your credentials and try again.';
 
-async function signInWithPassword({ email, password, rememberMe = false, requestedRole = null }, req, res, logSecurityEvent) {
+async function signInWithPassword({
+  email,
+  password,
+  rememberMe = false,
+  requestedRole = null,
+  requestedWorkspaceId = null,
+  useLastWorkspace = false,
+}, req, res, logSecurityEvent) {
   const cleanEmail = String(email || '').trim().toLowerCase();
   const rawPassword = typeof password === 'string' ? password : '';
 
@@ -28,7 +33,8 @@ async function signInWithPassword({ email, password, rememberMe = false, request
   const user = typeof userQuery?.select === 'function'
     ? await userQuery
         .select(
-          'email full_name role account_status college_id college institutions password ' +
+          'email full_name role account_status college_id college department campus institutions ' +
+          'custom_role permissions_override last_workspace_id remember_workspace_enabled password ' +
           'failedLoginAttempts lockoutUntil mfa.enabled biometric_registered setup_completed ' +
           'profilePhotoUrl avatar_url email_verified'
         )
@@ -80,13 +86,25 @@ async function signInWithPassword({ email, password, rememberMe = false, request
   // Account eligibility (suspended / archived / pending)
   const eligibility = await loginPolicy.validateAccountEligibility(user);
   if (!eligibility.ok) {
-    return { status: eligibility.status, body: { detail: eligibility.detail } };
+    return {
+      status: eligibility.status,
+      body: {
+        detail: eligibility.detail,
+        account_state: eligibility.accountState,
+      },
+    };
   }
 
   // Institution membership & college active status
   const membership = await loginPolicy.validateInstitutionMembership(user);
   if (!membership.ok) {
-    return { status: membership.status, body: { detail: membership.detail } };
+    return {
+      status: membership.status,
+      body: {
+        detail: membership.detail,
+        account_state: membership.accountState,
+      },
+    };
   }
 
   // Authoritative role resolution
@@ -94,7 +112,6 @@ async function signInWithPassword({ email, password, rememberMe = false, request
   if (!roleResolution.ok) {
     return { status: roleResolution.status, body: { detail: roleResolution.detail } };
   }
-  const authoritativeRole = roleResolution.role;
 
   // Reset failed attempts and transparently upgrade legacy bcrypt hashes to scrypt
   const successUpdates = {
@@ -106,53 +123,29 @@ async function signInWithPassword({ email, password, rememberMe = false, request
   if (passwordService.needsRehash(user.password)) {
     successUpdates.password = await passwordService.hashPassword(rawPassword);
   }
-  await User.updateOne({ _id: user._id }, { $set: successUpdates }).catch(() => {});
 
-  // Required MFA verification before creating a session
-  if (user.mfa && user.mfa.enabled) {
-    const mfaToken = AuthService.createAccessToken(
-      {
-        sub: cleanEmail,
-        role: authoritativeRole,
-        mfa_pending: true,
-        remember_me: Boolean(rememberMe),
-      },
-      5
-    );
-    return {
-      status: 200,
-      body: {
-        success: true,
-        mfa_required: true,
-        mfa_token: mfaToken,
-        message: 'Additional verification is required.',
-      },
-    };
+  const completion = await completeAuthenticatedSignIn({
+    user,
+    authMethod: 'password',
+    rememberMe: Boolean(rememberMe),
+    mfaVerified: false,
+    requestedRole,
+    requestedWorkspaceId,
+    useLastWorkspace: Boolean(useLastWorkspace),
+    extraUserUpdates: successUpdates,
+    message: 'Login successful',
+    req,
+    res,
+    logSecurityEvent,
+  });
+
+  if (completion.mfaRequired) {
+    await User.updateOne({ _id: user._id }, { $set: successUpdates }).catch(() => {});
   }
 
-  const userAgent = req.headers['user-agent'] || 'Unknown Device';
-  const remember = Boolean(rememberMe);
-  const token = AuthService.createAccessToken({ sub: cleanEmail, role: authoritativeRole });
-
-  const [knownDevice, refreshToken] = await Promise.all([
-    UserSession.exists({ userId: cleanEmail, device: userAgent }).catch(() => true),
-    sessionService.registerSession(cleanEmail, token, req, remember, 'password', user.college_id || null),
-  ]);
-
-  if (!knownDevice) {
-    trackJob(
-      EmailService.sendNewDeviceLoginAlert(cleanEmail, userAgent, req.ip || '127.0.0.1', new Date().toISOString()).catch(console.error)
-    );
-  }
-
-  if (logSecurityEvent) {
-    await logSecurityEvent(cleanEmail, authoritativeRole, 'LOGIN_EVENT', { method: 'password', device: userAgent }, req);
-  }
-
-  const responseUser = { ...user, role: authoritativeRole };
   return {
-    status: 200,
-    body: sessionService.formatAuthResponse(responseUser, token, refreshToken, 'Login successful', req, res, remember),
+    status: completion.status,
+    body: completion.body,
   };
 }
 

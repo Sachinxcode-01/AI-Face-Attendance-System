@@ -8,11 +8,14 @@ class SecureTokenStorage {
 
   static const String _keyToken = 'sf_auth_token';
   static const String _keyRefreshToken = 'sf_refresh_token';
+  static const String _keyWorkspaceId = 'sf_workspace_id';
 
   static Future<String?> getAccessToken() async =>
       await _storage.read(key: _keyToken);
   static Future<String?> getRefreshToken() async =>
       await _storage.read(key: _keyRefreshToken);
+  static Future<String?> getWorkspaceId() async =>
+      await _storage.read(key: _keyWorkspaceId);
 
   static Future<void> saveTokens({
     required String accessToken,
@@ -26,8 +29,17 @@ class SecureTokenStorage {
     await _storage.write(key: _keyToken, value: accessToken);
   }
 
+  static Future<void> saveWorkspaceId(String? workspaceId) async {
+    if (workspaceId == null || workspaceId.isEmpty) {
+      await _storage.delete(key: _keyWorkspaceId);
+    } else {
+      await _storage.write(key: _keyWorkspaceId, value: workspaceId);
+    }
+  }
+
   static Future<void> clearTokens() async {
     await _storage.delete(key: _keyToken);
     await _storage.delete(key: _keyRefreshToken);
+    await _storage.delete(key: _keyWorkspaceId);
   }
 }

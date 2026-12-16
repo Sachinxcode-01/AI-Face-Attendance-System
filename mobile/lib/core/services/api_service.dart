@@ -16,6 +16,7 @@
 |--------------------------------------------------------------------------
 */
 
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -38,7 +39,7 @@ class ApiService {
   final http.Client _client;
   static VoidCallback? onSessionExpired;
   static ValueChanged<String>? onTokenRefreshed;
-  bool _isRefreshing = false;
+  Completer<bool>? _refreshCompleter;
   final Map<String, Future<http.Response>> _inFlightRequests = {};
 
   ApiService({http.Client? client}) : _client = client ?? http.Client();
@@ -62,6 +63,12 @@ class ApiService {
         !headers.containsKey('Authorization')) {
       headers['Authorization'] = 'Bearer $token';
     }
+    final workspaceId = await SecureTokenStorage.getWorkspaceId();
+    if (workspaceId != null &&
+        workspaceId.isNotEmpty &&
+        !headers.containsKey('X-Workspace-Id')) {
+      headers['X-Workspace-Id'] = workspaceId;
+    }
     return headers;
   }
 
@@ -69,14 +76,16 @@ class ApiService {
     http.Response originalResponse,
     Future<http.Response> Function() retryCallback,
   ) async {
-    if (_isRefreshing) {
-      return originalResponse;
+    if (_refreshCompleter != null) {
+      final refreshed = await _refreshCompleter!.future;
+      return refreshed ? await retryCallback() : originalResponse;
     }
-    _isRefreshing = true;
+    _refreshCompleter = Completer<bool>();
     try {
       final refreshToken = await SecureTokenStorage.getRefreshToken();
       if (refreshToken == null || refreshToken.isEmpty) {
-        _isRefreshing = false;
+        _refreshCompleter!.complete(false);
+        _refreshCompleter = null;
         await SecureTokenStorage.clearTokens();
         onSessionExpired?.call();
         return originalResponse;
@@ -92,25 +101,36 @@ class ApiService {
           .timeout(const Duration(seconds: 15));
 
       if (refreshRes.statusCode == 200) {
-        final data = jsonDecode(refreshRes.body);
-        final newAccessToken = data['access_token'] as String;
-        final newRefreshToken = data['refresh_token'] as String;
+        final raw = jsonDecode(refreshRes.body) as Map<String, dynamic>;
+        final data = raw['data'] is Map ? raw['data'] as Map<String, dynamic> : raw;
+        final newAccessToken = (data['access_token'] ?? data['accessToken'] ?? raw['access_token'])?.toString();
+        final newRefreshToken = (data['refresh_token'] ?? data['refreshToken'] ?? raw['refresh_token'] ?? refreshToken).toString();
+        if (newAccessToken == null || newAccessToken.isEmpty) {
+          _refreshCompleter!.complete(false);
+          _refreshCompleter = null;
+          return originalResponse;
+        }
 
         await SecureTokenStorage.saveTokens(
           accessToken: newAccessToken,
           refreshToken: newRefreshToken,
         );
         onTokenRefreshed?.call(newAccessToken);
-        _isRefreshing = false;
+        _refreshCompleter!.complete(true);
+        _refreshCompleter = null;
         return await retryCallback();
       } else {
-        _isRefreshing = false;
+        _refreshCompleter!.complete(false);
+        _refreshCompleter = null;
         await SecureTokenStorage.clearTokens();
         onSessionExpired?.call();
         return originalResponse;
       }
     } catch (e) {
-      _isRefreshing = false;
+      if (_refreshCompleter != null && !_refreshCompleter!.isCompleted) {
+        _refreshCompleter!.complete(false);
+      }
+      _refreshCompleter = null;
       debugPrint('[ApiService] Token refresh exception (credentials hidden)');
       return originalResponse;
     }
@@ -333,6 +353,32 @@ Map<String, dynamic> normalizeAuthResponse(dynamic rawJson) {
   if (json.containsKey('full_name') || json.containsKey('name')) {
     normalized['full_name'] = json['full_name'] ?? json['name'];
     normalized['name'] = json['full_name'] ?? json['name'];
+  }
+
+  for (final key in const [
+    'workspaces',
+    'active_workspace',
+    'workspace_id',
+    'active_role',
+    'college_id',
+    'workspace_pending',
+    'requires_workspace_selection',
+    'account_state',
+    'last_workspace_id',
+    'mfa_required',
+    'mfa_token',
+    'mfa_enabled',
+    'mfa_enrollment_required',
+    'step_up_required',
+    'target_workspace_id',
+    'error_code',
+  ]) {
+    if (json.containsKey(key)) {
+      normalized[key] = json[key];
+    } else if (json['data'] is Map &&
+        (json['data'] as Map).containsKey(key)) {
+      normalized[key] = (json['data'] as Map)[key];
+    }
   }
 
   return normalized;

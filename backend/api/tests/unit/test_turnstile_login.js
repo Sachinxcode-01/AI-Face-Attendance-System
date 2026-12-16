@@ -30,11 +30,17 @@ async function run() {
   app.post('/auth/login-password', verifyTurnstile('login'), (_req, res) => {
     res.status(200).json({ success: true, surface: 'web-login' });
   });
+  app.post('/auth/register', verifyTurnstile('signup'), (_req, res) => {
+    res.status(201).json({ success: true, surface: 'web-register' });
+  });
   app.post('/demo-env/launch-session', verifyTurnstile('login'), (_req, res) => {
     res.status(200).json({ success: true, surface: 'demo-login' });
   });
   app.post('/auth/mobile/login-password', (_req, res) => {
     res.status(200).json({ success: true, surface: 'mobile-login' });
+  });
+  app.post('/auth/mobile/register', (_req, res) => {
+    res.status(201).json({ success: true, surface: 'mobile-register' });
   });
 
   const server = http.createServer(app);
@@ -93,13 +99,16 @@ async function run() {
       assert.strictEqual(r.status, 403, 'Network error during siteverify must fail closed with 403');
     }
 
-    // 5. Valid siteverify response -> 200 on both login-password and demo-env/launch-session
+    // 5. Valid siteverify response -> 200 on login-password/demo-env (action=login) and 201 on register (action=signup),
+    //    and reject cross-action replay ('login' token on /auth/register or 'signup' token on /auth/login-password)
     global.fetch = async (url, opts) => {
       if (String(url).startsWith('https://challenges.cloudflare.com/')) {
+        const body = opts?.body instanceof URLSearchParams ? opts.body.get('response') : '';
+        const action = body === 'valid-signup-token' ? 'signup' : 'login';
         return new Response(
           JSON.stringify({
             success: true,
-            action: 'login',
+            action,
             hostname: 'ai-face-attendance-system.kalinganavarsachin.workers.dev',
           }),
           { status: 200 }
@@ -120,16 +129,39 @@ async function run() {
       });
       assert.strictEqual(r2.status, 200);
       assert.strictEqual(r2.data?.surface, 'demo-login');
+
+      const r3 = await postJson(baseUrl, '/auth/register', {
+        'cf-turnstile-response': 'valid-signup-token',
+      });
+      assert.strictEqual(r3.status, 201);
+      assert.strictEqual(r3.data?.surface, 'web-register');
+
+      const cross1 = await postJson(baseUrl, '/auth/register', {
+        'cf-turnstile-response': 'valid-token-1',
+      });
+      assert.strictEqual(cross1.status, 403, 'Login token must be rejected on /auth/register');
+
+      const cross2 = await postJson(baseUrl, '/auth/login-password', {
+        'cf-turnstile-response': 'valid-signup-token',
+      });
+      assert.strictEqual(cross2.status, 403, 'Signup token must be rejected on /auth/login-password');
     }
 
-    // 6. Mobile dedicated endpoint works without browser Turnstile token
+    // 6. Mobile dedicated endpoints work without browser Turnstile token
     {
-      const r = await postJson(baseUrl, '/auth/mobile/login-password', {
+      const rLogin = await postJson(baseUrl, '/auth/mobile/login-password', {
         email: 'a@b.com',
         password: 'pw',
       });
-      assert.strictEqual(r.status, 200);
-      assert.strictEqual(r.data?.surface, 'mobile-login');
+      assert.strictEqual(rLogin.status, 200);
+      assert.strictEqual(rLogin.data?.surface, 'mobile-login');
+
+      const rReg = await postJson(baseUrl, '/auth/mobile/register', {
+        email: 'a@b.com',
+        password: 'pw',
+      });
+      assert.strictEqual(rReg.status, 201);
+      assert.strictEqual(rReg.data?.surface, 'mobile-register');
     }
 
     console.log('  ✅ All Turnstile middleware & route gate checks passed');
