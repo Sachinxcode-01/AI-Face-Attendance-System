@@ -860,7 +860,7 @@ class _StudentBunkCalculatorScreenState
         ),
         boxShadow: [
           BoxShadow(
-            color: AppColors.primary.withValues(alpha: isDark ? 0.2 : 0.04),
+            color: AppColors.primary.withValues(alpha: isDark ? 0.2 : 0.12),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),

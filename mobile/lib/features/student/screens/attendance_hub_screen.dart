@@ -643,7 +643,7 @@ class _AttendanceHubScreenState extends State<AttendanceHubScreen> {
           BoxShadow(
             color: isDark ? Colors.black38 : AppColors.orbLight.withValues(alpha: 0.15),
             blurRadius: 30,
-            offset: const Offset(0, -5),
+            offset: const Offset(0, 8),
           ),
         ],
       ),

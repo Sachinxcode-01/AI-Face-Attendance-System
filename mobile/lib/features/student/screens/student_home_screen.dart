@@ -1254,7 +1254,8 @@ class _StudentDashboardState extends State<StudentDashboard> {
               color: isDark
                   ? Colors.black38
                   : const Color(0xFF8B98CE).withValues(alpha: 0.15),
-              blurRadius: 30,
+              blurRadius: 20,
+              spreadRadius: 1,
               offset: const Offset(0, 8),
             ),
           ],
@@ -1363,7 +1364,8 @@ class _StudentDashboardState extends State<StudentDashboard> {
               color: isDark
                   ? Colors.black38
                   : const Color(0xFF8B98CE).withValues(alpha: 0.15),
-              blurRadius: 30,
+              blurRadius: 20,
+              spreadRadius: 1,
               offset: const Offset(0, 8),
             ),
           ],
