@@ -43,6 +43,8 @@ dependencies:
   flutter_displaymode: ^0.7.0
   lucide_icons_flutter: ^4.0.5
   provider: ^6.1.6
+  http: ^1.7.0
+  flutter_secure_storage: ^11.2.0
 
 dev_dependencies:
   flutter_test:

@@ -113,14 +113,16 @@ class ModernTopNavBarDelegate extends SliverPersistentHeaderDelegate {
                                         size: 7,
                                       ),
                                       const SizedBox(width: 4),
-                                      Text(
-                                        'LIVE · ${workspace.shortTag}',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: AppTypography.mono(
-                                          color: p.success,
-                                          size: 9.5,
-                                          weight: FontWeight.w700,
+                                      Flexible(
+                                        child: Text(
+                                          'LIVE · ${workspace.shortTag}',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: AppTypography.mono(
+                                            color: p.success,
+                                            size: 9.5,
+                                            weight: FontWeight.w700,
+                                          ),
                                         ),
                                       ),
                                     ],

@@ -3,79 +3,98 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:smartface_attendance/app/router/app_routes.dart';
 import 'package:smartface_attendance/design_system/design_system.dart';
-import 'package:smartface_attendance/shared/widgets/feature_placeholder_screen.dart';
-import 'package:smartface_attendance/shared/widgets/phase_home_shell.dart';
+import 'package:smartface_attendance/features/analytics/ui/insights_nexa_screen.dart';
+import 'package:smartface_attendance/features/attendance/ui/attendance_scan_screen.dart';
+import 'package:smartface_attendance/features/auth/controllers/session_controller.dart';
+import 'package:smartface_attendance/features/auth/ui/login_screen.dart';
+import 'package:smartface_attendance/features/auth/ui/register_screen.dart';
+import 'package:smartface_attendance/features/auth/ui/workspace_select_screen.dart';
+import 'package:smartface_attendance/features/profile/ui/profile_screen.dart';
+import 'package:smartface_attendance/shared/widgets/role_home_router.dart';
 
 final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>(
   debugLabel: 'root',
 );
 
-/// Declarative GoRouter with StatefulShellRoute preserving tab state at 120 FPS.
-final GoRouter appRouter = GoRouter(
-  navigatorKey: rootNavigatorKey,
-  initialLocation: AppRoutes.home,
-  routes: [
-    StatefulShellRoute.indexedStack(
-      builder: (context, state, navigationShell) =>
-          _AppShellScaffold(navigationShell: navigationShell),
-      branches: [
-        StatefulShellBranch(
-          routes: [
-            GoRoute(
-              path: AppRoutes.home,
-              builder: (context, state) => const PhaseHomeScreen(),
-            ),
-          ],
-        ),
-        StatefulShellBranch(
-          routes: [
-            GoRoute(
-              path: AppRoutes.attendance,
-              builder: (context, state) => const FeaturePlaceholderScreen(
-                icon: LucideIcons.scanFace,
-                title: 'Face & QR Check-In',
-                subtitle:
-                    'Live liveness camera check-in and rotating anti-proxy QR scanner.',
-                folderPath: 'lib/features/attendance/',
-                phaseLabel: 'PHASE 2',
+/// Builds the auth-guarded declarative GoRouter bound to [SessionController].
+GoRouter createAppRouter(SessionController session) {
+  return GoRouter(
+    navigatorKey: rootNavigatorKey,
+    initialLocation: AppRoutes.login,
+    refreshListenable: session,
+    redirect: (context, state) {
+      final loc = state.matchedLocation;
+      final isAuthRoute =
+          loc == AppRoutes.login || loc == AppRoutes.register;
+      final isWorkspaceRoute = loc == AppRoutes.selectWorkspace;
+
+      if (session.status == SessionStatus.initializing) return null;
+
+      if (session.status == SessionStatus.unauthenticated) {
+        return isAuthRoute ? null : AppRoutes.login;
+      }
+
+      if (session.status == SessionStatus.workspaceSelection) {
+        return isWorkspaceRoute ? null : AppRoutes.selectWorkspace;
+      }
+
+      if (isAuthRoute) return AppRoutes.home;
+      return null;
+    },
+    routes: [
+      GoRoute(
+        path: AppRoutes.login,
+        builder: (context, state) => const LoginScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.register,
+        builder: (context, state) => const RegisterScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.selectWorkspace,
+        builder: (context, state) => const WorkspaceSelectScreen(),
+      ),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) =>
+            _AppShellScaffold(navigationShell: navigationShell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.home,
+                builder: (context, state) => const RoleHomeScreen(),
               ),
-            ),
-          ],
-        ),
-        StatefulShellBranch(
-          routes: [
-            GoRoute(
-              path: AppRoutes.insights,
-              builder: (context, state) => const FeaturePlaceholderScreen(
-                icon: LucideIcons.barChart3,
-                title: 'Analytics & Nexa AI',
-                subtitle:
-                    'Attendance trends, bunk calculator, and streaming AI insights.',
-                folderPath: 'lib/features/analytics/',
-                phaseLabel: 'PHASE 3',
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.attendance,
+                builder: (context, state) => const AttendanceScanScreen(),
               ),
-            ),
-          ],
-        ),
-        StatefulShellBranch(
-          routes: [
-            GoRoute(
-              path: AppRoutes.profile,
-              builder: (context, state) => const FeaturePlaceholderScreen(
-                icon: LucideIcons.userRound,
-                title: 'Profile & Settings',
-                subtitle:
-                    'Digital student/faculty ID, biometric setup, MFA, and workspace preferences.',
-                folderPath: 'lib/features/profile/',
-                phaseLabel: 'PHASE 2',
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.insights,
+                builder: (context, state) => const InsightsNexaScreen(),
               ),
-            ),
-          ],
-        ),
-      ],
-    ),
-  ],
-);
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.profile,
+                builder: (context, state) => const ProfileScreen(),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ],
+  );
+}
 
 class _AppShellScaffold extends StatelessWidget {
   const _AppShellScaffold({required this.navigationShell});

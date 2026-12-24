@@ -6,11 +6,15 @@ import 'package:flutter_displaymode/flutter_displaymode.dart';
 import 'package:provider/provider.dart';
 import 'package:smartface_attendance/app/app.dart';
 import 'package:smartface_attendance/app/theme/theme_controller.dart';
+import 'package:smartface_attendance/core/network/api_client.dart';
+import 'package:smartface_attendance/core/security/token_storage.dart';
+import 'package:smartface_attendance/features/auth/controllers/session_controller.dart';
+import 'package:smartface_attendance/features/auth/repositories/auth_repository.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Edge-to-edge transparent system chrome for modern 2027 full-bleed layout.
+  // Edge-to-edge transparent system chrome for modern full-bleed layout.
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
@@ -28,9 +32,28 @@ Future<void> main() async {
     }
   }
 
+  final tokenStorage = TokenStorage();
+  final apiClient = ApiClient(tokenStorage: tokenStorage);
+  final authRepo = AuthRepository(
+    apiClient: apiClient,
+    tokenStorage: tokenStorage,
+  );
+  final sessionController = SessionController(authRepository: authRepo);
+  await sessionController.restoreSession();
+
   runApp(
-    ChangeNotifierProvider(
-      create: (_) => ThemeController(),
+    MultiProvider(
+      providers: [
+        Provider<TokenStorage>.value(value: tokenStorage),
+        Provider<ApiClient>.value(value: apiClient),
+        Provider<AuthRepository>.value(value: authRepo),
+        ChangeNotifierProvider<ThemeController>(
+          create: (_) => ThemeController(),
+        ),
+        ChangeNotifierProvider<SessionController>.value(
+          value: sessionController,
+        ),
+      ],
       child: const SmartFaceApp(),
     ),
   );

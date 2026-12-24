@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:forui/forui.dart';
 import 'package:provider/provider.dart';
-import 'package:smartface_attendance/app/app.dart';
 import 'package:smartface_attendance/app/theme/theme_controller.dart';
 import 'package:smartface_attendance/core/constants/user_role.dart';
 import 'package:smartface_attendance/design_system/design_system.dart';
+import 'package:smartface_attendance/shared/widgets/phase_home_shell.dart';
 
 void main() {
   test('UserRole maps backend rbac values and workspaces accurately', () {
@@ -29,21 +30,23 @@ void main() {
     await tester.pumpWidget(
       ChangeNotifierProvider(
         create: (_) => ThemeController(),
-        child: const SmartFaceApp(),
+        child: MaterialApp(
+          theme: AppTheme.dark,
+          builder: (context, child) =>
+              FTheme(data: AppTheme.foruiDark, child: child!),
+          home: const PhaseHomeScreen(),
+        ),
       ),
     );
     await tester.pump(const Duration(milliseconds: 400));
 
-    // Navbar & default Student workspace visible
     expect(find.text('Main Campus · Block A'), findsOneWidget);
     expect(find.text('Student Workspace'), findsOneWidget);
 
-    // Switch role to Teacher
     await tester.tap(find.text('Teacher'));
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Faculty Console'), findsOneWidget);
 
-    // Toggle skeleton loader
     await tester.tap(find.text('Skeleton'));
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(DashboardSkeletonView), findsOneWidget);
