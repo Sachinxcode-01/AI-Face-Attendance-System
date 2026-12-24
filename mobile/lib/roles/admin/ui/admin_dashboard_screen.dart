@@ -3,11 +3,13 @@ import 'package:forui/forui.dart';
 import 'package:getwidget/getwidget.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
+import 'package:smartface_attendance/core/constants/user_role.dart';
 import 'package:smartface_attendance/core/network/api_client.dart';
 import 'package:smartface_attendance/core/network/api_endpoints.dart';
 import 'package:smartface_attendance/core/state/result.dart';
 import 'package:smartface_attendance/design_system/design_system.dart';
 import 'package:smartface_attendance/features/auth/controllers/session_controller.dart';
+import 'package:smartface_attendance/features/onboarding/controllers/onboarding_controller.dart';
 
 /// Admin Command dashboard wired to `GET /api/v1/ai/admin/stats`.
 class AdminDashboardView extends StatefulWidget {
@@ -79,6 +81,12 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
   Widget build(BuildContext context) {
     if (_loading) return const DashboardSkeletonView();
     final p = AppPalette.of(context);
+    final adminPrefs = context.watch<OnboardingController>().preferencesFor(
+      RoleWorkspace.admin,
+    );
+    final antiSpoof = (adminPrefs['antispoof_level'] ?? 'Strict').toString();
+    final geofenceOn = adminPrefs['geofence_enabled'] != false;
+    final deviceBindOn = adminPrefs['device_binding'] != false;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -184,25 +192,89 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
           ],
         ),
         const SizedBox(height: AppSpacing.md),
+        GlassSurface(
+          radius: AppRadius.md,
+          padding: const EdgeInsets.all(AppSpacing.sm),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              FBadge(child: Text('SPOOF: ${antiSpoof.toUpperCase()}')),
+              FBadge(
+                variant: FBadgeVariant.secondary,
+                child: Text(geofenceOn ? 'GEOFENCE ON' : 'GEOFENCE OFF'),
+              ),
+              FBadge(
+                variant: FBadgeVariant.secondary,
+                child: Text(deviceBindOn ? 'DEVICE BIND ON' : 'DEVICE BIND OFF'),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
         for (final item in [
           (
             LucideIcons.users,
             'Users & RBAC',
             '$_totalUsers provisioned accounts',
+            'Super Admin, Admin, Principal, HOD, Teacher, Parent & Student roles are enforced server-side with tenant isolation.',
           ),
           (
             LucideIcons.camera,
             'Active Sessions',
             '$_activeSessions live recognition streams',
+            'Monitor rotating QR windows and anti-spoofing liveness streams across campus blocks in real time.',
           ),
           (
             LucideIcons.shieldCheck,
             'Security & Audit Log',
             'Tenant-scoped immutable events',
+            'All RBAC updates, attendance overrides, and failed spoof alerts are recorded to immutable audit logs.',
           ),
         ]) ...[
           GlassSurface(
             radius: AppRadius.md,
+            onTap: () => showModalBottomSheet<void>(
+              context: context,
+              builder: (ctx) => SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(item.$1, color: p.warning, size: 20),
+                          const SizedBox(width: 8),
+                          Text(
+                            item.$2,
+                            style: Theme.of(ctx).textTheme.titleLarge,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        item.$3,
+                        style: Theme.of(ctx).textTheme.labelMedium?.copyWith(
+                          color: p.accent2,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      Text(
+                        item.$4,
+                        style: Theme.of(ctx).textTheme.bodyMedium,
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      FButton(
+                        onPress: () => Navigator.pop(ctx),
+                        child: const Text('Close'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
             child: Row(
               children: [
                 Container(

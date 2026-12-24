@@ -6,7 +6,9 @@ import 'package:smartface_attendance/app/theme/theme_controller.dart';
 import 'package:smartface_attendance/core/network/api_client.dart';
 import 'package:smartface_attendance/core/security/token_storage.dart';
 import 'package:smartface_attendance/features/auth/controllers/session_controller.dart';
+import 'package:smartface_attendance/core/constants/user_role.dart';
 import 'package:smartface_attendance/features/auth/repositories/auth_repository.dart';
+import 'package:smartface_attendance/features/onboarding/controllers/onboarding_controller.dart';
 
 void main() {
   testWidgets('SmartFaceApp renders login screen', (WidgetTester tester) async {
@@ -29,6 +31,12 @@ void main() {
             create: (_) => ThemeController(),
           ),
           ChangeNotifierProvider<SessionController>.value(value: session),
+          ChangeNotifierProvider<OnboardingController>(
+            create: (_) => OnboardingController(
+              initialOnboardingComplete: true,
+              initialCompletedSetups: RoleWorkspace.values.toSet(),
+            ),
+          ),
         ],
         child: const SmartFaceApp(),
       ),
@@ -38,6 +46,6 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.byType(SmartFaceApp), findsOneWidget);
-    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('Welcome back to SmartFace'), findsOneWidget);
   });
 }

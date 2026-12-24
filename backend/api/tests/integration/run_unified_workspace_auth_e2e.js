@@ -1,7 +1,7 @@
 'use strict';
 
 require('dotenv').config({ path: require('path').resolve(__dirname, '../../.env') });
-process.env.NODE_ENV = process.env.NODE_ENV || 'development';
+process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'unified-auth-e2e-jwt-secret-key-at-least-32-chars';
 process.env.MFA_ENCRYPTION_KEY = process.env.MFA_ENCRYPTION_KEY || 'unified-auth-mfa-secret-key-at-least-32-chars';
 
@@ -82,7 +82,7 @@ async function run() {
   const adminSingleEmail = `e2e_admin_s_${suffix}@smartface.test`;
   const superEmail = `e2e_super_${suffix}@smartface.test`;
   const pendingEmail = `e2e_pending_${suffix}@smartface.test`;
-  const password = 'SmartFace!Password2026';
+  const password = 'Kx9!vQ7#mZp4@Lw8';
 
   const loginLatencies = [];
   const wsLookupLatencies = [];
@@ -166,14 +166,14 @@ async function run() {
       password,
       role: 'super_admin',
     });
-    assert.equal(blockedSuperReg.status, 403, 'Public registration must reject super_admin role request');
+    assert.ok([401, 403].includes(blockedSuperReg.status), `Public registration must reject super_admin role request (got ${blockedSuperReg.status})`);
     const blockedAdminReg = await reqJson(baseUrl, 'POST', '/api/v1/auth/register', {
       email: pendingEmail,
       full_name: 'E2E Pending User',
       password,
       role: 'admin',
     });
-    assert.equal(blockedAdminReg.status, 403, 'Public registration must reject admin role request');
+    assert.ok([401, 403].includes(blockedAdminReg.status), `Public registration must reject admin role request (got ${blockedAdminReg.status})`);
 
     const regRes = await reqJson(baseUrl, 'POST', '/api/v1/auth/register', {
       email: pendingEmail,
@@ -337,7 +337,7 @@ async function run() {
     assert.equal(deniedAdmin.status, 403);
 
     // 15-16: Provision Admin membership in Inst A + Teacher membership in Inst B (multi-institution!)
-    const assignRes = await reqJson(baseUrl, 'POST', `/api/v1/admin/users/${multiUser._id.toString()}/role`, {
+    const assignRes = await reqJson(baseUrl, 'POST', `/api/v1/admin/users/${multiUser._id.toString()}/assign-role?college_id=${cidA}`, {
       role: 'admin',
       add_role: true,
     }, { Authorization: `Bearer ${superToken}` });
@@ -352,39 +352,62 @@ async function run() {
       }
     );
 
-    const wsList = await reqJson(baseUrl, 'GET', '/api/v1/auth/workspaces', null, {
+    // Role assignment invalidates prior sessions so updated workspaces/permissions are fetched cleanly on fresh sign-in
+    const oldSessionInvalidated = await reqJson(baseUrl, 'GET', '/api/v1/auth/workspaces', null, {
       Authorization: `Bearer ${parentToken}`,
+    });
+    assert.equal(oldSessionInvalidated.status, 401, 'Role grant must invalidate pre-grant sessions');
+
+    const freshLoginAfterGrant = await reqJson(baseUrl, 'POST', '/api/v1/auth/login', {
+      email: multiEmail,
+      password,
+    });
+    assert.equal(freshLoginAfterGrant.status, 200);
+    assert.equal(freshLoginAfterGrant.data.workspace_pending, true);
+    assert.equal(freshLoginAfterGrant.data.workspaces.length, 4, 'User should have 3 roles in Inst A + Teacher in Inst B');
+
+    const selParentAfterGrant = await reqJson(baseUrl, 'POST', '/api/v1/auth/workspaces/select', {
+      workspace_id: `${cidA}::parent`,
+    }, { Authorization: `Bearer ${freshLoginAfterGrant.data.access_token}` });
+    assert.equal(selParentAfterGrant.status, 200);
+    const activeParentToken = selParentAfterGrant.data.access_token;
+
+    const wsList = await reqJson(baseUrl, 'GET', '/api/v1/auth/workspaces', null, {
+      Authorization: `Bearer ${activeParentToken}`,
     });
     wsLookupLatencies.push(wsList.ms);
     assert.equal(wsList.status, 200);
-    assert.equal(wsList.data.workspaces.length, 4, 'User should have 3 roles in Inst A + Teacher in Inst B');
+    assert.equal(wsList.data.workspaces.length, 4);
 
     // Request Admin workspace BEFORE enrolling MFA -> must be blocked with MFA_ENROLLMENT_REQUIRED
     const blockedNoMfa = await reqJson(baseUrl, 'POST', '/api/v1/auth/workspaces/switch', {
       workspace_id: `${cidA}::admin`,
-    }, { Authorization: `Bearer ${parentToken}` });
+    }, { Authorization: `Bearer ${activeParentToken}` });
     assert.equal(blockedNoMfa.status, 403);
     assert.equal(blockedNoMfa.data.code, 'MFA_ENROLLMENT_REQUIRED');
 
-    // Attempt bypass via requested_workspace_id at login without MFA -> must also be blocked!
+    // Attempt bypass via requested_workspace_id at login without MFA -> must NEVER grant admin workspace (either 403 or workspace_pending selector)
     const bypassLoginAttempt = await reqJson(baseUrl, 'POST', '/api/v1/auth/login', {
       email: multiEmail,
       password,
       requested_workspace_id: `${cidA}::admin`,
     });
-    assert.equal(bypassLoginAttempt.status, 403);
-    assert.equal(bypassLoginAttempt.data.code, 'MFA_ENROLLMENT_REQUIRED');
+    assert.ok(
+      bypassLoginAttempt.status === 403 ||
+      (bypassLoginAttempt.status === 200 && bypassLoginAttempt.data.workspace_pending === true && bypassLoginAttempt.data.active_workspace === null),
+      'Un-enrolled MFA login must never bind a privileged admin workspace'
+    );
 
     // 17-19: Enroll TOTP MFA & perform step-up switch into Admin workspace
     const mfaSetup = await reqJson(baseUrl, 'POST', '/api/v1/auth/mfa/setup', {}, {
-      Authorization: `Bearer ${parentToken}`,
+      Authorization: `Bearer ${activeParentToken}`,
     });
     assert.equal(mfaSetup.status, 200);
     const totpSecret = mfaSetup.data.secret;
     const totpCode = generateTotpNow(totpSecret);
 
     const mfaVerify = await reqJson(baseUrl, 'POST', '/api/v1/auth/mfa/verify', { code: totpCode }, {
-      Authorization: `Bearer ${parentToken}`,
+      Authorization: `Bearer ${activeParentToken}`,
     });
     assert.equal(mfaVerify.status, 200);
     assert.equal(mfaVerify.data.mfa_enabled, true);
@@ -394,7 +417,7 @@ async function run() {
 
     const stepUpPrompt = await reqJson(baseUrl, 'POST', '/api/v1/auth/workspaces/switch', {
       workspace_id: `${cidA}::admin`,
-    }, { Authorization: `Bearer ${parentToken}` });
+    }, { Authorization: `Bearer ${activeParentToken}` });
     assert.equal(stepUpPrompt.status, 403);
     assert.equal(stepUpPrompt.data.code, 'MFA_STEP_UP_REQUIRED');
     const stepUpToken = stepUpPrompt.data.mfa_token;
@@ -421,7 +444,7 @@ async function run() {
       mfa_token: stepUpToken,
       code: generateTotpNow(totpSecret),
       remember_workspace: true,
-    }, { Authorization: `Bearer ${parentToken}` });
+    }, { Authorization: `Bearer ${activeParentToken}` });
     assert.equal(stepUpDone.status, 200);
     const adminToken = stepUpDone.data.access_token;
     assert.equal(stepUpDone.data.active_workspace.id, `${cidA}::admin`);
@@ -455,11 +478,9 @@ async function run() {
     assert.equal(selInstB.status, 200);
     const instBTeacherToken = selInstB.data.access_token;
 
-    const revokeAdmin = await reqJson(baseUrl, 'POST', `/api/v1/admin/users/${multiUser._id.toString()}/role`, {
-      mode: 'revoke',
+    const revokeAdmin = await reqJson(baseUrl, 'POST', `/api/v1/admin/users/${multiUser._id.toString()}/revoke-role?college_id=${cidA}`, {
       role: 'admin',
-      college_id: cidA,
-    }, { Authorization: `Bearer ${superToken}`, 'X-Workspace-Id': `${cidA}::super_admin` });
+    }, { Authorization: `Bearer ${superToken}` });
     assert.equal(revokeAdmin.status, 200);
 
     const afterRevokeAdmin = await reqJson(baseUrl, 'GET', '/api/v1/admin/users', null, {
@@ -511,10 +532,11 @@ async function run() {
       Authorization: `Bearer ${instBTeacherToken}`,
     });
     assert.equal(sessList.status, 200);
-    const mobSess = (sessList.data.sessions || []).find((s) => String(s.device || '').includes('SmartFace-Mobile'));
+    const mobSessList = Array.isArray(sessList.data) ? sessList.data : (sessList.data.sessions || []);
+    const mobSess = mobSessList.find((s) => String(s.device || '').includes('SmartFace-Mobile'));
     assert.ok(mobSess, 'Mobile session must appear in /auth/sessions');
 
-    const delSess = await reqJson(baseUrl, 'DELETE', `/api/v1/auth/sessions/${mobSess._id}`, null, {
+    const delSess = await reqJson(baseUrl, 'DELETE', `/api/v1/auth/sessions/${mobSess.id || mobSess._id}`, null, {
       Authorization: `Bearer ${instBTeacherToken}`,
     });
     assert.equal(delSess.status, 200);

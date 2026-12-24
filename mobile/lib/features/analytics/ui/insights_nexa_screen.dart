@@ -9,10 +9,13 @@ import 'package:smartface_attendance/core/network/api_endpoints.dart';
 import 'package:smartface_attendance/core/state/result.dart';
 import 'package:smartface_attendance/design_system/design_system.dart';
 import 'package:smartface_attendance/features/auth/controllers/session_controller.dart';
+import 'package:smartface_attendance/roles/student/data/student_models.dart';
+import 'package:smartface_attendance/roles/student/ui/student_analytics_widgets.dart';
 
-/// Phase 3 Insights & Nexa AI screen featuring:
-/// - 120 FPS RepaintBoundary-isolated attendance trend bars (`GET /api/v1/analytics/trends`)
-/// - OpenUI-inspired structured generative AI cards (`POST /api/v1/ai/ask`)
+/// Insights & Nexa AI screen featuring:
+/// - Open UI adapted timeframe switcher (`7 Days` | `4 Weeks` | `Term`)
+/// - Coordinated 120 FPS spline & bar attendance trend + donut breakdown
+/// - OpenUI-inspired structured generative AI cards wired to `POST /api/v1/ai/ask`
 class InsightsNexaScreen extends StatefulWidget {
   const InsightsNexaScreen({super.key});
 
@@ -24,8 +27,18 @@ class _InsightsNexaScreenState extends State<InsightsNexaScreen> {
   final _promptCtrl = TextEditingController();
   bool _loadingTrends = true;
   bool _asking = false;
+  bool _showSpline = true;
+  AnalyticsWindow _window = AnalyticsWindow.term;
   List<({String label, double value})> _trends = const [];
+  List<StudentHistoryLog> _history = const [];
   final List<_NexaCardMessage> _messages = [];
+
+  static const List<String> _quickPrompts = [
+    'Can I skip tomorrow?',
+    'Subjects at risk',
+    '6-month summary',
+    'Streak tip',
+  ];
 
   @override
   void initState() {
@@ -55,10 +68,26 @@ class _InsightsNexaScreenState extends State<InsightsNexaScreen> {
       return;
     }
 
-    final res = await context.read<ApiClient>().get(
-      '${ApiEndpoints.analytics}/trends',
-    );
+    final api = context.read<ApiClient>();
+    final trendsFuture = api.get('${ApiEndpoints.analytics}/trends');
+    final histFuture = api.get('${ApiEndpoints.student}/attendance/history?limit=200');
+    final res = await trendsFuture;
+    final histRes = await histFuture;
     if (!mounted) return;
+
+    List<StudentHistoryLog> parsedHistory = _history;
+    if (histRes case Ok(:final value)) {
+      final data = value['data'] is Map<String, dynamic>
+          ? value['data'] as Map<String, dynamic>
+          : value;
+      final raw =
+          (data['records'] ?? data['logs'] ?? const []) as List<dynamic>;
+      parsedHistory = raw
+          .whereType<Map<String, dynamic>>()
+          .map(StudentHistoryLog.fromJson)
+          .toList(growable: false);
+    }
+
     switch (res) {
       case Ok(:final value):
         final list =
@@ -73,15 +102,19 @@ class _InsightsNexaScreenState extends State<InsightsNexaScreen> {
         }).toList();
         setState(() {
           _trends = parsed;
+          _history = parsedHistory;
           _loadingTrends = false;
         });
       case Err():
-        setState(() => _loadingTrends = false);
+        setState(() {
+          _history = parsedHistory;
+          _loadingTrends = false;
+        });
     }
   }
 
-  Future<void> _askNexa() async {
-    final prompt = _promptCtrl.text.trim();
+  Future<void> _askNexa([String? overridePrompt]) async {
+    final prompt = (overridePrompt ?? _promptCtrl.text).trim();
     if (prompt.isEmpty || _asking) return;
     HapticFeedback.lightImpact();
     _promptCtrl.clear();
@@ -94,29 +127,26 @@ class _InsightsNexaScreenState extends State<InsightsNexaScreen> {
       );
     });
 
-    if (context.read<SessionController>().isDemoMode) {
-      await Future<void>.delayed(const Duration(milliseconds: 220));
+    final session = context.read<SessionController>();
+    if (session.isDemoMode) {
+      await Future<void>.delayed(const Duration(milliseconds: 180));
       if (!mounted) return;
+      final demoReply = _buildDemoCard(prompt);
       setState(() {
         _asking = false;
-        _messages.insert(
-          0,
-          _NexaCardMessage(
-            isUser: false,
-            title: 'Nexa AI · Preview',
-            body:
-                'Attendance averaged 89.0% over the last 6 months. Peak month was November at 93.0%.',
-            metricLabel: '6-MO AVG',
-            metricValue: '89.0%',
-          ),
-        );
+        _messages.insert(0, demoReply);
       });
       return;
     }
 
+    // Matches backend/api/src/routes/ai.js POST /ai/ask contract (requires student email).
     final res = await context.read<ApiClient>().post(
       '${ApiEndpoints.v1}/ai/ask',
-      body: {'question': prompt, 'prompt': prompt},
+      body: {
+        'email': session.user?.email ?? '',
+        'question': prompt,
+        'prompt': prompt,
+      },
     );
     if (!mounted) return;
     setState(() {
@@ -152,10 +182,62 @@ class _InsightsNexaScreenState extends State<InsightsNexaScreen> {
     });
   }
 
+  _NexaCardMessage _buildDemoCard(String prompt) {
+    final lower = prompt.toLowerCase();
+    if (lower.contains('skip') || lower.contains('bunk')) {
+      return const _NexaCardMessage(
+        isUser: false,
+        title: 'Nexa AI · Safe Bunk Check',
+        body:
+            'At 92.4% (61/66 classes), you can safely skip up to 15 overall classes and stay at 75%. Watch CS302 (73.3%), which needs 1 more attended class.',
+        metricLabel: 'BUFFER',
+        metricValue: '+15 SAFE',
+      );
+    }
+    if (lower.contains('risk') || lower.contains('subject')) {
+      return const _NexaCardMessage(
+        isUser: false,
+        title: 'Nexa AI · Subject Risk Alert',
+        body:
+            'Database Systems (CS302) is currently at 73.3% (11/15). Attend the next lecture to regain 75% eligibility.',
+        metricLabel: 'AT RISK',
+        metricValue: '1 COURSE',
+      );
+    }
+    if (lower.contains('streak')) {
+      return const _NexaCardMessage(
+        isUser: false,
+        title: 'Nexa AI · Streak Insight',
+        body:
+            'You are on a 14-day consecutive attendance streak. Weekends and holidays are excluded automatically.',
+        metricLabel: 'STREAK',
+        metricValue: '14 DAYS',
+      );
+    }
+    return const _NexaCardMessage(
+      isUser: false,
+      title: 'Nexa AI · Preview',
+      body:
+          'Attendance averaged 89.0% over the last 6 months. Peak month was November at 93.0%.',
+      metricLabel: '6-MO AVG',
+      metricValue: '89.0%',
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
     final reduced = AppMotion.isReducedMotion(context);
+    final isDemo = context.watch<SessionController>().isDemoMode;
+    final snapshot = isDemo
+        ? StudentPreviewData.snapshotFor(_window)
+        : StudentWindowSnapshot.fromHistory(_window, _history);
+    final chartPoints = _window == AnalyticsWindow.term && _trends.isNotEmpty
+        ? _trends.map((e) => e.value).toList(growable: false)
+        : snapshot.trendPoints;
+    final chartLabels = _window == AnalyticsWindow.term && _trends.isNotEmpty
+        ? _trends.map((e) => e.label).toList(growable: false)
+        : snapshot.trendLabels;
 
     return Scaffold(
       backgroundColor: p.bg0,
@@ -169,6 +251,12 @@ class _InsightsNexaScreenState extends State<InsightsNexaScreen> {
             112,
           ),
           children: [
+            StudentTimeframeControl(
+              selected: _window,
+              onChanged: (next) => setState(() => _window = next),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+
             // ── Attendance Trend Chart Card ─────────────────────────────
             GlassSurface(
               elevated: true,
@@ -187,15 +275,28 @@ class _InsightsNexaScreenState extends State<InsightsNexaScreen> {
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                       ),
+                      TextButton(
+                        onPressed: () {
+                          HapticFeedback.selectionClick();
+                          setState(() => _showSpline = !_showSpline);
+                        },
+                        child: Text(_showSpline ? 'Bars' : 'Spline'),
+                      ),
                     ],
                   ),
-                  const SizedBox(height: AppSpacing.md),
+                  const SizedBox(height: AppSpacing.sm),
                   if (_loadingTrends)
                     const AppSkeletonBox(height: 112, radius: AppRadius.sm)
-                  else if (_trends.isEmpty)
+                  else if (chartPoints.isEmpty)
                     Text(
                       'No trend data available yet.',
                       style: Theme.of(context).textTheme.bodySmall,
+                    )
+                  else if (_showSpline)
+                    StudentTrendSplineChart(
+                      points: chartPoints,
+                      labels: chartLabels,
+                      height: 132,
                     )
                   else
                     RepaintBoundary(
@@ -204,7 +305,7 @@ class _InsightsNexaScreenState extends State<InsightsNexaScreen> {
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            for (final point in _trends)
+                            for (var i = 0; i < chartPoints.length; i++)
                               Expanded(
                                 child: Padding(
                                   padding: const EdgeInsets.symmetric(
@@ -214,7 +315,7 @@ class _InsightsNexaScreenState extends State<InsightsNexaScreen> {
                                     mainAxisAlignment: MainAxisAlignment.end,
                                     children: [
                                       Text(
-                                        '${(point.value * 100).round()}%',
+                                        '${(chartPoints[i] * 100).round()}%',
                                         style: AppTypography.mono(
                                           color: p.textMid,
                                           size: 9.5,
@@ -227,7 +328,7 @@ class _InsightsNexaScreenState extends State<InsightsNexaScreen> {
                                               ? Duration.zero
                                               : AppMotion.medium,
                                           curve: AppMotion.easeOutExpo,
-                                          height: 82 * point.value,
+                                          height: 82 * chartPoints[i],
                                           decoration: BoxDecoration(
                                             gradient: LinearGradient(
                                               begin: Alignment.topCenter,
@@ -243,7 +344,7 @@ class _InsightsNexaScreenState extends State<InsightsNexaScreen> {
                                       ),
                                       const SizedBox(height: 6),
                                       Text(
-                                        point.label,
+                                        chartLabels[i],
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: Theme.of(
@@ -259,6 +360,17 @@ class _InsightsNexaScreenState extends State<InsightsNexaScreen> {
                       ),
                     ),
                 ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+
+            // ── Coordinated Status Donut Card (Harvee 1410946995) ──────
+            GlassSurface(
+              radius: AppRadius.md,
+              child: AttendanceDonutBreakdown(
+                present: snapshot.presentCount,
+                late: snapshot.lateCount,
+                absent: snapshot.absentCount,
               ),
             ),
             const SizedBox(height: AppSpacing.md),
@@ -280,6 +392,18 @@ class _InsightsNexaScreenState extends State<InsightsNexaScreen> {
                         ),
                       ),
                       FBadge(child: const Text('OPENUI CARDS')),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final q in _quickPrompts)
+                        ActionChip(
+                          label: Text(q, style: const TextStyle(fontSize: 11.5)),
+                          onPressed: _asking ? null : () => _askNexa(q),
+                        ),
                     ],
                   ),
                   const SizedBox(height: AppSpacing.sm),

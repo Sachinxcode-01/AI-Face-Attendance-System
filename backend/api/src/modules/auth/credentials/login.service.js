@@ -34,7 +34,7 @@ async function signInWithPassword({
     ? await userQuery
         .select(
           'email full_name role account_status college_id college department campus institutions ' +
-          'custom_role permissions_override last_workspace_id remember_workspace_enabled password ' +
+          'custom_role permissions_override last_workspace_id remember_workspace_enabled role_provisioned password ' +
           'failedLoginAttempts lockoutUntil mfa.enabled biometric_registered setup_completed ' +
           'profilePhotoUrl avatar_url email_verified'
         )

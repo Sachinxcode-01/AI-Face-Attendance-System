@@ -8,22 +8,24 @@ const linkedinProvider = require('./linkedin.provider');
 const linkedinService = require('./linkedin.service');
 
 function initiateLinkedinAuth(req, res) {
+  const client = String(req.query.client || '').toLowerCase() === 'mobile' ? 'mobile' : 'web';
   const basePortalOrigin = resolveSafePortalRedirect(req.query.redirect_origin || req.headers.referer);
   const intentMeta = oauthLinkService.resolveLinkIntentCookieMeta(req, 'linkedin', basePortalOrigin);
   const portalOrigin = intentMeta.portalOrigin;
   if (!intentMeta.ok) {
-    return res.redirect(`${portalOrigin}/auth/auth-error?error=invalid_oauth_state&provider=linkedin`);
+    return res.redirect(oauthLinkService.buildClientErrorRedirect({ client, portalOrigin, errorCode: 'invalid_oauth_state', provider: 'linkedin' }));
   }
   if (!linkedinProvider.isLinkedinConfigured()) {
     linkedinService.logLinkedinEvent('linkedin_oauth_unconfigured', req);
     return res.redirect(
       intentMeta.linkIntent
         ? oauthLinkService.buildLinkIntentErrorRedirect(portalOrigin, intentMeta.linkIntent, 'oauth_unconfigured', 'linkedin')
-        : `${portalOrigin}/auth/auth-error?error=oauth_unconfigured&provider=linkedin`
+        : oauthLinkService.buildClientErrorRedirect({ client, portalOrigin, errorCode: 'oauth_unconfigured', provider: 'linkedin' })
     );
   }
 
   const { authUrl, cookiePayload } = linkedinProvider.buildLinkedinAuthSession(req, portalOrigin);
+  cookiePayload.client = client;
   if (intentMeta.linkIntent) {
     cookiePayload.linkIntent = intentMeta.linkIntent;
   }
@@ -38,13 +40,14 @@ function createLinkedinCallbackHandler(logSecurityEvent) {
       sessionService.readCookie(req, oauthState.OAUTH_STATE_COOKIE)
     );
     const portalOrigin = stateCookie?.portalOrigin || resolveSafePortalRedirect(null);
+    const client = stateCookie?.client || 'web';
     const linkIntent = stateCookie?.linkIntent || null;
     oauthState.clearOAuthStateCookie(res);
 
     const failRedirect = (errCode) => res.redirect(
       linkIntent
         ? oauthLinkService.buildLinkIntentErrorRedirect(portalOrigin, linkIntent, errCode, 'linkedin')
-        : `${portalOrigin}/auth/auth-error?error=${errCode}&provider=linkedin`
+        : oauthLinkService.buildClientErrorRedirect({ client, portalOrigin, errorCode: errCode, provider: 'linkedin' })
     );
 
     try {
@@ -97,7 +100,8 @@ function createLinkedinCallbackHandler(logSecurityEvent) {
 
       if (!authResult.ok) {
         if (authResult.errorCode === 'account_link_required' && authResult.linkPending) {
-          return res.redirect(oauthLinkService.buildWebLinkRequiredRedirect({
+          return res.redirect(oauthLinkService.buildClientLinkRequiredRedirect({
+            client,
             portalOrigin,
             provider: 'linkedin',
             linkPending: authResult.linkPending,
@@ -107,11 +111,18 @@ function createLinkedinCallbackHandler(logSecurityEvent) {
       }
 
       if (authResult.mfaRequired) {
-        return res.redirect(`${portalOrigin}/auth/mfa?token=${encodeURIComponent(authResult.mfaToken)}`);
+        return res.redirect(oauthLinkService.buildClientMfaRedirect({
+          client,
+          portalOrigin,
+          mfaToken: authResult.mfaToken,
+        }));
       }
 
-      res.cookie(sessionService.REFRESH_COOKIE_NAME, authResult.refreshToken, sessionService.refreshCookieOptions(false));
-      return res.redirect(oauthLinkService.buildWebSuccessRedirect({
+      if (client !== 'mobile') {
+        res.cookie(sessionService.REFRESH_COOKIE_NAME, authResult.refreshToken, sessionService.refreshCookieOptions(false));
+      }
+      return res.redirect(oauthLinkService.buildClientSuccessRedirect({
+        client,
         portalOrigin,
         accessToken: authResult.accessToken,
         email: authResult.userEmail,

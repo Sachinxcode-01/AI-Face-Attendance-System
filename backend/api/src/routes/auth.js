@@ -219,9 +219,33 @@ const memoryUpload = multer({
   limits: { fileSize: 5 * 1024 * 1024 }
 });
 
+// ─── GET /auth/config (public capability flags, zero secrets) ─────
+router.get('/config', (_req, res) => {
+  const turnstileSecret = String(process.env.TURNSTILE_SECRET || '').trim();
+  const turnstileHostnames = String(process.env.TURNSTILE_HOSTNAMES || '').trim();
+  const turnstileSitekey = String(
+    process.env.TURNSTILE_SITEKEY || process.env.NEXT_PUBLIC_TURNSTILE_SITEKEY || ''
+  ).trim();
+  const turnstileEnabled = Boolean(turnstileSecret && turnstileHostnames);
+  return res.json({
+    turnstile: {
+      enabled: turnstileEnabled,
+      sitekey: turnstileEnabled ? turnstileSitekey : '',
+    },
+    providers: {
+      password: true,
+      email_otp: true,
+      google: googleProvider.isGoogleWebConfigured(),
+      github: githubProvider.isGithubWebConfigured(),
+      linkedin: linkedinProvider.isLinkedinWebConfigured(),
+      google_token: googleProvider.isGoogleConfigured(),
+    },
+  });
+});
+
 // ─── POST /auth/register (and /auth/mobile/register) ───────────────
 router.post('/register', limitRegister, verifyTurnstile('signup'), validate(registerSchema), registrationPolicy.authorizeRegistrationRequest, registrationController.register);
-router.post('/mobile/register', limitRegister, validate(registerSchema), registrationPolicy.authorizeRegistrationRequest, registrationController.register);
+router.post('/mobile/register', limitRegister, verifyTurnstile('signup'), validate(registerSchema), registrationPolicy.authorizeRegistrationRequest, registrationController.register);
 
 // ─── POST /auth/login-otp/send ─────────────────────────────────────
     router.post('/login-otp/send', limitOtpSend, validate(verificationSendSchema), verificationController.sendLoginOtp);
@@ -253,7 +277,7 @@ async function handlePasswordLogin(req, res) {
 }
 
 router.post(['/login-password', '/login'], limitLoginPassword, verifyTurnstile('login'), validate(loginPasswordSchema), handlePasswordLogin);
-router.post('/mobile/login-password', limitLoginPassword, validate(loginPasswordSchema), handlePasswordLogin);
+router.post('/mobile/login-password', limitLoginPassword, verifyTurnstile('login'), validate(loginPasswordSchema), handlePasswordLogin);
 
 // ─── Google OAuth / OIDC ─────────────────────────────────────────
 router.get('/google', googleController.initiateGoogleAuth);
@@ -1701,6 +1725,7 @@ router.post('/invitations/accept', limitRegister, validate(invitationAcceptSchem
               password: user.password || hashedPassword,
               email_verified: true,
               account_status: 'active',
+              role_provisioned: true,
               ...(targetCid ? { institutions: existingInsts } : {}),
               ...(!user.college_id && targetCid ? { college_id: targetCid, college: invite.college_name || user.college } : {}),
             }

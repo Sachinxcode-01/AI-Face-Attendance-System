@@ -7,6 +7,7 @@ import 'package:smartface_attendance/core/network/api_endpoints.dart';
 import 'package:smartface_attendance/core/state/result.dart';
 import 'package:smartface_attendance/design_system/design_system.dart';
 import 'package:smartface_attendance/features/auth/controllers/session_controller.dart';
+import 'package:smartface_attendance/roles/teacher/ui/teacher_action_sheets.dart';
 
 /// Live Teacher Console wired to `GET /api/v1/teacher/dashboard`.
 class TeacherDashboardView extends StatefulWidget {
@@ -142,13 +143,29 @@ class _TeacherDashboardViewState extends State<TeacherDashboardView> {
           ),
         ),
         const SizedBox(height: AppSpacing.md),
-        for (final item in const [
-          (LucideIcons.qrCode, 'Dynamic QR Projector', 'Live WebSocket in Phase 3'),
-          (LucideIcons.clipboardCheck, 'Roster Override', 'Teacher session control'),
-          (LucideIcons.inbox, 'Leave Approvals', 'Review pending requests'),
+        for (final item in [
+          (
+            LucideIcons.qrCode,
+            'Dynamic QR Projector',
+            'Start live rotating token session',
+            () => showQrProjectorSheet(context),
+          ),
+          (
+            LucideIcons.clipboardCheck,
+            'Roster Override',
+            'Mark Present / Late / Absent quickly',
+            () => showRosterOverrideSheet(context),
+          ),
+          (
+            LucideIcons.inbox,
+            'Leave Approvals',
+            'Review $_pendingLeaves pending requests',
+            () => showTeacherLeaveQueueSheet(context),
+          ),
         ]) ...[
           GlassSurface(
             radius: AppRadius.md,
+            onTap: item.$4,
             child: Row(
               children: [
                 Container(

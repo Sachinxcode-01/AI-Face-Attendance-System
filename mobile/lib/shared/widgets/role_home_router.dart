@@ -68,7 +68,7 @@ class RoleHomeScreen extends StatelessWidget {
             padding: EdgeInsets.fromLTRB(gutter, AppSpacing.sm, gutter, 112),
             sliver: SliverList.list(
               children: [
-                if (session.isDemoMode) ...[
+                if (session.isDemoMode && ws != RoleWorkspace.student) ...[
                   SizedBox(
                     height: 40,
                     child: ListView.separated(

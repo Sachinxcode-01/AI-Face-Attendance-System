@@ -84,12 +84,37 @@ function verifyLinkIntentToken(rawToken, expectedProvider) {
   return payload;
 }
 
-function buildWebSuccessRedirect({ portalOrigin, accessToken, email, provider }) {
+const MOBILE_OAUTH_BASE = 'smartface://auth';
+
+function isMobileClient(client) {
+  return String(client || '').toLowerCase() === 'mobile';
+}
+
+function buildClientSuccessRedirect({ client, portalOrigin, accessToken, email, provider }) {
   const handoff = createOAuthHandoffToken({ email, accessToken });
+  if (isMobileClient(client)) {
+    return `${MOBILE_OAUTH_BASE}/oauth/callback?provider=${encodeURIComponent(provider)}#handoff=${encodeURIComponent(handoff)}`;
+  }
   return `${portalOrigin}/auth/oauth/callback?provider=${encodeURIComponent(provider)}#handoff=${encodeURIComponent(handoff)}`;
 }
 
-function buildWebLinkRequiredRedirect({ portalOrigin, provider, linkPending }) {
+function buildClientErrorRedirect({ client, portalOrigin, errorCode, provider }) {
+  const safeErr = encodeURIComponent(errorCode || 'oauth_failed');
+  const safeProvider = encodeURIComponent(provider || '');
+  if (isMobileClient(client)) {
+    return `${MOBILE_OAUTH_BASE}/oauth/callback?error=${safeErr}&provider=${safeProvider}`;
+  }
+  return `${portalOrigin}/auth/auth-error?error=${safeErr}&provider=${safeProvider}`;
+}
+
+function buildClientMfaRedirect({ client, portalOrigin, mfaToken }) {
+  if (isMobileClient(client)) {
+    return `${MOBILE_OAUTH_BASE}/mfa#token=${encodeURIComponent(mfaToken)}`;
+  }
+  return `${portalOrigin}/auth/mfa?token=${encodeURIComponent(mfaToken)}`;
+}
+
+function buildClientLinkRequiredRedirect({ client, portalOrigin, provider, linkPending }) {
   const token = createPendingLinkToken({
     provider,
     providerId: linkPending.providerId,
@@ -100,7 +125,18 @@ function buildWebLinkRequiredRedirect({ portalOrigin, provider, linkPending }) {
       mfa: { enabled: Boolean(linkPending.mfaEnabled) },
     },
   });
+  if (isMobileClient(client)) {
+    return `${MOBILE_OAUTH_BASE}/link-account?provider=${encodeURIComponent(provider)}#token=${encodeURIComponent(token)}`;
+  }
   return `${portalOrigin}/auth/link-account#token=${encodeURIComponent(token)}`;
+}
+
+function buildWebSuccessRedirect({ portalOrigin, accessToken, email, provider }) {
+  return buildClientSuccessRedirect({ client: 'web', portalOrigin, accessToken, email, provider });
+}
+
+function buildWebLinkRequiredRedirect({ portalOrigin, provider, linkPending }) {
+  return buildClientLinkRequiredRedirect({ client: 'web', portalOrigin, provider, linkPending });
 }
 
 async function verifyMfaFactor(user, mfaCode, { allowRecovery = false } = {}) {
@@ -472,6 +508,12 @@ module.exports = {
   verifyLinkIntentToken,
   buildWebSuccessRedirect,
   buildWebLinkRequiredRedirect,
+  MOBILE_OAUTH_BASE,
+  isMobileClient,
+  buildClientSuccessRedirect,
+  buildClientErrorRedirect,
+  buildClientMfaRedirect,
+  buildClientLinkRequiredRedirect,
   resolveLinkIntentCookieMeta,
   buildLinkIntentErrorRedirect,
   buildLinkIntentSuccessRedirect,

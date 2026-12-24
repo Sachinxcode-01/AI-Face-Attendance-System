@@ -28,15 +28,25 @@ class _LivePulseDotState extends State<LivePulseDot>
   void initState() {
     super.initState();
     _controller = AnimationController(vsync: this, duration: AppMotion.pulse);
-    if (widget.active) _controller.repeat();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncAnimation();
   }
 
   @override
   void didUpdateWidget(covariant LivePulseDot oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.active && !_controller.isAnimating) {
+    _syncAnimation();
+  }
+
+  void _syncAnimation() {
+    final shouldRun = widget.active && !AppMotion.isReducedMotion(context);
+    if (shouldRun && !_controller.isAnimating) {
       _controller.repeat();
-    } else if (!widget.active && _controller.isAnimating) {
+    } else if (!shouldRun && _controller.isAnimating) {
       _controller.stop();
     }
   }

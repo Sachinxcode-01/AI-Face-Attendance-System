@@ -1,16 +1,15 @@
 'use client';
 
-import React, { Suspense, useRef, useState } from 'react';
+import React, { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { LifeBuoy, Ticket, UserRound } from 'lucide-react';
 import { AuthAlert, AuthFormSkeleton, AuthInput, AuthScreenLayout } from '@/components/auth/AuthScreenLayout';
 import { GitHubBrandIcon, GoogleBrandIcon } from '@/components/auth/OAuthProviderIcons';
 import { PasswordStrength } from '@/components/auth/PasswordStrength';
-import { TurnstileWidget, type TurnstileWidgetHandle } from '@/components/auth/TurnstileWidget';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/Button';
-import { API_BASE_URL, COMPANY_CONTACT, TURNSTILE_SITEKEY } from '@/lib/constants';
+import { API_BASE_URL, COMPANY_CONTACT } from '@/lib/constants';
 import { getRoleRedirectPath } from '@/lib/auth';
 
 function RegisterForm() {
@@ -26,8 +25,6 @@ function RegisterForm() {
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [turnstileToken, setTurnstileToken] = useState('');
-  const turnstileRef = useRef<TurnstileWidgetHandle | null>(null);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -68,13 +65,8 @@ function RegisterForm() {
       setError('Please acknowledge the Terms of Service and Privacy Policy.');
       return;
     }
-    if (TURNSTILE_SITEKEY && !turnstileToken) {
-      setError('Please complete the security verification check.');
-      return;
-    }
 
     setBusy(true);
-    let regSucceeded = false;
     try {
       const res = await register({
         full_name: trimmedName,
@@ -84,10 +76,8 @@ function RegisterForm() {
         ...(trimmedInvite ? { invitation_code: trimmedInvite } : {}),
         terms_accepted: acceptedTerms,
         privacy_acknowledged: acceptedTerms,
-        turnstileToken,
       });
       if (res.success) {
-        regSucceeded = true;
         if ((res as { hasToken?: boolean }).hasToken) {
           router.push(getRoleRedirectPath('student'));
         } else if (trimmedInvite) {
@@ -102,10 +92,6 @@ function RegisterForm() {
     } catch {
       setBusy(false);
       setError('An unexpected error occurred. Please try again.');
-    } finally {
-      if (!regSucceeded) {
-        turnstileRef.current?.reset();
-      }
     }
   };
 
@@ -196,16 +182,9 @@ function RegisterForm() {
           </span>
         </label>
 
-        <TurnstileWidget ref={turnstileRef} action="signup" onTokenChange={setTurnstileToken} className="py-0.5" />
-
         <AuthAlert variant="error" message={error} />
 
-        <Button
-          type="submit"
-          loading={busy}
-          disabled={busy || (Boolean(TURNSTILE_SITEKEY) && !turnstileToken)}
-          className="w-full min-h-[44px] py-3"
-        >
+        <Button type="submit" loading={busy} className="w-full min-h-[44px] py-3">
           <UserRound className="h-4 w-4" /> Create Account
         </Button>
 

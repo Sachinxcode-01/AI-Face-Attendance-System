@@ -9,6 +9,7 @@ import 'package:smartface_attendance/core/security/token_storage.dart';
 import 'package:smartface_attendance/features/auth/controllers/session_controller.dart';
 import 'package:smartface_attendance/features/auth/models/auth_models.dart';
 import 'package:smartface_attendance/features/auth/repositories/auth_repository.dart';
+import 'package:smartface_attendance/features/onboarding/controllers/onboarding_controller.dart';
 
 Widget _buildTestApp(SessionController session) {
   final tokens = TokenStorage();
@@ -19,6 +20,12 @@ Widget _buildTestApp(SessionController session) {
       Provider<ApiClient>.value(value: api),
       ChangeNotifierProvider<ThemeController>(create: (_) => ThemeController()),
       ChangeNotifierProvider<SessionController>.value(value: session),
+      ChangeNotifierProvider<OnboardingController>(
+        create: (_) => OnboardingController(
+          initialOnboardingComplete: true,
+          initialCompletedSetups: RoleWorkspace.values.toSet(),
+        ),
+      ),
     ],
     child: const SmartFaceApp(),
   );
@@ -79,7 +86,14 @@ void main() {
     await tester.pumpWidget(_buildTestApp(session));
     await _pumpFrames(tester);
 
-    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('Welcome back to SmartFace'), findsOneWidget);
+
+    // Expand collapsible offline preview mode drawer
+    final demoToggle = find.text('OFFLINE PREVIEW MODE');
+    await tester.ensureVisible(demoToggle);
+    await tester.pump();
+    await tester.tap(demoToggle);
+    await _pumpFrames(tester);
 
     // Enter Student demo mode
     final studentChip = find.text('Student');
@@ -89,20 +103,19 @@ void main() {
     await _pumpFrames(tester);
     expect(find.text('Overall Attendance'), findsOneWidget);
     expect(find.text('Safe Bunks (75% min)'), findsOneWidget);
+    // Role switcher chips must not appear on the Student Dashboard
+    expect(find.text('Teacher'), findsNothing);
+    expect(find.text('Admin'), findsNothing);
+    expect(find.text('Parent'), findsNothing);
+    expect(find.text('Management'), findsNothing);
 
-    // Switch to Teacher
-    final teacherChip = find.text('Teacher');
-    await tester.ensureVisible(teacherChip);
-    await tester.pump();
-    await tester.tap(teacherChip);
+    // Switch to Teacher via session controller
+    session.switchDemoWorkspace(RoleWorkspace.teacher);
     await _pumpFrames(tester);
     expect(find.text('Faculty Console'), findsOneWidget);
 
     // Switch to Parent
-    final parentChip = find.text('Parent');
-    await tester.ensureVisible(parentChip);
-    await tester.pump();
-    await tester.tap(parentChip);
+    session.switchDemoWorkspace(RoleWorkspace.parent);
     await _pumpFrames(tester);
     expect(find.text('Aarav Sharma'), findsOneWidget);
     expect(find.text('LINKED'), findsOneWidget);

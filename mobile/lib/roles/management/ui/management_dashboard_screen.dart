@@ -165,6 +165,47 @@ class _ManagementDashboardViewState extends State<ManagementDashboardView> {
             ),
           ],
         ),
+        const SizedBox(height: AppSpacing.md),
+        Text(
+          'Department Snapshot',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        for (final dept in const [
+          ('Computer Science', 92.4, true),
+          ('Electronics & Comm.', 87.8, true),
+          ('Mechanical Eng.', 74.2, false),
+        ]) ...[
+          GlassSurface(
+            radius: AppRadius.md,
+            padding: const EdgeInsets.all(AppSpacing.sm),
+            child: Row(
+              children: [
+                Icon(
+                  LucideIcons.building2,
+                  size: 18,
+                  color: dept.$3 ? p.accent : p.danger,
+                ),
+                const SizedBox(width: AppSpacing.xs),
+                Expanded(
+                  child: Text(
+                    dept.$1,
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
+                ),
+                Text(
+                  '${dept.$2.toStringAsFixed(1)}%',
+                  style: AppTypography.mono(
+                    color: dept.$3 ? p.success : p.danger,
+                    size: 13,
+                    weight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+        ],
       ],
     );
   }

@@ -8,7 +8,6 @@ import { AuthFormSkeleton, AuthScreenLayout } from '@/components/auth/AuthScreen
 import { Button } from '@/components/ui/Button';
 import { api } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
-import type { WorkspaceSummary } from '@/lib/types';
 
 function OAuthCallbackContent() {
   const searchParams = useSearchParams();
@@ -26,17 +25,11 @@ function OAuthCallbackContent() {
       try {
         let accessToken = '';
         let exchangeData: {
-          role?: string | null;
+          role?: string;
           full_name?: string;
           email?: string;
-          user_id?: string;
           profilePhotoUrl?: string;
           avatar_url?: string;
-          workspace_pending?: boolean;
-          requires_workspace_selection?: boolean;
-          workspaces?: WorkspaceSummary[];
-          active_workspace?: WorkspaceSummary | null;
-          account_state?: string | null;
         } | null = null;
 
         const rawHash = typeof window !== 'undefined' ? window.location.hash : '';

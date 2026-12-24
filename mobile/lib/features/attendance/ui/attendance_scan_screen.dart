@@ -10,8 +10,10 @@ import 'package:smartface_attendance/core/sync/offline_checkin_queue.dart';
 import 'package:smartface_attendance/design_system/design_system.dart';
 import 'package:smartface_attendance/features/auth/controllers/session_controller.dart';
 
-/// Phase 2 Check-In Hub supporting QR token entry & Face Check-In preview.
-/// Live camera stream (`camera`/`mobile_scanner`) lands in Phase 3.
+/// Check-In Hub supporting:
+/// - Guided Biometric Face Scan preview + Demo verification
+/// - Rotating QR token entry wired to `POST /api/v1/attendance/mark-qr`
+/// - Offline queue sync + recent check-in activity list
 class AttendanceScanScreen extends StatefulWidget {
   const AttendanceScanScreen({super.key});
 
@@ -22,13 +24,48 @@ class AttendanceScanScreen extends StatefulWidget {
 class _AttendanceScanScreenState extends State<AttendanceScanScreen> {
   final _codeCtrl = TextEditingController();
   bool _submitting = false;
+  bool _scanningFace = false;
   String? _statusMessage;
   bool _isError = false;
+  final List<({String label, String time, String method})> _recentLogs = [
+    (label: 'Operating Systems · CS301', time: '09:02 AM', method: 'FACE'),
+    (label: 'Computer Networks · CS304', time: 'Yesterday', method: 'QR'),
+  ];
 
   @override
   void dispose() {
     _codeCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _simulateFaceCheckIn() async {
+    HapticFeedback.lightImpact();
+    final session = context.read<SessionController>();
+    if (!session.isDemoMode) {
+      setState(() {
+        _statusMessage =
+            'Live camera plugin is not bundled in this build yet. Use the rotating QR code below.';
+        _isError = false;
+      });
+      return;
+    }
+
+    setState(() {
+      _scanningFace = true;
+      _statusMessage = 'Checking liveness…';
+      _isError = false;
+    });
+    await Future<void>.delayed(const Duration(milliseconds: 550));
+    if (!mounted) return;
+    setState(() {
+      _scanningFace = false;
+      _statusMessage = 'Face verified (liveness passed). Attendance marked.';
+      _isError = false;
+      _recentLogs.insert(
+        0,
+        (label: 'Demo Live Class', time: 'Just now', method: 'FACE'),
+      );
+    });
   }
 
   Future<void> _submitQrCode() async {
@@ -46,6 +83,10 @@ class _AttendanceScanScreenState extends State<AttendanceScanScreen> {
       setState(() {
         _statusMessage = 'Demo check-in recorded for token "$code".';
         _isError = false;
+        _recentLogs.insert(
+          0,
+          (label: 'Token $code', time: 'Just now', method: 'QR'),
+        );
       });
       _codeCtrl.clear();
       return;
@@ -68,6 +109,10 @@ class _AttendanceScanScreenState extends State<AttendanceScanScreen> {
         case Ok():
           _statusMessage = 'Attendance marked successfully.';
           _isError = false;
+          _recentLogs.insert(
+            0,
+            (label: 'Token $code', time: 'Just now', method: 'QR'),
+          );
           _codeCtrl.clear();
         case Err(:final message):
           queue.enqueue(code);
@@ -78,9 +123,27 @@ class _AttendanceScanScreenState extends State<AttendanceScanScreen> {
     });
   }
 
+  Future<void> _syncQueue() async {
+    final queue = context.read<OfflineCheckInQueue>();
+    final api = context.read<ApiClient>();
+    final synced = await queue.flush(api);
+    if (!mounted) return;
+    setState(() {
+      if (synced > 0) {
+        _statusMessage = 'Synced $synced queued check-in(s).';
+        _isError = false;
+      } else {
+        _statusMessage =
+            'Sync failed. ${queue.count} check-in(s) still queued offline.';
+        _isError = true;
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
+    final queue = context.watch<OfflineCheckInQueue>();
     return Scaffold(
       backgroundColor: p.bg0,
       appBar: AppBar(title: const Text('Attendance Check-In')),
@@ -93,9 +156,36 @@ class _AttendanceScanScreenState extends State<AttendanceScanScreen> {
             112,
           ),
           children: [
+            if (queue.count > 0) ...[
+              GlassSurface(
+                borderColor: p.warning.withValues(alpha: 0.45),
+                child: Row(
+                  children: [
+                    Icon(LucideIcons.cloudOff, size: 18, color: p.warning),
+                    const SizedBox(width: AppSpacing.xs),
+                    Expanded(
+                      child: Text(
+                        '${queue.count} check-in(s) queued offline',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: p.textHi,
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: queue.isFlushing ? null : _syncQueue,
+                      child: Text(queue.isFlushing ? 'Syncing…' : 'Sync Now'),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+            ],
+            // Guided biometric face scan card
             GlassSurface(
               elevated: true,
-              borderColor: p.accent.withValues(alpha: 0.3),
+              borderColor: p.accent.withValues(alpha: 0.32),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -124,14 +214,70 @@ class _AttendanceScanScreenState extends State<AttendanceScanScreen> {
                               style: Theme.of(context).textTheme.titleMedium,
                             ),
                             Text(
-                              'Anti-spoof liveness camera connects in Phase 3.',
+                              'Anti-spoof liveness check-in preview.',
                               style: Theme.of(context).textTheme.bodySmall,
                             ),
                           ],
                         ),
                       ),
-                      FBadge(child: const Text('PHASE 3')),
+                      FBadge(child: Text(_scanningFace ? 'SCAN' : 'READY')),
                     ],
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      for (final tip in const [
+                        (LucideIcons.sun, 'Good lighting'),
+                        (LucideIcons.focus, 'Center face'),
+                        (LucideIcons.eye, 'Blink check'),
+                      ])
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: p.panel,
+                            borderRadius: AppRadius.pillAll,
+                            border: Border.all(color: p.hairline),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(tip.$1, size: 12, color: p.accent2),
+                              const SizedBox(width: 5),
+                              Text(
+                                tip.$2,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: p.textMid,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  FButton(
+                    onPress: _scanningFace ? null : _simulateFaceCheckIn,
+                    prefix: _scanningFace
+                        ? const SizedBox(
+                            width: 15,
+                            height: 15,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(LucideIcons.scanFace, size: 16),
+                    child: Flexible(
+                      child: Text(
+                        _scanningFace ? 'Verifying…' : 'Face Check-In',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -145,9 +291,13 @@ class _AttendanceScanScreenState extends State<AttendanceScanScreen> {
                     children: [
                       Icon(LucideIcons.qrCode, size: 18, color: p.accent2),
                       const SizedBox(width: AppSpacing.xs),
-                      Text(
-                        'Rotating QR Code Check-In',
-                        style: Theme.of(context).textTheme.titleMedium,
+                      Expanded(
+                        child: Text(
+                          'Rotating QR Code Check-In',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
                       ),
                     ],
                   ),
@@ -195,6 +345,50 @@ class _AttendanceScanScreenState extends State<AttendanceScanScreen> {
                 ],
               ),
             ),
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              'Recent Activity',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            for (final log in _recentLogs.take(4)) ...[
+              GlassSurface(
+                radius: AppRadius.md,
+                padding: const EdgeInsets.all(AppSpacing.sm),
+                child: Row(
+                  children: [
+                    Icon(
+                      log.method == 'FACE'
+                          ? LucideIcons.scanFace
+                          : LucideIcons.qrCode,
+                      size: 16,
+                      color: log.method == 'FACE' ? p.accent : p.accent2,
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            log.label,
+                            style: Theme.of(context).textTheme.labelLarge,
+                          ),
+                          Text(
+                            log.time,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                    FBadge(
+                      variant: FBadgeVariant.secondary,
+                      child: Text(log.method),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+            ],
           ],
         ),
       ),

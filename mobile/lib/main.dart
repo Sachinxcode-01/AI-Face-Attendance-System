@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_displaymode/flutter_displaymode.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:provider/provider.dart';
 import 'package:smartface_attendance/app/app.dart';
 import 'package:smartface_attendance/app/theme/theme_controller.dart';
@@ -11,6 +12,7 @@ import 'package:smartface_attendance/core/security/token_storage.dart';
 import 'package:smartface_attendance/core/sync/offline_checkin_queue.dart';
 import 'package:smartface_attendance/features/auth/controllers/session_controller.dart';
 import 'package:smartface_attendance/features/auth/repositories/auth_repository.dart';
+import 'package:smartface_attendance/features/onboarding/controllers/onboarding_controller.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -42,6 +44,16 @@ Future<void> main() async {
   final sessionController = SessionController(authRepository: authRepo);
   await sessionController.restoreSession();
 
+  final onboardingController = OnboardingController(
+    storage: const FlutterSecureStorage(),
+  );
+  await onboardingController.restore();
+
+  final checkInQueue = OfflineCheckInQueue(
+    storage: const FlutterSecureStorage(),
+  );
+  await checkInQueue.restore();
+
   runApp(
     MultiProvider(
       providers: [
@@ -54,9 +66,10 @@ Future<void> main() async {
         ChangeNotifierProvider<SessionController>.value(
           value: sessionController,
         ),
-        ChangeNotifierProvider<OfflineCheckInQueue>(
-          create: (_) => OfflineCheckInQueue(),
+        ChangeNotifierProvider<OnboardingController>.value(
+          value: onboardingController,
         ),
+        ChangeNotifierProvider<OfflineCheckInQueue>.value(value: checkInQueue),
       ],
       child: const SmartFaceApp(),
     ),

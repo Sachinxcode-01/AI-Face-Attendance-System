@@ -1,11 +1,10 @@
 'use client';
 
-import React, { Suspense, useEffect, useId, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { CheckCircle2, LifeBuoy, LogIn } from 'lucide-react';
 import { AuthAlert, AuthFormSkeleton, AuthInput, AuthScreenLayout } from '@/components/auth/AuthScreenLayout';
-import { TurnstileWidget, type TurnstileWidgetHandle } from '@/components/auth/TurnstileWidget';
 import {
   GitHubBrandIcon,
   GoogleBrandIcon,
@@ -16,6 +15,31 @@ import { useAuth } from '@/contexts/AuthContext';
 import { getRoleRedirectPath, getSafeRedirectPath } from '@/lib/auth';
 import { API_BASE_URL, COMPANY_CONTACT, TURNSTILE_SITEKEY } from '@/lib/constants';
 import type { UserRole } from '@/lib/types';
+
+type TurnstileWidgetId = string;
+type TurnstileApi = {
+  ready?: (cb: () => void) => void;
+  render: (
+    container: HTMLElement,
+    options: {
+      sitekey: string;
+      action: string;
+      theme?: 'light' | 'dark' | 'auto';
+      callback: (token: string) => void;
+      'expired-callback'?: () => void;
+      'error-callback'?: () => void;
+    }
+  ) => TurnstileWidgetId;
+  reset: (widgetId: TurnstileWidgetId) => void;
+  remove?: (widgetId: TurnstileWidgetId) => void;
+};
+
+declare global {
+  interface Window {
+    turnstile?: TurnstileApi;
+    __sfTurnstileOnLoad?: () => void;
+  }
+}
 
 const REMEMBER_EMAIL_KEY = 'sf_remember_login_email';
 const REMEMBER_WS_PREF_KEY = 'sf_remember_workspace_pref';
@@ -40,7 +64,159 @@ function LoginForm() {
   const [busy, setBusy] = useState(false);
   const [succeeded, setSucceeded] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState('');
-  const turnstileRef = useRef<TurnstileWidgetHandle | null>(null);
+  const [turnstileError, setTurnstileError] = useState(false);
+  const [turnstileRetryCount, setTurnstileRetryCount] = useState(0);
+  const turnstileContainerRef = useRef<HTMLDivElement | null>(null);
+  const turnstileWidgetIdRef = useRef<TurnstileWidgetId | null>(null);
+
+  const renderTurnstile = useCallback(() => {
+    if (!turnstileContainerRef.current || turnstileWidgetIdRef.current !== null) return false;
+    if (typeof window === 'undefined' || typeof window.turnstile?.render !== 'function' || !TURNSTILE_SITEKEY) {
+      return false;
+    }
+
+    const mountWidget = () => {
+      if (!turnstileContainerRef.current || turnstileWidgetIdRef.current !== null || !window.turnstile) return;
+      try {
+        setTurnstileError(false);
+        turnstileWidgetIdRef.current = window.turnstile.render(turnstileContainerRef.current, {
+          sitekey: TURNSTILE_SITEKEY,
+          action: 'login',
+          theme: 'dark',
+          callback: (token: string) => {
+            setTurnstileToken(token);
+            setTurnstileError(false);
+          },
+          'expired-callback': () => {
+            setTurnstileToken('');
+          },
+          'error-callback': () => {
+            setTurnstileToken('');
+            setTurnstileError(true);
+          },
+        });
+      } catch {
+        setTurnstileError(true);
+      }
+    };
+
+    if (typeof window.turnstile.ready === 'function') {
+      window.turnstile.ready(mountWidget);
+    } else {
+      mountWidget();
+    }
+    return true;
+  }, []);
+
+  const resetTurnstile = useCallback(() => {
+    setTurnstileToken('');
+    if (typeof window !== 'undefined' && window.turnstile && turnstileWidgetIdRef.current !== null) {
+      window.turnstile.reset(turnstileWidgetIdRef.current);
+    }
+  }, []);
+
+  const retryTurnstile = useCallback(() => {
+    if (typeof window !== 'undefined') {
+      if (window.turnstile?.remove && turnstileWidgetIdRef.current !== null) {
+        try {
+          window.turnstile.remove(turnstileWidgetIdRef.current);
+        } catch {
+          // ignore
+        }
+        turnstileWidgetIdRef.current = null;
+      }
+      document
+        .querySelectorAll('script[src^="https://challenges.cloudflare.com/turnstile/v0/api.js"]')
+        .forEach((el) => el.remove());
+    }
+    setTurnstileToken('');
+    setTurnstileError(false);
+    setTurnstileRetryCount((c) => c + 1);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const SCRIPT_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__sfTurnstileOnLoad';
+    let cancelled = false;
+
+    const tryRender = () => {
+      if (cancelled) return false;
+      return renderTurnstile();
+    };
+
+    window.__sfTurnstileOnLoad = () => {
+      tryRender();
+    };
+
+    let pollTimer: number | undefined;
+    let timeoutTimer: number | undefined;
+
+    if (!tryRender()) {
+      let script = document.querySelector<HTMLScriptElement>(
+        'script[src^="https://challenges.cloudflare.com/turnstile/v0/api.js"]'
+      );
+      const onLoad = () => {
+        tryRender();
+      };
+      const onError = () => {
+        if (!cancelled) setTurnstileError(true);
+      };
+
+      if (!script) {
+        script = document.createElement('script');
+        script.src = SCRIPT_SRC;
+        script.async = true;
+        script.defer = true;
+        script.addEventListener('load', onLoad);
+        script.addEventListener('error', onError);
+        document.head.appendChild(script);
+      } else {
+        script.addEventListener('load', onLoad);
+        script.addEventListener('error', onError);
+      }
+
+      pollTimer = window.setInterval(() => {
+        if (tryRender() || turnstileWidgetIdRef.current !== null) {
+          window.clearInterval(pollTimer);
+        }
+      }, 150);
+
+      timeoutTimer = window.setTimeout(() => {
+        if (!cancelled && turnstileWidgetIdRef.current === null) {
+          setTurnstileError(true);
+        }
+      }, 10000);
+
+      return () => {
+        cancelled = true;
+        window.clearInterval(pollTimer);
+        window.clearTimeout(timeoutTimer);
+        script?.removeEventListener('load', onLoad);
+        script?.removeEventListener('error', onError);
+        if (window.turnstile?.remove && turnstileWidgetIdRef.current !== null) {
+          try {
+            window.turnstile.remove(turnstileWidgetIdRef.current);
+          } catch {
+            // ignore
+          }
+          turnstileWidgetIdRef.current = null;
+        }
+      };
+    }
+
+    return () => {
+      cancelled = true;
+      if (window.turnstile?.remove && turnstileWidgetIdRef.current !== null) {
+        try {
+          window.turnstile.remove(turnstileWidgetIdRef.current);
+        } catch {
+          // ignore
+        }
+        turnstileWidgetIdRef.current = null;
+      }
+    };
+  }, [renderTurnstile, turnstileRetryCount]);
 
   useEffect(() => {
     try {
@@ -151,7 +327,7 @@ function LoginForm() {
     } finally {
       if (!authSucceeded) {
         setBusy(false);
-        turnstileRef.current?.reset();
+        resetTurnstile();
       }
     }
   };
@@ -220,7 +396,23 @@ function LoginForm() {
         </Link>
       </div>
 
-      <TurnstileWidget ref={turnstileRef} action="login" onTokenChange={setTurnstileToken} className="py-0.5" />
+      <div className="flex flex-col items-center justify-center py-0.5">
+        <div ref={turnstileContainerRef} className="min-h-[65px] min-w-[300px]" />
+        {turnstileError && (
+          <div className="mt-1.5 flex flex-wrap items-center justify-center gap-2 text-center">
+            <p className="font-mono text-[11px] text-red-400">
+              Security verification failed to load. Disable script blockers and retry.
+            </p>
+            <button
+              type="button"
+              onClick={retryTurnstile}
+              className="rounded-[4px] border border-white/15 bg-white/[0.06] px-2 py-0.5 font-mono text-[10.5px] text-hi hover:bg-white/10 transition-colors cursor-pointer"
+            >
+              Retry
+            </button>
+          </div>
+        )}
+      </div>
 
       <AuthAlert variant="error" message={error} />
       <AuthAlert variant="notice" message={!error ? notice : ''} />

@@ -221,7 +221,8 @@ function inferAccountState({ user, ineligibleMemberships }) {
   if (statuses.has('institution_suspended')) return 'institution_suspended';
   if (statuses.has('revoked')) return 'membership_revoked';
   if (statuses.has('archived') || statuses.has('inactive')) return 'membership_inactive';
-  return 'no_active_workspace';
+  if (!user.email_verified) return 'email_verification_required';
+  return 'invitation_required';
 }
 
 async function resolveUserWorkspaces(user) {
@@ -318,13 +319,14 @@ async function resolveUserWorkspaces(user) {
       });
     }
   } else if (AUTHORIZED_ROLE_SET.has(primaryRole)) {
-    // 3. Legacy single-role fallback (only if not explicitly overridden in institutions[])
+    // 3. Legacy single-role fallback (only for provisioned/legacy accounts, never un-provisioned self-registrations)
     const legacyPairKey = `${primaryCollegeId || 'default'}::${primaryRole}`;
     const hasExplicitForPrimaryCollege = primaryCollegeId && rawInstitutions.some(
       (inst) => String(inst?.college_id || '').trim() === primaryCollegeId && extractMembershipRoles(inst).includes(primaryRole)
     );
+    const hasLegacyTenantOrMock = user.role_provisioned !== false;
 
-    if (!seenInstRoleKeys.has(legacyPairKey) && !hasExplicitForPrimaryCollege) {
+    if (hasLegacyTenantOrMock && !seenInstRoleKeys.has(legacyPairKey) && !hasExplicitForPrimaryCollege) {
       const collegeDoc = primaryCollegeId ? (collegeMap.get(primaryCollegeId) || null) : null;
       if (globalActive && !isCollegeSuspended(collegeDoc)) {
         const ws = buildWorkspaceEntry({

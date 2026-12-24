@@ -8,22 +8,24 @@ const googleProvider = require('./google.provider');
 const googleService = require('./google.service');
 
 function initiateGoogleAuth(req, res) {
+  const client = String(req.query.client || '').toLowerCase() === 'mobile' ? 'mobile' : 'web';
   const basePortalOrigin = resolveSafePortalRedirect(req.query.redirect_origin || req.headers.referer);
   const intentMeta = oauthLinkService.resolveLinkIntentCookieMeta(req, 'google', basePortalOrigin);
   const portalOrigin = intentMeta.portalOrigin;
   if (!intentMeta.ok) {
-    return res.redirect(`${portalOrigin}/auth/auth-error?error=invalid_oauth_state&provider=google`);
+    return res.redirect(oauthLinkService.buildClientErrorRedirect({ client, portalOrigin, errorCode: 'invalid_oauth_state', provider: 'google' }));
   }
   if (!googleProvider.isGoogleConfigured()) {
     googleService.logGoogleEvent('google_oauth_unconfigured', req);
     return res.redirect(
       intentMeta.linkIntent
         ? oauthLinkService.buildLinkIntentErrorRedirect(portalOrigin, intentMeta.linkIntent, 'oauth_unconfigured', 'google')
-        : `${portalOrigin}/auth/auth-error?error=oauth_unconfigured&provider=google`
+        : oauthLinkService.buildClientErrorRedirect({ client, portalOrigin, errorCode: 'oauth_unconfigured', provider: 'google' })
     );
   }
 
   const { authUrl, cookiePayload } = googleProvider.buildGoogleAuthSession(req, portalOrigin);
+  cookiePayload.client = client;
   if (intentMeta.linkIntent) {
     cookiePayload.linkIntent = intentMeta.linkIntent;
   }
@@ -38,13 +40,14 @@ function createGoogleCallbackHandler(logSecurityEvent) {
       sessionService.readCookie(req, oauthState.OAUTH_STATE_COOKIE)
     );
     const portalOrigin = stateCookie?.portalOrigin || resolveSafePortalRedirect(null);
+    const client = stateCookie?.client || 'web';
     const linkIntent = stateCookie?.linkIntent || null;
     oauthState.clearOAuthStateCookie(res);
 
     const failRedirect = (errCode) => res.redirect(
       linkIntent
         ? oauthLinkService.buildLinkIntentErrorRedirect(portalOrigin, linkIntent, errCode, 'google')
-        : `${portalOrigin}/auth/auth-error?error=${errCode}&provider=google`
+        : oauthLinkService.buildClientErrorRedirect({ client, portalOrigin, errorCode: errCode, provider: 'google' })
     );
 
     try {
@@ -88,7 +91,8 @@ function createGoogleCallbackHandler(logSecurityEvent) {
 
       if (!authResult.ok) {
         if (authResult.errorCode === 'account_link_required' && authResult.linkPending) {
-          return res.redirect(oauthLinkService.buildWebLinkRequiredRedirect({
+          return res.redirect(oauthLinkService.buildClientLinkRequiredRedirect({
+            client,
             portalOrigin,
             provider: 'google',
             linkPending: authResult.linkPending,
@@ -98,11 +102,18 @@ function createGoogleCallbackHandler(logSecurityEvent) {
       }
 
       if (authResult.mfaRequired) {
-        return res.redirect(`${portalOrigin}/auth/mfa?token=${encodeURIComponent(authResult.mfaToken)}`);
+        return res.redirect(oauthLinkService.buildClientMfaRedirect({
+          client,
+          portalOrigin,
+          mfaToken: authResult.mfaToken,
+        }));
       }
 
-      res.cookie(sessionService.REFRESH_COOKIE_NAME, authResult.refreshToken, sessionService.refreshCookieOptions(false));
-      return res.redirect(oauthLinkService.buildWebSuccessRedirect({
+      if (client !== 'mobile') {
+        res.cookie(sessionService.REFRESH_COOKIE_NAME, authResult.refreshToken, sessionService.refreshCookieOptions(false));
+      }
+      return res.redirect(oauthLinkService.buildClientSuccessRedirect({
+        client,
         portalOrigin,
         accessToken: authResult.accessToken,
         email: authResult.userEmail,

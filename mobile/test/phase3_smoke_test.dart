@@ -8,6 +8,7 @@ import 'package:smartface_attendance/core/network/api_client.dart';
 import 'package:smartface_attendance/core/security/token_storage.dart';
 import 'package:smartface_attendance/features/auth/controllers/session_controller.dart';
 import 'package:smartface_attendance/features/auth/repositories/auth_repository.dart';
+import 'package:smartface_attendance/features/onboarding/controllers/onboarding_controller.dart';
 
 Future<void> _pumpFrames(WidgetTester tester) async {
   await tester.pump();
@@ -38,6 +39,12 @@ void main() {
               create: (_) => ThemeController(),
             ),
             ChangeNotifierProvider<SessionController>.value(value: session),
+            ChangeNotifierProvider<OnboardingController>(
+              create: (_) => OnboardingController(
+                initialOnboardingComplete: true,
+                initialCompletedSetups: RoleWorkspace.values.toSet(),
+              ),
+            ),
           ],
           child: const SmartFaceApp(),
         ),

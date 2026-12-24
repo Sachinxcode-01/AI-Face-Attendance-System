@@ -180,6 +180,12 @@ async function runValidation() {
     }
     console.log("✅ Email verification activated student account.");
 
+    // Simulate institutional admission/enrolment approval (required before workspace activation)
+    await User.updateOne(
+      { email: STUDENT_EMAIL },
+      { $set: { role_provisioned: true, college: 'SmartFace Audit Campus' } }
+    );
+
     console.log("\n📡 Auditing password login route /auth/login-password...");
     const loginRes = await fetch(`${TEST_URL}/auth/login-password`, {
       method: 'POST',

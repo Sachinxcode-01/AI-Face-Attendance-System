@@ -92,6 +92,7 @@ async function registerAccount(payload, req) {
     password: hashedPassword,
     email_verified: Boolean(consumedInvite),
     account_status: accountStatus,
+    role_provisioned: Boolean(consumedInvite || instCollegeId),
     ...(instCollegeId ? {
       college_id: instCollegeId,
       college: instCollegeName,

@@ -135,6 +135,7 @@ const UserSchema = new mongoose.Schema({
   }],
   last_workspace_id: { type: String, default: null },
   remember_workspace_enabled: { type: Boolean, default: true },
+  role_provisioned: { type: Boolean, default: true },
   password_changed_at: { type: Date },
   last_login_at: { type: Date },
   created_at: { type: Date, default: Date.now }

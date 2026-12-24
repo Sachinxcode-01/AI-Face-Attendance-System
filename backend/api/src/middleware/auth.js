@@ -51,7 +51,7 @@ function buildAuthenticateMiddleware({ allowPreWorkspace = false } = {}) {
         ? (() => {
             const q = User.findOne(
               { email: emailVal.toLowerCase() },
-              'role account_status college_id college department campus institutions custom_role permissions_override department_scope campus_scope password_changed_at permissions_changed_at mfa.enabled last_workspace_id'
+              'role account_status college_id college department campus institutions custom_role permissions_override department_scope campus_scope password_changed_at permissions_changed_at mfa.enabled last_workspace_id role_provisioned'
             );
             return typeof q?.lean === 'function' ? q.lean() : q;
           })()

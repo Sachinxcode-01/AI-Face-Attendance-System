@@ -39,13 +39,12 @@ async function refreshAccessToken(): Promise<string | null> {
       const data = await res.json();
       if (data?.access_token) {
         const role = data.role || getRole() || null;
-        const storedUser = getStoredUser();
-        const user = storedUser || { id: 'me', name: 'User', email: '', role, avatar: '' };
+        const user = getStoredUser() || { id: 'me', name: 'User', email: '', role, avatar: '' };
         const updatedUser = {
           ...user,
           role,
-          college_id: data.college_id ?? storedUser?.college_id,
-          workspace_id: data.workspace_id ?? storedUser?.workspace_id,
+          college_id: data.college_id ?? user.college_id,
+          workspace_id: data.workspace_id ?? user.workspace_id,
         };
         const activeWs = Array.isArray(data.workspaces)
           ? data.workspaces.find((w: any) => w.id === data.workspace_id) || null

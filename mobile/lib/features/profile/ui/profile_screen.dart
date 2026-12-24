@@ -5,11 +5,14 @@ import 'package:getwidget/getwidget.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
+import 'package:smartface_attendance/app/config/app_env.dart';
 import 'package:smartface_attendance/app/router/app_routes.dart';
 import 'package:smartface_attendance/app/theme/theme_controller.dart';
 import 'package:smartface_attendance/core/constants/user_role.dart';
 import 'package:smartface_attendance/design_system/design_system.dart';
 import 'package:smartface_attendance/features/auth/controllers/session_controller.dart';
+import 'package:smartface_attendance/shared/widgets/legal_policies_sheet.dart';
+import 'package:smartface_attendance/features/onboarding/controllers/onboarding_controller.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -19,12 +22,14 @@ class ProfileScreen extends StatelessWidget {
     final p = AppPalette.of(context);
     final session = context.watch<SessionController>();
     final themeCtrl = context.watch<ThemeController>();
+    final onboarding = context.watch<OnboardingController>();
     final user = session.user;
     final ws = session.activeRoleWorkspace;
+    final setupPrefs = onboarding.preferencesFor(ws);
 
     return Scaffold(
       backgroundColor: p.bg0,
-      appBar: AppBar(title: const Text('Profile & Workspace')),
+      appBar: AppBar(title: const Text('Profile & Settings')),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(
@@ -88,6 +93,88 @@ class ProfileScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: AppSpacing.md),
+            // Role setup status & preferences summary
+            GlassSurface(
+              radius: AppRadius.md,
+              borderColor: ws.accent.withValues(alpha: 0.25),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(ws.icon, size: 17, color: ws.accent),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          '${ws.label} Setup',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                      ),
+                      FBadge(
+                        variant: onboarding.hasCompletedSetup(ws)
+                            ? FBadgeVariant.primary
+                            : FBadgeVariant.secondary,
+                        child: Text(
+                          onboarding.hasCompletedSetup(ws)
+                              ? 'CONFIGURED'
+                              : 'PENDING',
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (setupPrefs.isNotEmpty) ...[
+                    const SizedBox(height: AppSpacing.xs),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final e in setupPrefs.entries
+                            .where((e) => e.value is String && (e.value as String).isNotEmpty)
+                            .take(4))
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: p.panel,
+                              borderRadius: AppRadius.pillAll,
+                              border: Border.all(color: p.hairline),
+                            ),
+                            child: Text(
+                              '${e.value}',
+                              style: TextStyle(
+                                color: p.textMid,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                  const SizedBox(height: AppSpacing.sm),
+                  FButton(
+                    variant: FButtonVariant.secondary,
+                    prefix: const Icon(LucideIcons.slidersHorizontal, size: 15),
+                    onPress: () {
+                      HapticFeedback.selectionClick();
+                      context.push(AppRoutes.setup);
+                    },
+                    child: Flexible(
+                      child: Text(
+                        onboarding.hasCompletedSetup(ws)
+                            ? 'Update ${ws.label} Setup'
+                            : '${ws.label} Setup Wizard',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
             GlassSurface(
               padding: EdgeInsets.zero,
               child: Column(
@@ -108,10 +195,31 @@ class ProfileScreen extends StatelessWidget {
                     ),
                     subtitle: Text(
                       user?.biometricRegistered == true
-                          ? 'Registered'
+                          ? 'Registered · Encrypted vector'
                           : 'Pending enrollment',
                       style: TextStyle(color: p.textLow),
                     ),
+                  ),
+                  Divider(height: 1, color: p.hairline),
+                  SwitchListTile(
+                    secondary: Icon(
+                      LucideIcons.bellRing,
+                      color: p.accent2,
+                      size: 20,
+                    ),
+                    title: Text(
+                      'Push Notifications',
+                      style: TextStyle(color: p.textHi),
+                    ),
+                    subtitle: Text(
+                      'Session & attendance alerts',
+                      style: TextStyle(color: p.textLow, fontSize: 12),
+                    ),
+                    value: onboarding.notificationsEnabled,
+                    onChanged: (v) {
+                      HapticFeedback.selectionClick();
+                      onboarding.setNotificationsEnabled(v);
+                    },
                   ),
                   Divider(height: 1, color: p.hairline),
                   SwitchListTile(
@@ -144,6 +252,64 @@ class ProfileScreen extends StatelessWidget {
                       onTap: () => context.push(AppRoutes.selectWorkspace),
                     ),
                   ],
+                  Divider(height: 1, color: p.hairline),
+                  ListTile(
+                    leading: Icon(
+                      LucideIcons.compass,
+                      color: p.accent,
+                      size: 20,
+                    ),
+                    title: Text(
+                      'Replay Onboarding Tour',
+                      style: TextStyle(color: p.textHi),
+                    ),
+                    trailing: Icon(
+                      LucideIcons.chevronRight,
+                      size: 18,
+                      color: p.textLow,
+                    ),
+                    onTap: () => context.push(AppRoutes.onboarding),
+                  ),
+                  Divider(height: 1, color: p.hairline),
+                  ListTile(
+                    leading: Icon(
+                      LucideIcons.server,
+                      color: p.textMid,
+                      size: 20,
+                    ),
+                    title: Text(
+                      'API Server',
+                      style: TextStyle(color: p.textHi),
+                    ),
+                    subtitle: Text(
+                      AppEnv.apiBaseUrl,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.mono(color: p.textLow, size: 11.5),
+                    ),
+                  ),
+                  Divider(height: 1, color: p.hairline),
+                  ListTile(
+                    leading: Icon(
+                      LucideIcons.info,
+                      color: p.textMid,
+                      size: 20,
+                    ),
+                    title: Text(
+                      'Privacy Policy & Terms',
+                      style: TextStyle(color: p.textHi),
+                    ),
+                    subtitle: Text(
+                      'SmartFace AI v1.0.0 · Data Rights & Biometrics',
+                      style: TextStyle(color: p.textLow, fontSize: 12),
+                    ),
+                    trailing: Icon(
+                      LucideIcons.chevronRight,
+                      size: 18,
+                      color: p.textLow,
+                    ),
+                    onTap: () => showLegalPoliciesSheet(context),
+                  ),
                 ],
               ),
             ),

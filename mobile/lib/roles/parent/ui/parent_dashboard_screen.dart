@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:forui/forui.dart';
 import 'package:getwidget/getwidget.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -167,7 +168,94 @@ class _ParentDashboardViewState extends State<ParentDashboardView> {
             ),
             const SizedBox(height: AppSpacing.sm),
           ],
+        const SizedBox(height: AppSpacing.xs),
+        FButton(
+          variant: FButtonVariant.secondary,
+          prefix: const Icon(LucideIcons.link2, size: 16),
+          onPress: () => _showLinkWardDialog(context),
+          child: const Flexible(
+            child: Text(
+              'Link Ward Invite Code',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ),
       ],
     );
+  }
+
+  Future<void> _showLinkWardDialog(BuildContext context) async {
+    final codeCtrl = TextEditingController();
+    final p = AppPalette.of(context);
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.md,
+          AppSpacing.md,
+          AppSpacing.md,
+          AppSpacing.lg + MediaQuery.viewInsetsOf(ctx).bottom,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Link Student Ward',
+              style: Theme.of(ctx).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Enter the invite code shared from your ward’s student portal.',
+              style: Theme.of(ctx).textTheme.bodySmall,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            TextField(
+              controller: codeCtrl,
+              style: AppTypography.mono(color: p.textHi, size: 14),
+              decoration: InputDecoration(
+                hintText: 'e.g. WARD-8492',
+                hintStyle: TextStyle(color: p.textLow),
+                filled: true,
+                fillColor: p.panel,
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: AppRadius.smAll,
+                  borderSide: BorderSide(color: p.hairlineStrong),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: AppRadius.smAll,
+                  borderSide: BorderSide(color: p.accent, width: 1.4),
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            FButton(
+              onPress: () {
+                final code = codeCtrl.text.trim();
+                if (code.length < 4) return;
+                HapticFeedback.lightImpact();
+                Navigator.pop(ctx);
+                if (context.read<SessionController>().isDemoMode) {
+                  setState(() {
+                    _wards = [
+                      ..._wards,
+                      {
+                        'name': 'Linked Ward ($code)',
+                        'status': 'Pending verification · Demo preview',
+                        'attendance_percentage': 91.5,
+                      },
+                    ];
+                  });
+                }
+              },
+              child: const Text('Link Ward'),
+            ),
+          ],
+        ),
+      ),
+    );
+    codeCtrl.dispose();
   }
 }
