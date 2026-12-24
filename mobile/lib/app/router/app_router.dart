@@ -10,6 +10,7 @@ import 'package:smartface_attendance/features/auth/ui/login_screen.dart';
 import 'package:smartface_attendance/features/auth/ui/register_screen.dart';
 import 'package:smartface_attendance/features/auth/ui/workspace_select_screen.dart';
 import 'package:smartface_attendance/features/profile/ui/profile_screen.dart';
+import 'package:smartface_attendance/features/timetable/ui/timetable_screen.dart';
 import 'package:smartface_attendance/shared/widgets/role_home_router.dart';
 
 final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>(
@@ -53,6 +54,10 @@ GoRouter createAppRouter(SessionController session) {
       GoRoute(
         path: AppRoutes.selectWorkspace,
         builder: (context, state) => const WorkspaceSelectScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.timetable,
+        builder: (context, state) => const TimetableScreen(),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>

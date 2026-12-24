@@ -250,9 +250,18 @@ class _StudentDashboardViewState extends State<StudentDashboardView> {
           ],
         ),
         const SizedBox(height: AppSpacing.md),
-        Text(
-          'Live Sessions (${_activeSessions.length})',
-          style: Theme.of(context).textTheme.titleMedium,
+        Row(
+          children: [
+            Text(
+              'Live Sessions (${_activeSessions.length})',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const Spacer(),
+            TextButton(
+              onPressed: () => context.push(AppRoutes.timetable),
+              child: const Text('Timetable'),
+            ),
+          ],
         ),
         const SizedBox(height: AppSpacing.xs),
         if (_activeSessions.isEmpty)

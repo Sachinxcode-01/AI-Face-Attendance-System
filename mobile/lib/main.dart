@@ -8,6 +8,7 @@ import 'package:smartface_attendance/app/app.dart';
 import 'package:smartface_attendance/app/theme/theme_controller.dart';
 import 'package:smartface_attendance/core/network/api_client.dart';
 import 'package:smartface_attendance/core/security/token_storage.dart';
+import 'package:smartface_attendance/core/sync/offline_checkin_queue.dart';
 import 'package:smartface_attendance/features/auth/controllers/session_controller.dart';
 import 'package:smartface_attendance/features/auth/repositories/auth_repository.dart';
 
@@ -52,6 +53,9 @@ Future<void> main() async {
         ),
         ChangeNotifierProvider<SessionController>.value(
           value: sessionController,
+        ),
+        ChangeNotifierProvider<OfflineCheckInQueue>(
+          create: (_) => OfflineCheckInQueue(),
         ),
       ],
       child: const SmartFaceApp(),

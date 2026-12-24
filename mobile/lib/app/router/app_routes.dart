@@ -7,9 +7,12 @@ abstract final class AppRoutes {
   static const String alerts = '/alerts';
   static const String profile = '/profile';
 
-  // Auth surface (wired in Phase 2)
+  // Auth surface
   static const String login = '/auth/login';
   static const String register = '/auth/register';
   static const String verify = '/auth/verify';
   static const String selectWorkspace = '/auth/select-workspace';
+
+  // Secondary feature routes
+  static const String timetable = '/timetable';
 }

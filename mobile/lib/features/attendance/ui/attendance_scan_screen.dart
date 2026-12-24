@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:smartface_attendance/core/network/api_client.dart';
 import 'package:smartface_attendance/core/network/api_endpoints.dart';
 import 'package:smartface_attendance/core/state/result.dart';
+import 'package:smartface_attendance/core/sync/offline_checkin_queue.dart';
 import 'package:smartface_attendance/design_system/design_system.dart';
 import 'package:smartface_attendance/features/auth/controllers/session_controller.dart';
 
@@ -55,6 +56,7 @@ class _AttendanceScanScreenState extends State<AttendanceScanScreen> {
       _statusMessage = null;
     });
     final api = context.read<ApiClient>();
+    final queue = context.read<OfflineCheckInQueue>();
     final res = await api.post(
       '${ApiEndpoints.attendance}/mark-qr',
       body: {'token': code, 'qr_code': code},
@@ -68,8 +70,10 @@ class _AttendanceScanScreenState extends State<AttendanceScanScreen> {
           _isError = false;
           _codeCtrl.clear();
         case Err(:final message):
-          _statusMessage = message;
+          queue.enqueue(code);
+          _statusMessage = '$message Queued offline (${queue.count} pending).';
           _isError = true;
+          _codeCtrl.clear();
       }
     });
   }
